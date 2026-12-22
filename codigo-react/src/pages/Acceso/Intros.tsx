@@ -112,6 +112,14 @@ const MODULOS = [
 const Modular = () => (
   <article className="intro intro--modular" aria-labelledby="intro-b">
     <div className="modulos" aria-hidden="true">
+      {/* Conectores del núcleo a cada módulo: van primero para quedar detrás de los cuadros */}
+      {MODULOS.map((m, i) => (
+        <span
+          key={`conector-${m.nombre}`}
+          className="modulos__conector"
+          style={{ '--a': `${i * 60}deg`, '--d': `${0.3 + i * 0.4}s` } as CSSProperties}
+        />
+      ))}
       <span className="modulos__nucleo">
         <img src="./img/ORION_simbolo_negativo.svg" alt="" width={70} height={70} />
       </span>

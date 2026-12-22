@@ -37,6 +37,6 @@ Para ver directo una propuesta de entrada, agregue `?intro=corporativa`, `?intro
 - Flechas de orden en los encabezados de las tablas y botones Anterior y Siguiente en el detalle, en el mismo orden de la tabla.
 - Configuración: favoritos y recientes, y la tabla «Configuración de inicio» (máximo de favoritos, máximo de recientes y horario de acceso).
 - Alertas con filtros Nuevas, Leídas y Todas, más filtro por nivel. «Limpiar todas» deja el contador en cero; las leídas siguen consultables.
-- Entrada corporativa con un edificio de fondo. En la versión React, los indicadores cuentan al aparecer.
+- Entrada corporativa con una foto de torres de oficinas de fondo, y entrada Modular con los conectores detrás de los módulos. En la versión React, los indicadores cuentan al aparecer.
 
 Todos los datos son de ejemplo. Los cambios duran mientras la página esté abierta.

@@ -129,6 +129,7 @@
 
 /* B · Modular */
 .modulos {
+  --r: 9.5rem;
   position: relative;
   width: min(100%, 26rem);
   aspect-ratio: 1;
@@ -153,7 +154,6 @@
   height: 4rem;
 }
 .modulo {
-  --r: 9.5rem;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -165,7 +165,7 @@
   translate: calc(-50% + sin(var(--a)) * var(--r)) calc(-50% - cos(var(--a)) * var(--r));
   border: 0.0625rem solid rgb(255 255 255 / 0.3);
   border-radius: var(--orion-radio-m);
-  background: rgb(10 18 48 / 0.55);
+  background: #13235a;
   font-size: 0.75rem;
   line-height: 1.25;
   color: #dde4ff;
@@ -175,18 +175,24 @@
   font-size: 1.25rem;
   color: #fff;
 }
-.modulo::before {
-  content: '';
+/* Conector: del centro del núcleo hacia cada módulo; los cuadros, opacos, lo tapan */
+.modulos__conector {
   position: absolute;
-  z-index: -1;
   top: 50%;
   left: 50%;
   width: 0.125rem;
-  height: calc(var(--r) - 3.5rem);
-  background: repeating-linear-gradient(rgb(255 255 255 / 0.55) 0 0.375rem, transparent 0 0.75rem);
+  height: var(--r);
+  background: repeating-linear-gradient(rgb(255 255 255 / 0.5) 0 0.375rem, transparent 0 0.75rem);
   transform-origin: top;
   rotate: calc(var(--a) + 180deg);
   translate: -50% 0;
+  animation: orion-conectar 0.5s var(--d) ease-out both;
+}
+@keyframes orion-conectar {
+  from {
+    opacity: 0;
+    scale: 1 0;
+  }
 }
 .modulo--activo {
   border-color: var(--orion-naranja);
@@ -412,10 +418,10 @@
     font-size: 0.875rem;
   }
   .modulos {
+    --r: 7rem;
     width: 19rem;
   }
   .modulo {
-    --r: 7rem;
     width: 5.75rem;
     padding: 0.375rem;
     font-size: 0.625rem;
@@ -430,28 +436,32 @@
   }
 }
 
-/* A · Corporativa: edificio de oficinas detrás del mensaje. Se desvanece hacia arriba para que el
-   texto siga leyéndose y aparece despacio, como el resto de la entrada. */
+/* A · Corporativa: foto de torres de oficinas detrás del mensaje. Un velo azul de la marca, más
+   denso a la izquierda, mantiene el texto legible; la foto aparece despacio. */
 .acceso--corporativa .acceso__marca {
   isolation: isolate;
+  overflow: hidden;
 }
 .acceso--corporativa .acceso__marca::before {
   content: '';
   position: absolute;
   z-index: -1;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 88%;
-  background: url('../../assets/edificio_corporativo.svg') right 3% bottom / auto 100% no-repeat;
-  mask-image: linear-gradient(to top, #000 35%, transparent 95%);
+  inset: 0;
+  background:
+    linear-gradient(
+      100deg,
+      rgba(12, 26, 72, 0.94) 0%,
+      rgba(18, 42, 118, 0.82) 42%,
+      rgba(24, 60, 160, 0.45) 100%
+    ),
+    url('../../assets/edificios_corporativos.jpg') center 35% / cover no-repeat;
   pointer-events: none;
   animation: orion-subir 1.6s ease-out both;
 }
 @media (max-width: 60rem) {
   .acceso--corporativa .acceso__marca::before {
-    height: 60%;
-    opacity: 0.6;
-    background-position: center bottom;
+    background:
+      linear-gradient(180deg, rgba(12, 26, 72, 0.9) 0%, rgba(18, 42, 118, 0.78) 100%),
+      url('../../assets/edificios_corporativos.jpg') center 30% / cover no-repeat;
   }
 }

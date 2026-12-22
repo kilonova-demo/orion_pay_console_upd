@@ -220,12 +220,14 @@ input[type="radio"], input[type="checkbox"] { width: 1.125rem; height: 1.125rem;
 .intro__confianza strong { color: #fff; font-weight: 600; }
 
 /* B · Modular: los módulos se conectan al núcleo uno a uno */
-.modulos { position: relative; width: min(100%, 26rem); aspect-ratio: 1; }
+.modulos { --r: 9.5rem; position: relative; width: min(100%, 26rem); aspect-ratio: 1; }
 .modulos__nucleo { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 6rem; height: 6rem; translate: -50% -50%; border-radius: 50%; background: rgb(10 18 48 / .6); box-shadow: 0 0 0 .5rem rgb(255 255 255 / .08), 0 0 3rem rgb(120 150 255 / .45); }
 .modulos__nucleo img { width: 4rem; height: 4rem; }
-.modulo { --r: 9.5rem; position: absolute; top: 50%; left: 50%; display: grid; justify-items: center; gap: .25rem; width: 7.5rem; padding: var(--e-2); translate: calc(-50% + sin(var(--a)) * var(--r)) calc(-50% - cos(var(--a)) * var(--r)); border: .0625rem solid rgb(255 255 255 / .3); border-radius: var(--radio-m); background: rgb(10 18 48 / .55); font-size: .75rem; line-height: 1.25; color: #dde4ff; animation: encajar .6s var(--d) cubic-bezier(.3, 1.4, .6, 1) both; }
+.modulo { position: absolute; top: 50%; left: 50%; display: grid; justify-items: center; gap: .25rem; width: 7.5rem; padding: var(--e-2); translate: calc(-50% + sin(var(--a)) * var(--r)) calc(-50% - cos(var(--a)) * var(--r)); border: .0625rem solid rgb(255 255 255 / .3); border-radius: var(--radio-m); background: #13235a; font-size: .75rem; line-height: 1.25; color: #dde4ff; animation: encajar .6s var(--d) cubic-bezier(.3, 1.4, .6, 1) both; }
 .modulo .ico { font-size: 1.25rem; color: #fff; }
-.modulo::before { content: ""; position: absolute; z-index: -1; top: 50%; left: 50%; width: .125rem; height: calc(var(--r) - 3.5rem); background: repeating-linear-gradient(rgb(255 255 255 / .55) 0 .375rem, transparent 0 .75rem); transform-origin: top; rotate: calc(var(--a) + 180deg); translate: -50% 0; }
+/* Conector: del centro del núcleo hacia cada módulo; los cuadros, opacos, lo tapan */
+.modulos__conector { position: absolute; top: 50%; left: 50%; width: .125rem; height: var(--r); background: repeating-linear-gradient(rgb(255 255 255 / .5) 0 .375rem, transparent 0 .75rem); transform-origin: top; rotate: calc(var(--a) + 180deg); translate: -50% 0; animation: conectar .5s var(--d) ease-out both; }
+@keyframes conectar { from { opacity: 0; scale: 1 0; } }
 .modulo--activo { border-color: var(--orion); background: var(--orion); color: #241400; font-weight: 600; }
 .modulo--activo .ico { color: #241400; }
 .modulo--nuevo { border-style: dashed; }
@@ -793,7 +795,7 @@ time { font-variant-numeric: tabular-nums; color: var(--tinta-2); white-space: n
   .acceso { grid-template-columns: minmax(0, 1fr); align-content: start; }
   .acceso__panel { margin: 0 var(--e-3) var(--e-3); padding: var(--e-5) var(--e-4); }
   .intro { gap: var(--e-3); } .intro__confianza { display: none; } .intro__bajada { font-size: .875rem; }
-  .modulos { width: 19rem; } .modulo { --r: 7rem; width: 5.75rem; padding: .375rem; font-size: .625rem; } .modulos__nucleo { width: 4.5rem; height: 4.5rem; } .modulos__nucleo img { width: 3rem; height: 3rem; }
+  .modulos { --r: 7rem; width: 19rem; } .modulo { width: 5.75rem; padding: .375rem; font-size: .625rem; } .modulos__nucleo { width: 4.5rem; height: 4.5rem; } .modulos__nucleo img { width: 3rem; height: 3rem; }
   .acceso__marca { gap: var(--e-5); padding: var(--e-4); }
   .marca { width: 9rem; margin: -.75rem 0 0 -.75rem; }
   .app { grid-template: "demo" auto "contenido" 1fr / minmax(0, 1fr); padding-bottom: 4.5rem; }
@@ -1220,17 +1222,22 @@ time { font-variant-numeric: tabular-nums; color: var(--tinta-2); white-space: n
 .configuracion__favoritos h2 small { margin-left: var(--e-2); color: var(--tinta-2); font-size: .8125rem; font-weight: 400; }
 .configuracion__recientes .configuracion__accesos li { background: var(--panel-2); }
 
-/* =========================== 27. Acceso corporativo: edificio de fondo ====== */
-/* La propuesta corporativa pone un edificio de oficinas detrás del mensaje; se desvanece hacia arriba
-   para que el texto siga leyéndose y aparece despacio, como el resto de la entrada. */
-[data-intro="corporativa"] .acceso__marca { isolation: isolate; }
+/* =========================== 27. Acceso corporativo: foto de edificios ====== */
+/* La propuesta corporativa pone una foto de torres de oficinas detrás del mensaje. Un velo azul de la
+   marca, más denso a la izquierda, mantiene el texto legible; la foto aparece despacio. */
+[data-intro="corporativa"] .acceso__marca { isolation: isolate; overflow: hidden; }
 [data-intro="corporativa"] .acceso__marca::before {
-  content: ""; position: absolute; z-index: -1; right: 0; bottom: 0; left: 0; height: 88%;
-  background: url("img/edificio_corporativo.svg") right 3% bottom / auto 100% no-repeat;
-  -webkit-mask-image: linear-gradient(to top, #000 35%, transparent 95%); mask-image: linear-gradient(to top, #000 35%, transparent 95%);
+  content: ""; position: absolute; z-index: -1; inset: 0;
+  background:
+    linear-gradient(100deg, rgba(12, 26, 72, .94) 0%, rgba(18, 42, 118, .82) 42%, rgba(24, 60, 160, .45) 100%),
+    url("img/edificios_corporativos.jpg") center 35% / cover no-repeat;
   pointer-events: none; animation: llegar 1.6s ease-out both;
 }
-@media (max-width: 60rem) { [data-intro="corporativa"] .acceso__marca::before { height: 60%; opacity: .6; background-position: center bottom; } }
+@media (max-width: 60rem) {
+  [data-intro="corporativa"] .acceso__marca::before { background:
+    linear-gradient(180deg, rgba(12, 26, 72, .9) 0%, rgba(18, 42, 118, .78) 100%),
+    url("img/edificios_corporativos.jpg") center 30% / cover no-repeat; }
+}
 
 /* =========================== 28. Bandeja: filtros, grupos y orden ========== */
 .filtros--bandeja { margin-bottom: var(--e-4); }
