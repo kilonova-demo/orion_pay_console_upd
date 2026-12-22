@@ -1262,3 +1262,24 @@ th[aria-sort] { padding: 0; }
 
 /* Anterior y Siguiente en el detalle */
 .dialogo__recorrido { display: inline-flex; align-items: center; gap: var(--e-2); margin-left: auto; font-size: .8125rem; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+
+/* ==========================================================================
+   29. Alertas: nuevas, leídas y limpiar todas (22-dic-2026)
+   ========================================================================== */
+.alertas-niveles { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: var(--e-3) var(--e-5) 0; }
+.chip { min-height: 1.75rem; padding: 0 var(--e-3); border: .0625rem solid var(--borde); border-radius: 999px; background: none; color: var(--tinta-2); font-size: .75rem; font-weight: 500; cursor: pointer; transition: border-color .15s, color .15s; }
+.chip:hover { border-color: var(--acento); color: var(--tinta); }
+.chip[aria-pressed="true"] { border-color: var(--acento); background: var(--acento-suave); color: var(--acento-texto); }
+.alerta__nueva { display: inline-block; margin-right: var(--e-2); padding: 0 var(--e-2); border-radius: 999px; background: var(--acento); color: #fff; font-size: .625rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; vertical-align: .0625rem; }
+.alerta.leida { opacity: .75; }
+.alerta__botones { display: inline-flex; align-items: center; gap: var(--e-1); }
+.boton-icono--chico { width: 1.75rem; height: 1.75rem; border: .0625rem solid var(--borde); border-radius: var(--radio-s); color: var(--tinta-2); font-size: .875rem; cursor: pointer; transition: border-color .15s, color .15s; }
+.boton-icono--chico:hover { border-color: var(--exito, #10b981); color: var(--exito, #10b981); }
+.alertas__listo { display: flex; align-items: center; justify-content: center; gap: var(--e-2); width: 100%; color: var(--tinta-2); font-size: .8125rem; }
+/* Contador en cero: la sensación de haber terminado lo urgente */
+.alertas-cero { display: grid; justify-items: center; gap: var(--e-2); padding: var(--e-6, 2rem) var(--e-4); text-align: center; }
+.alertas-cero__numero { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: var(--exito-suave, rgba(16, 185, 129, .14)); color: var(--exito, #10b981); font-size: 2.25rem; font-weight: 600; line-height: 1; animation: alertas-cero .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.alertas-cero strong { font-size: 1rem; }
+.alertas-cero p { max-width: 20rem; color: var(--tinta-2); font-size: .8125rem; }
+@keyframes alertas-cero { from { scale: .4; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .alertas-cero__numero { animation: none; } }

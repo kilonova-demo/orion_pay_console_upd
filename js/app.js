@@ -157,8 +157,9 @@ function menosCarga(grupo, ...excluir) {
 const ACCION = { registro: 'Registrar', complemento: 'Complementar', devuelta: 'Corregir', pagar: 'Confirmar pago' };
 
 /* ============================== 4. Alertas ============================== */
+let idAlerta = 0; // identifica cada alerta para marcarla como leída una a una
 function alertar(o, n, msg, para, correo, h = S.ahora) {
-  S.alertas.unshift({ op: o?.id, n, msg, para, correo, h, leida: false });
+  S.alertas.unshift({ id: ++idAlerta, op: o?.id, n, msg, para, correo, h, leida: false });
 }
 /** Revisa los umbrales; se ejecuta cada vez que avanza el reloj. */
 function evaluar(inicial = false) {
@@ -906,16 +907,30 @@ function recordar(id) {
   alertar(o, 2, 'Le recuerdan autorizar esta operación', faltan(o), `Recordatorio a ${a}`);
   cerrarDialogos(); aviso('exito', 'Recordatorio enviado', `${a} lo recibió por correo.`); pintarTodo();
 }
-function panelAlertas(f = '') {
-  const t = misAlertas(), l = t.filter(a => !f || a.n === +f), c = n => t.filter(a => a.n === n).length;
-  dlgAlertas.dataset.f = f;
-  mostrar(dlgAlertas, `<header class="dialogo__cabeza"><div><h2 id="alertas-titulo">Alertas</h2><p>${plural(t.filter(a => !a.leida).length, 'sin leer', 'sin leer')}</p></div><button type="button" class="boton-icono" data-act="cerrar" aria-label="Cerrar alertas">${ico('x')}</button></header>
-  <div class="selector selector--ancho" role="group" aria-label="Filtrar por nivel">${[['', 'Todas', t.length], ['3', 'Críticas', c(3)], ['2', 'Advertencias', c(2)], ['1', 'Informativas', c(1)]].map(([k, n, q]) => `<button type="button" data-act="alertas-filtro" data-id="${k}" aria-pressed="${f === k}">${n} ${q}</button>`).join('')}</div>
-  <div class="dialogo__cuerpo">${l.length ? `<ul class="alertas">${l.map(a => { const o = a.op && op(a.op), k = NIVELES[a.n]; return `<li class="alerta alerta--${k.clave} ${a.leida ? 'leida' : ''}"><span class="alerta__icono pista" data-pista="${k.nombre}">${ico(k.icono)}<span class="solo-lector">${k.nombre}${a.leida ? '' : ', sin leer'}.</span></span>
-      <div><p>${esc(a.msg)}</p>${o ? `<small>${esc(PROVEEDORES[o.proveedor].nombre)} · ${dinero(valor(o))}</small>` : ''}${a.correo ? `<small>${ico('correo')}${esc(a.correo)}</small>` : ''}</div>
-      <div class="alerta__lado"><time>${fecha(HOY).slice(0, 5)} · ${hora(a.h)}</time>${o ? boton('Ver', 'ver', o.id, 'suave boton--chico', '', `aria-label="Ver ${o.id}"`) : ''}</div></li>`; }).join('')}</ul>` : vacio('Sin alertas', 'No hay avisos de este nivel.')}
+/**
+ * Panel de alertas (22-dic-2026). Abre en «Nuevas»: lo que falta por atender. «Limpiar todas»
+ * marca todas como leídas y deja el contador en cero, para cerrar lo urgente con la sensación
+ * de terminado. Las leídas no se borran: siguen en «Leídas» para consultarlas.
+ */
+const ESTADOS_ALERTA = [['nuevas', 'Nuevas'], ['leidas', 'Leídas'], ['todas', 'Todas']];
+function panelAlertas(estado = dlgAlertas.dataset.estado || 'nuevas', nivel = dlgAlertas.dataset.nivel || '') {
+  const t = misAlertas(), nuevas = t.filter(a => !a.leida);
+  const grupo = { nuevas, leidas: t.filter(a => a.leida), todas: t };
+  const base = grupo[estado], l = base.filter(a => !nivel || a.n === +nivel), c = n => base.filter(a => a.n === n).length;
+  Object.assign(dlgAlertas.dataset, { estado, nivel });
+  const enCero = estado === 'nuevas' && !nuevas.length;
+  const filas = l.map(a => { const o = a.op && op(a.op), k = NIVELES[a.n]; return `<li class="alerta alerta--${k.clave} ${a.leida ? 'leida' : ''}"><span class="alerta__icono pista" data-pista="${k.nombre}">${ico(k.icono)}<span class="solo-lector">${k.nombre}${a.leida ? '' : ', sin leer'}.</span></span>
+      <div><p>${a.leida ? '' : '<span class="alerta__nueva">Nueva</span>'}${esc(a.msg)}</p>${o ? `<small>${esc(PROVEEDORES[o.proveedor].nombre)} · ${dinero(valor(o))}</small>` : ''}${a.correo ? `<small>${ico('correo')}${esc(a.correo)}</small>` : ''}</div>
+      <div class="alerta__lado"><time>${fecha(HOY).slice(0, 5)} · ${hora(a.h)}</time><span class="alerta__botones">${a.leida ? '' : `<button type="button" class="boton-icono boton-icono--chico" title="Marcar como leída" data-act="leer-alerta" data-id="${a.id}" aria-label="Marcar como leída: ${esc(a.msg)}">${ico('check')}</button>`}${o ? boton('Ver', 'ver', o.id, 'suave boton--chico', '', `aria-label="Ver ${o.id}"`) : ''}</span></div></li>`; }).join('');
+  const vacioAlertas = enCero
+    ? `<div class="alertas-cero" role="status"><span class="alertas-cero__numero" aria-hidden="true">0</span><strong>Todo al día</strong><p>No tiene alertas nuevas. Las que ya leyó siguen en «Leídas».</p></div>`
+    : vacio(estado === 'leidas' ? 'Aún no hay leídas' : 'Sin alertas', nivel ? 'No hay avisos de este nivel.' : 'Aquí aparecerán los avisos.');
+  mostrar(dlgAlertas, `<header class="dialogo__cabeza"><div><h2 id="alertas-titulo">Alertas</h2><p>${nuevas.length ? plural(nuevas.length, 'nueva', 'nuevas') : 'Todo al día'}</p></div><button type="button" class="boton-icono" data-act="cerrar" aria-label="Cerrar alertas">${ico('x')}</button></header>
+  <div class="selector selector--ancho" role="group" aria-label="Filtrar por estado">${ESTADOS_ALERTA.map(([k, n]) => `<button type="button" data-act="alertas-estado" data-id="${k}" aria-pressed="${estado === k}">${n} ${grupo[k].length}</button>`).join('')}</div>
+  <div class="alertas-niveles" role="group" aria-label="Filtrar por nivel">${[['', 'Todos los niveles', base.length], ['3', 'Críticas', c(3)], ['2', 'Advertencias', c(2)], ['1', 'Informativas', c(1)]].map(([k, n, q]) => `<button type="button" class="chip" data-act="alertas-filtro" data-id="${k}" aria-pressed="${nivel === k}">${n} ${q}</button>`).join('')}</div>
+  <div class="dialogo__cuerpo">${l.length ? `<ul class="alertas">${filas}</ul>` : vacioAlertas}
     <details class="reglas"><summary>Cuándo se genera cada alerta</summary><dl>${dato('Informativa', `${S.tiempos.informativa} min antes de vencer, y en cada asignación. Solo en la plataforma.`)}${dato('Advertencia', `${S.tiempos.advertencia} min antes de vencer. Correo de recordatorio, que en autorización se repite cada ${S.tiempos.recordatorioCada} min.`)}${dato('Crítica', 'Al vencer el plazo de la etapa. Se escala por correo a jefatura.')}${dato('Cierre bancario', `Desde las ${hora(S.tiempos.cierreBanco - S.tiempos.avisoCierre)}, todo lo que se paga hoy sube a advertencia; a las ${hora(S.tiempos.cierreBanco)}, a crítica.`)}</dl></details></div>
-  <footer class="dialogo__pie">${boton('Marcar todas como leídas', 'leer-todas', '', 'suave', 'check')}</footer>`);
+  <footer class="dialogo__pie">${nuevas.length ? boton(`Limpiar todas (${nuevas.length})`, 'leer-todas', '', 'primario', 'check') : `<p class="alertas__listo">${ico('check')} Sin alertas pendientes</p>`}</footer>`);
 }
 
 /* ============================ 10. Tiempo real ============================
@@ -1019,8 +1034,21 @@ const ACCIONES = {
   pagina: irAPagina, avanzar: m => avanzar(+m), conexion: () => conectar(!S.vivo.conectado), reiniciar: () => { const u = S.usuario; S.borrador = null; $('#avisos').innerHTML = ''; iniciar(u); aviso('info', 'Demo reiniciada', 'Volvieron los datos iniciales.'); },
   salir: () => { S.menuUsuario = false; S.borrador = null; $('#app').hidden = true; $('#acceso').hidden = false; $('#avisos').innerHTML = ''; document.title = 'ORION · Pago a proveedores'; $('#acc-usuario').focus(); },
   cerrar: cerrarDialogos, 'cerrar-aviso': (_, b) => b.closest('.aviso').remove(),
-  alertas: () => panelAlertas(), 'alertas-filtro': f => { panelAlertas(f); $(`[data-act="alertas-filtro"][data-id="${f}"]`).focus(); },
-  'leer-todas': () => { misAlertas().forEach(a => a.leida = true); panelAlertas(dlgAlertas.dataset.f); pintarMarco(); $('[data-act="leer-todas"]').focus(); },
+  alertas: () => panelAlertas('nuevas', ''),
+  'alertas-estado': e => { panelAlertas(e, ''); $(`[data-act="alertas-estado"][data-id="${e}"]`).focus(); },
+  'alertas-filtro': f => { panelAlertas(undefined, f); $(`[data-act="alertas-filtro"][data-id="${f}"]`).focus(); },
+  'leer-alerta': id => {
+    const a = misAlertas().find(x => x.id === +id); if (a) a.leida = true;
+    panelAlertas(); pintarMarco();
+    ($('[data-act="leer-alerta"]') || $('[data-act="alertas-estado"][aria-pressed="true"]')).focus();
+  },
+  // Limpiar todas: el contador queda en cero y el panel lo celebra con «Todo al día»
+  'leer-todas': () => {
+    const nuevas = misAlertas().filter(a => !a.leida); nuevas.forEach(a => a.leida = true);
+    panelAlertas('nuevas', ''); pintarMarco();
+    aviso('exito', 'Alertas en cero', `Marcó ${plural(nuevas.length, 'alerta', 'alertas')} como leídas. Siguen en «Leídas».`);
+    $('[data-act="alertas-estado"][data-id="leidas"]').focus();
+  },
   'filtrar-etapa': e => filtrar('etapa', e), 'filtrar-persona': u => filtrar('asig', u), 'filtrar-corte': k => filtrar(S.corte, k),
   corte: k => { S.filtros.negocio = S.filtros.tipo = S.filtros.dia = ''; S.corte = k; pintarTodo(); },
   limpiar: () => { Object.assign(S.filtros, FILTROS_VACIOS); pintarTodo(); $('#f-q').focus(); },

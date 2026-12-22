@@ -125,6 +125,8 @@ export const pagosApi = {
     responderEn(0, () => servidor.marcarVista(id, usuario)),
   marcarAlertasLeidas: (usuario: UsuarioId) =>
     responderEn(0, () => servidor.marcarAlertasLeidas(usuario)),
+  marcarAlertaLeida: (id: number, usuario: UsuarioId) =>
+    responderEn(0, () => servidor.marcarAlertaLeida(id, usuario)),
   consultarAsistente: (texto: string, usuario: UsuarioId) =>
     responderEn(700, () => responder(texto, usuario)),
 

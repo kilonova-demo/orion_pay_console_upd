@@ -1113,12 +1113,26 @@ export const marcarVista = (id: string, yo: UsuarioId) =>
     });
   });
 
+/** Limpiar todas: el contador de la campana queda en cero. Las leídas siguen consultables. */
 export const marcarAlertasLeidas = (yo: UsuarioId) =>
-  conAvisos(() =>
-    alertas.forEach((a) => {
-      if (esJefe(yo) || a.para.includes(yo)) a.leida = true;
-    }),
-  );
+  conAvisos(() => {
+    const nuevas = alertas.filter((a) => !a.leida && (esJefe(yo) || a.para.includes(yo)));
+    nuevas.forEach((a) => {
+      a.leida = true;
+    });
+    if (nuevas.length)
+      avisar(
+        'exito',
+        'Alertas en cero',
+        `Marcó ${plural(nuevas.length, 'alerta', 'alertas')} como leídas. Siguen en «Leídas».`,
+      );
+  });
+
+export const marcarAlertaLeida = (id: number, yo: UsuarioId) =>
+  conAvisos(() => {
+    const a = alertas.find((x) => x.id === id && (esJefe(yo) || x.para.includes(yo)));
+    if (a) a.leida = true;
+  });
 
 export const avanzarReloj = (minutos: number, yo: UsuarioId) =>
   conAvisos(() => {

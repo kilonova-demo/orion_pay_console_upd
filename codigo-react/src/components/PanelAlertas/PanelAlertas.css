@@ -67,3 +67,88 @@
 .panel-alertas__reglas dt {
   font-weight: 600;
 }
+
+/* Nuevas, leídas y limpiar todas (22-dic-2026) */
+.panel-alertas__niveles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--orion-e2);
+  margin-top: var(--orion-e3);
+}
+.panel-alertas__niveles .ant-tag-checkable {
+  margin: 0;
+  padding: 0.125rem var(--orion-e3);
+  border: 0.0625rem solid var(--orion-borde);
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+.panel-alertas__nueva {
+  display: inline-block;
+  margin-right: var(--orion-e2);
+  padding: 0 var(--orion-e2);
+  border-radius: 999px;
+  background: var(--orion-acento);
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  vertical-align: 0.0625rem;
+}
+.panel-alertas__alerta:not(.panel-alertas__alerta--nueva) {
+  opacity: 0.75;
+}
+.panel-alertas__botones {
+  display: inline-flex;
+  gap: var(--orion-e1);
+}
+.panel-alertas__listo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--orion-e2);
+  margin: 0;
+  color: var(--orion-tinta2);
+  font-size: 0.8125rem;
+}
+/* Contador en cero: la sensación de haber terminado lo urgente */
+.panel-alertas__cero {
+  display: grid;
+  justify-items: center;
+  gap: var(--orion-e2);
+  padding: var(--orion-e6, 2rem) var(--orion-e4);
+  text-align: center;
+}
+.panel-alertas__cero-numero {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: var(--orion-exito-suave, rgba(16, 185, 129, 0.14));
+  color: var(--orion-exito, #10b981);
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1;
+  animation: panel-alertas-cero 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.panel-alertas__cero strong {
+  font-size: 1rem;
+}
+.panel-alertas__cero p {
+  max-width: 20rem;
+  margin: 0;
+  color: var(--orion-tinta2);
+  font-size: 0.8125rem;
+}
+@keyframes panel-alertas-cero {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-alertas__cero-numero {
+    animation: none;
+  }
+}

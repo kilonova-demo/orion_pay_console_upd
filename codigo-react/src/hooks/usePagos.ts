@@ -170,6 +170,8 @@ export const useMarcarVista = () =>
   useAccion((p: { id: string; usuario: UsuarioId }) => pagosApi.marcarVista(p.id, p.usuario));
 export const useMarcarAlertasLeidas = () =>
   useAccion((usuario: UsuarioId) => pagosApi.marcarAlertasLeidas(usuario));
+export const useMarcarAlertaLeida = () =>
+  useAccion((p: { id: number; usuario: UsuarioId }) => pagosApi.marcarAlertaLeida(p.id, p.usuario));
 export const useAvanzarReloj = () =>
   useAccion((p: { minutos: number; usuario: UsuarioId }) =>
     pagosApi.avanzarReloj(p.minutos, p.usuario),
