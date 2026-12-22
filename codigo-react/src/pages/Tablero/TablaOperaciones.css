@@ -32,18 +32,11 @@
 .tabla-operaciones__fila small {
   display: block;
 }
-.tabla-operaciones__fila .indicador-plazo:has(.ant-progress) {
-  width: 10rem;
-}
 .tabla-operaciones__fila--critica {
   --tinte: var(--orion-critica-suave);
 }
 .tabla-operaciones__fila--advertencia {
   --tinte: var(--orion-advertencia-suave);
-}
-:is(.tabla-operaciones__fila--critica, .tabla-operaciones__fila--advertencia)
-  > td.ant-table-cell:first-child {
-  background: linear-gradient(90deg, var(--tinte) 35%, transparent);
 }
 .tabla-operaciones__fila--reciente {
   animation: orion-resaltar 2.6s ease-out;

@@ -7,28 +7,46 @@ import {
   SafetyCertificateOutlined,
   SearchOutlined,
 } from '@ant-design/icons';
-import { Button, Checkbox, Input, Modal, Select, Table, type TableColumnsType } from 'antd';
-import { useEffect, useMemo, useState } from 'react';
+import {
+  Button,
+  Checkbox,
+  Input,
+  Modal,
+  Pagination,
+  Segmented,
+  Select,
+  Table,
+  type TableColumnsType,
+} from 'antd';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccionOperacion } from '@/components/AccionOperacion/AccionOperacion';
 import { EstadoVacio } from '@/components/EstadoVacio/EstadoVacio';
 import { EtiquetaEtapa } from '@/components/EtiquetaEtapa/EtiquetaEtapa';
 import { IndicadorPlazo } from '@/components/IndicadorPlazo/IndicadorPlazo';
-import { columnaOrdenable, ordenDesde } from '@/components/OrdenTabla/ordenTabla';
+import { ICONO_NIVEL } from '@/components/iconos';
+import {
+  atajoDe,
+  columnaOrdenable,
+  opcionesOrden,
+  ordenDesde,
+} from '@/components/OrdenTabla/ordenTabla';
 import { dinero, llano, plural } from '@/domain/formato';
 import { ETAPAS, NIVELES } from '@/domain/parametros';
-import { cierreDe, debeJustificar, ORDEN_INICIAL, ordenarPor } from '@/domain/reglas';
+import { cierreDe, debeJustificar, ORDEN_ATAJOS, ORDEN_INICIAL, ordenarPor } from '@/domain/reglas';
 import { tipoDe } from '@/domain/tipologias';
 import { useCerrarVarias } from '@/hooks/usePagos';
 import { usePaneles } from '@/providers/PanelesProvider';
+import { almacen } from '@/providers/PreferenciasProvider';
 import { useUsuario } from '@/providers/SesionProvider';
 import { useTiempoReal } from '@/providers/TiempoRealProvider';
 import { ErrorValidacion } from '@/services/pagosApi';
-import type { Cierre, OperacionVista, OrdenColumna } from '@/types/pagos';
+import type { Cierre, OperacionVista, Orden, OrdenColumna } from '@/types/pagos';
 
 /*
  * La cola de la persona (pedido del 22-dic-2026). Son muchas operaciones, así que:
  * filtros por proveedor, negocio, tipo, etapa y alerta; agrupación con total por grupo;
  * cierre en bloque (una a una, por grupo o todas) y flechas de orden en los encabezados.
+ * Se ve en tarjetas (por defecto) o en tabla, con 10 operaciones por página.
  */
 
 interface FiltrosBandeja {
@@ -71,11 +89,15 @@ interface Grupo {
   grupo: true;
   titulo: string;
   total: number;
-  cerrables: number;
-  children: OperacionVista[];
+  /** Las que se pueden cerrar en bloque, estén o no en esta página. */
+  cerrables: string[];
+  ops: OperacionVista[];
 }
 type Fila = OperacionVista | Grupo;
 const esGrupo = (f: Fila): f is Grupo => 'grupo' in f;
+
+type Vista = 'tarjetas' | 'tabla';
+const POR_PAGINA = 10;
 
 export function TablaBandeja({ cola }: { cola: OperacionVista[] }) {
   const usuario = useUsuario();
@@ -86,6 +108,10 @@ export function TablaBandeja({ cola }: { cola: OperacionVista[] }) {
   const [orden, setOrden] = useState<OrdenColumna>(ORDEN_INICIAL);
   const [elegidas, setElegidas] = useState<string[]>([]);
   const [abierto, setAbierto] = useState(false);
+  const [vista, setVista] = useState<Vista>(() =>
+    almacen.leer('orion-vista-bandeja') === 'tabla' ? 'tabla' : 'tarjetas',
+  );
+  const barra = useRef<HTMLDivElement>(null);
 
   const puedePagar = usuario.puede('pagar');
   const cierre = (o: OperacionVista) => cierreDe(o, usuario.id, puedePagar);
@@ -110,40 +136,95 @@ export function TablaBandeja({ cola }: { cola: OperacionVista[] }) {
     return ordenarPor(l, orden);
   }, [cola, filtros, orden]);
 
-  // Agrupadas, cada grupo es una fila que contiene a sus operaciones
-  const filas: Fila[] = useMemo(() => {
-    if (!agrupar) return visibles;
-    const grupos = new Map<string, Grupo>();
+  // Agrupadas, cada grupo reúne a sus operaciones aunque queden en otra página
+  const grupos: Grupo[] = useMemo(() => {
+    if (!agrupar) return [];
+    const mapa = new Map<string, Grupo>();
     visibles.forEach((o) => {
       const [k, titulo] = CLAVE[agrupar](o);
-      const g = grupos.get(k) ?? {
+      const g = mapa.get(k) ?? {
         key: `grupo:${k}`,
         grupo: true as const,
         titulo,
         total: 0,
-        cerrables: 0,
-        children: [],
+        cerrables: [],
+        ops: [],
       };
-      g.children.push(o);
+      g.ops.push(o);
       g.total += o.valor;
-      if (cierreDe(o, usuario.id, puedePagar)) g.cerrables += 1;
-      grupos.set(k, g);
+      if (cierreDe(o, usuario.id, puedePagar)) g.cerrables.push(o.id);
+      mapa.set(k, g);
     });
-    return [...grupos.values()];
+    return [...mapa.values()];
   }, [visibles, agrupar, usuario.id, puedePagar]);
 
-  // Anterior y Siguiente del detalle siguen el orden en pantalla
-  const enPantalla = useMemo(
-    () => filas.flatMap((f) => (esGrupo(f) ? f.children : [f])).map((o) => o.id),
-    [filas],
+  // Anterior y Siguiente del detalle siguen el orden en pantalla, en todas las páginas
+  const enOrden = useMemo(
+    () => (agrupar ? grupos.flatMap((g) => g.ops) : visibles),
+    [agrupar, grupos, visibles],
   );
+  const enPantalla = useMemo(() => enOrden.map((o) => o.id), [enOrden]);
   useEffect(() => fijarRecorrido(enPantalla), [enPantalla, fijarRecorrido]);
+
+  // La página pertenece a un filtro y un orden: si cambian, se vuelve a la primera
+  const clave = JSON.stringify([filtros, agrupar, orden]);
+  const [pagina, setPagina] = useState({ clave, n: 1 });
+  const paginas = Math.max(1, Math.ceil(enOrden.length / POR_PAGINA));
+  const actual = pagina.clave === clave ? Math.min(pagina.n, paginas) : 1;
+  const enPagina = enOrden.slice((actual - 1) * POR_PAGINA, actual * POR_PAGINA);
+  const bloques: { grupo?: Grupo; ops: OperacionVista[] }[] = agrupar
+    ? grupos
+        .map((grupo) => ({ grupo, ops: grupo.ops.filter((o) => enPagina.includes(o)) }))
+        .filter((b) => b.ops.length)
+    : [{ ops: enPagina }];
+  const filas: Fila[] = bloques.flatMap((b) => (b.grupo ? [b.grupo, ...b.ops] : b.ops));
 
   const cerrables = cola.filter(cierre);
   const vigentes = elegidas.filter((id) => cerrables.some((o) => o.id === id));
   const aCerrar = visibles.filter(cierre).map((o) => o.id);
   const marcadas = aCerrar.filter((id) => vigentes.includes(id)).length;
   const suma = cerrables.filter((o) => vigentes.includes(o.id)).reduce((s, o) => s + o.valor, 0);
+
+  const elegir = (ids: string[], si: boolean) =>
+    setElegidas(
+      si ? [...new Set([...vigentes, ...ids])] : vigentes.filter((id) => !ids.includes(id)),
+    );
+  const casilla = (o: OperacionVista) => {
+    const c = cierre(o);
+    return c ? (
+      <Checkbox
+        checked={vigentes.includes(o.id)}
+        onChange={(e) => elegir([o.id], e.target.checked)}
+        aria-label={`Elegir ${o.id} para ${CIERRES[c].toLowerCase()}`}
+      />
+    ) : (
+      <span className="texto-suave" title="Ábrala para completar sus datos">
+        —
+      </span>
+    );
+  };
+  // La casilla del grupo elige todas las del grupo que se pueden cerrar
+  const cabezaGrupo = (g: Grupo) => {
+    const si = g.cerrables.filter((id) => vigentes.includes(id)).length;
+    return (
+      <span className="bandeja__grupo">
+        {g.cerrables.length > 0 && (
+          <Checkbox
+            checked={si === g.cerrables.length}
+            indeterminate={si > 0 && si < g.cerrables.length}
+            onChange={(e) => elegir(g.cerrables, e.target.checked)}
+            aria-label={`Elegir el grupo ${g.titulo}`}
+          />
+        )}
+        <strong>{g.titulo}</strong>
+        <span className="bandeja__grupo-datos">
+          {plural(g.ops.length, 'operación', 'operaciones')} · {dinero(g.total)}
+          {g.cerrables.length > 0 &&
+            ` · ${plural(g.cerrables.length, 'lista', 'listas')} para cerrar`}
+        </span>
+      </span>
+    );
+  };
 
   const opciones = (campo: Exclude<Agrupar, ''>) =>
     [...new Map(cola.map(CLAVE[campo])).entries()]
@@ -168,26 +249,22 @@ export function TablaBandeja({ cola }: { cola: OperacionVista[] }) {
 
   // La primera columna ocupa toda la fila de grupo; las demás se ocultan en esa fila
   const enGrupo = (primera = false) => ({
-    onCell: (f: Fila) => (esGrupo(f) ? { colSpan: primera ? 6 : 0 } : {}),
+    onCell: (f: Fila) => (esGrupo(f) ? { colSpan: primera ? 7 : 0 } : {}),
   });
   const columnas: TableColumnsType<Fila> = [
     {
+      title: <span className="solo-lector">Elegir</span>,
+      key: 'elegir',
+      width: 48,
+      ...enGrupo(true),
+      render: (_, f) => (esGrupo(f) ? cabezaGrupo(f) : casilla(f)),
+    },
+    {
       title: 'Plazo',
       ...columnaOrdenable('plazo', orden, 'Plazo'),
-      width: 180,
-      ...enGrupo(true),
-      render: (_, f) =>
-        esGrupo(f) ? (
-          <span className="bandeja__grupo">
-            <strong>{f.titulo}</strong>
-            <span>
-              {plural(f.children.length, 'operación', 'operaciones')} · {dinero(f.total)}
-              {f.cerrables > 0 && ` · ${plural(f.cerrables, 'lista', 'listas')} para cerrar`}
-            </span>
-          </span>
-        ) : (
-          <IndicadorPlazo operacion={f} barra />
-        ),
+      width: 210,
+      ...enGrupo(),
+      render: (_, o) => !esGrupo(o) && <IndicadorPlazo operacion={o} barra />,
     },
     {
       title: 'Operación',
@@ -201,21 +278,7 @@ export function TablaBandeja({ cola }: { cola: OperacionVista[] }) {
             </Button>
             <small>{o.lineas[0].desc}</small>
             <small className="tipo-operacion">{tipoDe(o).nombre}</small>
-            {debeJustificar(o) && (
-              <p className="bandeja__motivo bandeja__motivo--vencida">
-                <CommentOutlined /> Vencida: explique el motivo al continuar
-              </p>
-            )}
-            {o.listas.resultado === 'posible' && (
-              <p className="bandeja__motivo bandeja__motivo--listas">
-                <SafetyCertificateOutlined /> Posible coincidencia en listas cautelares
-              </p>
-            )}
-            {o.etapa === 'devuelta' && (
-              <p className="bandeja__motivo">
-                <RollbackOutlined /> {o.motivo}
-              </p>
-            )}
+            <Motivos operacion={o} />
           </>
         ),
     },
@@ -310,13 +373,7 @@ export function TablaBandeja({ cola }: { cola: OperacionVista[] }) {
           <Checkbox
             checked={marcadas === aCerrar.length}
             indeterminate={marcadas > 0 && marcadas < aCerrar.length}
-            onChange={(e) =>
-              setElegidas(
-                e.target.checked
-                  ? [...new Set([...vigentes, ...aCerrar])]
-                  : vigentes.filter((id) => !aCerrar.includes(id)),
-              )
-            }
+            onChange={(e) => elegir(aCerrar, e.target.checked)}
           >
             Elegir las {aCerrar.length} que puede cerrar{hayFiltros && ' con estos filtros'}
           </Checkbox>
@@ -343,56 +400,94 @@ export function TablaBandeja({ cola }: { cola: OperacionVista[] }) {
           </p>
         )
       )}
-      <p className="texto-suave bandeja__conteo" role="status">
-        {visibles.length === cola.length
-          ? plural(cola.length, 'operación', 'operaciones')
-          : `${visibles.length} de ${cola.length} operaciones`}
-      </p>
-
-      <Table<Fila>
-        rowKey={(f) => (esGrupo(f) ? f.key : f.id)}
-        columns={columnas}
-        dataSource={filas}
-        pagination={false}
-        scroll={{ x: 860 }}
-        onChange={(_p, _f, s) => setOrden(ordenDesde(s))}
-        expandable={{
-          expandedRowKeys: filas.filter(esGrupo).map((g) => g.key),
-          expandIcon: () => null,
-          indentSize: 0,
-        }}
-        locale={{
-          emptyText: (
-            <EstadoVacio
-              titulo="Ninguna operación coincide"
-              detalle="Quite un filtro o busque con otro dato."
+      <div className="bandeja__barra" ref={barra}>
+        <p className="texto-suave bandeja__conteo" role="status">
+          {visibles.length === cola.length
+            ? plural(cola.length, 'operación', 'operaciones')
+            : `${visibles.length} de ${cola.length} operaciones`}
+        </p>
+        {vista === 'tarjetas' && (
+          <label className="bandeja__orden">
+            Ordenar por
+            <Select<Orden | 'columna'>
+              size="small"
+              value={atajoDe(orden) ?? 'columna'}
+              onChange={(v) => v !== 'columna' && setOrden(ORDEN_ATAJOS[v])}
+              popupMatchSelectWidth={false}
+              options={opcionesOrden(atajoDe(orden))}
             />
-          ),
-        }}
-        rowClassName={(f) =>
-          esGrupo(f)
-            ? 'bandeja__fila-grupo'
-            : `bandeja__fila--${NIVELES[f.plazo.nivel].clave} ${f.id === reciente ? 'bandeja__fila--reciente' : ''}`
-        }
-        rowSelection={{
-          // La casilla del grupo elige todas las del grupo que se pueden cerrar
-          checkStrictly: false,
-          selectedRowKeys: vigentes,
-          onChange: (k) => setElegidas((k as string[]).filter((x) => !x.startsWith('grupo:'))),
-          getCheckboxProps: (f) => {
-            const c = esGrupo(f) ? null : cierre(f);
-            return {
-              disabled: esGrupo(f) ? !f.cerrables : !c,
-              'aria-label': esGrupo(f)
-                ? `Elegir el grupo ${f.titulo}`
-                : c
-                  ? `Elegir ${f.id} para ${CIERRES[c].toLowerCase()}`
-                  : `${f.id}: ábrala para completar sus datos`,
-            };
-          },
-          hideSelectAll: true,
-        }}
-      />
+          </label>
+        )}
+        <Segmented<Vista>
+          size="small"
+          aria-label="Ver la bandeja como"
+          value={vista}
+          onChange={(v) => {
+            almacen.guardar('orion-vista-bandeja', v);
+            setVista(v);
+          }}
+          options={[
+            { value: 'tarjetas', label: 'Tarjetas' },
+            { value: 'tabla', label: 'Tabla' },
+          ]}
+        />
+      </div>
+
+      {!visibles.length ? (
+        <EstadoVacio
+          titulo="Ninguna operación coincide"
+          detalle="Quite un filtro o busque con otro dato."
+        />
+      ) : vista === 'tarjetas' ? (
+        bloques.map(({ grupo, ops }) => (
+          <section key={grupo?.key ?? 'todas'} aria-label={grupo?.titulo}>
+            {grupo && <div className="bandeja__cabeza-grupo">{cabezaGrupo(grupo)}</div>}
+            <ul className="bandeja__cola">
+              {ops.map((o) => (
+                <Tarjeta
+                  key={o.id}
+                  operacion={o}
+                  casilla={casilla(o)}
+                  elegida={vigentes.includes(o.id)}
+                  reciente={o.id === reciente}
+                  alVer={() => verOperacion(o.id, enPantalla)}
+                />
+              ))}
+            </ul>
+          </section>
+        ))
+      ) : (
+        <Table<Fila>
+          rowKey={(f) => (esGrupo(f) ? f.key : f.id)}
+          columns={columnas}
+          dataSource={filas}
+          pagination={false}
+          scroll={{ x: 960 }}
+          onChange={(_p, _f, s) => setOrden(ordenDesde(s))}
+          rowClassName={(f) =>
+            esGrupo(f)
+              ? 'bandeja__fila-grupo'
+              : `fila-plazo fila-plazo--${NIVELES[f.plazo.nivel].clave} ${vigentes.includes(f.id) ? 'fila-plazo--elegida' : ''} ${f.id === reciente ? 'bandeja__fila--reciente' : ''}`
+          }
+        />
+      )}
+      {enOrden.length > POR_PAGINA && (
+        <nav className="bandeja__paginas" aria-label="Páginas de operaciones">
+          <Pagination
+            current={actual}
+            pageSize={POR_PAGINA}
+            total={enOrden.length}
+            showSizeChanger={false}
+            onChange={(n) => {
+              setPagina({ clave, n });
+              barra.current?.scrollIntoView({ block: 'start' });
+            }}
+            showTotal={(t, [desde, hasta]) =>
+              `${desde}–${hasta} de ${t} operaciones · Página ${actual} de ${paginas}`
+            }
+          />
+        </nav>
+      )}
       {abierto && (
         <DialogoCierre
           ops={cerrables.filter((o) => vigentes.includes(o.id))}
@@ -404,6 +499,79 @@ export function TablaBandeja({ cola }: { cola: OperacionVista[] }) {
         />
       )}
     </>
+  );
+}
+
+/** Lo que pide atención: vencida, listas cautelares o el motivo de la devolución. */
+function Motivos({ operacion: o }: { operacion: OperacionVista }) {
+  return (
+    <>
+      {debeJustificar(o) && (
+        <p className="bandeja__motivo bandeja__motivo--vencida">
+          <CommentOutlined /> Vencida: explique el motivo al continuar
+        </p>
+      )}
+      {o.listas.resultado === 'posible' && (
+        <p className="bandeja__motivo bandeja__motivo--listas">
+          <SafetyCertificateOutlined /> Posible coincidencia en listas cautelares
+        </p>
+      )}
+      {o.etapa === 'devuelta' && (
+        <p className="bandeja__motivo">
+          <RollbackOutlined /> {o.motivo}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Una operación por renglón, con el degradado de su urgencia. */
+function Tarjeta({
+  operacion: o,
+  casilla,
+  elegida,
+  reciente,
+  alVer,
+}: {
+  operacion: OperacionVista;
+  casilla: ReactNode;
+  elegida: boolean;
+  reciente: boolean;
+  alVer: () => void;
+}) {
+  const { nivel } = o.plazo;
+  const Icono = ICONO_NIVEL[nivel];
+  return (
+    <li
+      className={`bandeja__fila bandeja__fila--${NIVELES[nivel].clave} ${elegida ? 'bandeja__fila--elegida' : ''} ${reciente ? 'bandeja__fila--reciente' : ''}`}
+    >
+      <span className="bandeja__casilla">{casilla}</span>
+      <span className={`bandeja__icono ${nivel === 3 && !o.vista ? 'bandeja__icono--late' : ''}`}>
+        <Icono />
+      </span>
+      <div className="bandeja__dato">
+        <strong>{o.proveedorNombre}</strong>
+        <small>
+          <Button type="link" onClick={alVer}>
+            {o.id}
+          </Button>
+          {' · '}
+          <span>{o.lineas[0].desc}</span>
+        </small>
+        <small>
+          <span>{o.negocioNombre}</span>
+          {' · '}
+          <span>{tipoDe(o).nombre}</span>
+        </small>
+        <Motivos operacion={o} />
+        <EtiquetaEtapa etapa={o.etapa} />
+      </div>
+      <IndicadorPlazo operacion={o} barra icono={false} />
+      <span className="bandeja__valor">{dinero(o.valor)}</span>
+      <div className="bandeja__accion">
+        <AccionOperacion operacion={o} />
+      </div>
+    </li>
   );
 }
 

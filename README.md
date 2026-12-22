@@ -1,6 +1,6 @@
 # ORION · Pago a proveedores (consola actualizada)
 
-Maqueta funcional de ORION para el módulo de pago a proveedores, por Kilonova Soft. Versión del 21 de diciembre de 2026.
+Maqueta funcional de ORION para el módulo de pago a proveedores, por Kilonova Soft. Versión del 22 de diciembre de 2026.
 
 ## Qué hay en el repositorio
 
@@ -34,9 +34,11 @@ Para ver directo una propuesta de entrada, agregue `?intro=corporativa`, `?intro
 - Configuración: Tipos de operación editable, propuestas de flujo marcadas «En definición» y tablas con Ver, Editar y Eliminar.
 - Menú del usuario con tema oscuro, pausa de animaciones, inglés, asistente Orión y cierre de sesión.
 - Bandeja con filtros (proveedor, negocio, tipo, etapa, alerta), agrupación con totales y cierre en bloque: una a una, por grupo o todas.
+- Bandeja en tarjetas (vista inicial) o en tabla, con 10 operaciones por página. Se recuerda la última vista elegida.
+- Al ordenar se resalta solo el encabezado de la columna y el degradado de urgencia recorre la fila sin cortes.
 - Flechas de orden en los encabezados de las tablas y botones Anterior y Siguiente en el detalle, en el mismo orden de la tabla.
 - Configuración: favoritos y recientes, y la tabla «Configuración de inicio» (máximo de favoritos, máximo de recientes y horario de acceso).
 - Alertas con filtros Nuevas, Leídas y Todas, más filtro por nivel. «Limpiar todas» deja el contador en cero; las leídas siguen consultables.
-- Entrada corporativa con una foto de torres de oficinas de fondo, y entrada Modular con los conectores detrás de los módulos. En la versión React, los indicadores cuentan al aparecer.
+- Entrada corporativa con una foto de torres de oficinas de fondo y tres puntos breves, y entrada Modular con los conectores detrás de los módulos. En la versión React, los indicadores cuentan al aparecer.
 
 Todos los datos son de ejemplo. Los cambios duran mientras la página esté abierta.

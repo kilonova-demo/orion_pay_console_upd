@@ -70,30 +70,19 @@ const Corporativa = () => (
       </span>
     </p>
     <h2 id="intro-a">Pagos a proveedores con control de punta a punta</h2>
-    <p className="intro__bajada">
-      Cada operación con su responsable, su plazo y su soporte, en una sola plataforma.
-    </p>
+    <p className="intro__bajada">Cada operación con su responsable, su plazo y su soporte.</p>
     <ul className="intro__confianza">
       <li>
         <SafetyCertificateOutlined />
-        <span>
-          <strong>Autorizaciones por monto</strong>
-          Las reglas de la entidad deciden quién firma.
-        </span>
+        <strong>Autorizaciones por monto</strong>
       </li>
       <li>
         <HistoryOutlined />
-        <span>
-          <strong>Trazabilidad completa</strong>
-          Quién hizo qué, a qué hora y por qué.
-        </span>
+        <strong>Trazabilidad completa</strong>
       </li>
       <li>
         <ClockCircleOutlined />
-        <span>
-          <strong>Tiempos de servicio</strong>
-          Alertas antes de que un pago se venza.
-        </span>
+        <strong>Tiempos de servicio</strong>
       </li>
     </ul>
   </article>

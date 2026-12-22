@@ -1,6 +1,7 @@
 import type { SortOrder, SorterResult } from 'antd/es/table/interface';
-import { ORDEN_INICIAL } from '@/domain/reglas';
-import type { ColumnaOrden, OrdenColumna } from '@/types/pagos';
+import { ORDEN_ATAJOS, ORDEN_INICIAL } from '@/domain/reglas';
+import type { ColumnaOrden, Orden, OrdenColumna } from '@/types/pagos';
+import './filaPlazo.css';
 
 /**
  * Flechas de orden en los encabezados de Ant Design, controladas desde fuera: la tabla solo
@@ -21,6 +22,19 @@ export function columnaOrdenable(col: ColumnaOrden, orden: OrdenColumna, nombre:
     showSorterTooltip: { title: `Ordenar por ${nombre.toLowerCase()}` },
   };
 }
+
+/** Atajo de «Ordenar por» que equivale a este orden, si hay alguno. */
+export const atajoDe = (orden: OrdenColumna) =>
+  (Object.keys(ORDEN_ATAJOS) as Orden[]).find(
+    (k) => ORDEN_ATAJOS[k].col === orden.col && ORDEN_ATAJOS[k].dir === orden.dir,
+  );
+/** Opciones del selector; «Columna del encabezado» solo aparece cuando ningún atajo coincide. */
+export const opcionesOrden = (atajo?: Orden) => [
+  { value: 'urgencia', label: 'Urgencia' },
+  { value: 'valor', label: 'Mayor valor' },
+  { value: 'recientes', label: 'Más recientes' },
+  ...(atajo ? [] : [{ value: 'columna', label: 'Columna del encabezado', disabled: true }]),
+];
 
 /** Traduce el aviso de Ant Design a columna y sentido. Sin columna, vuelve al orden inicial. */
 export function ordenDesde<T>(s: SorterResult<T> | SorterResult<T>[]): OrdenColumna {

@@ -25,7 +25,9 @@ export function IndicadorPlazo({ operacion, barra = false, icono = true }: Props
   const { clave, nombre } = NIVELES[plazo.nivel];
   const Icono = ICONO_NIVEL[plazo.nivel];
   return (
-    <span className={`indicador-plazo indicador-plazo--${clave}`}>
+    <span
+      className={`indicador-plazo indicador-plazo--${clave} ${barra ? 'indicador-plazo--con-barra' : ''} ${icono ? '' : 'indicador-plazo--sin-icono'}`}
+    >
       {icono && (
         <Icono className={plazo.nivel === 3 && !vista ? 'indicador-plazo__icono--late' : ''} />
       )}

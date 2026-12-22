@@ -57,6 +57,8 @@ export function crearTemaAntd(tema: Tema, animaciones: boolean): ThemeConfig {
         headerSplitColor: 'transparent',
         borderColor: p.borde,
         rowHoverBg: p.panel2,
+        // Al ordenar se resalta solo el encabezado, nunca las celdas de la columna
+        bodySortBg: 'transparent',
         cellPaddingBlock: 12,
         cellPaddingInline: 12,
       },

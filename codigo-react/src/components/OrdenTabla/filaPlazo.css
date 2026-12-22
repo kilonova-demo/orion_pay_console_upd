@@ -1,0 +1,39 @@
+/*
+ * Filas de las tablas de operaciones. El fondo va en la fila y no en sus celdas: así el
+ * degradado de la urgencia cruza sin cortes la casilla y el plazo, se ordene por donde se ordene.
+ */
+.ant-table-tbody > tr.fila-plazo {
+  background: var(--fondo-fila, transparent);
+}
+.ant-table-tbody > tr.fila-plazo:hover {
+  --fondo-fila: var(--orion-panel2);
+}
+.ant-table-tbody > tr.fila-plazo--elegida.fila-plazo--elegida {
+  --fondo-fila: var(--orion-acento-suave);
+}
+.ant-table-tbody > tr.fila-plazo > td.ant-table-cell {
+  background: transparent !important;
+}
+.ant-table-tbody > tr.fila-plazo--critica {
+  --tinte: var(--orion-critica-suave);
+}
+.ant-table-tbody > tr.fila-plazo--advertencia {
+  --tinte: var(--orion-advertencia-suave);
+}
+.ant-table-tbody > tr:is(.fila-plazo--critica, .fila-plazo--advertencia) {
+  background:
+    linear-gradient(90deg, var(--tinte) 3rem, transparent 22rem), var(--fondo-fila, transparent);
+}
+.ant-table-thead > tr > th.ant-table-column-sort.ant-table-column-sort {
+  background: color-mix(in srgb, var(--orion-acento) 20%, var(--orion-acento-suave));
+}
+.ant-table-thead > tr > th.ant-table-column-has-sorters {
+  white-space: nowrap;
+}
+/* Las flechas van junto al título, en el mismo renglón */
+.ant-table-thead .ant-table-column-sorters {
+  display: inline-flex;
+}
+.ant-table-thead .ant-table-column-title {
+  flex: none;
+}

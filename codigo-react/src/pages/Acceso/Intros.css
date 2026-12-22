@@ -99,13 +99,13 @@
 }
 .intro__confianza {
   display: grid;
-  gap: var(--orion-e3);
+  gap: var(--orion-e2);
   width: 100%;
   margin-top: var(--orion-e3);
 }
 .intro__confianza li {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--orion-e3);
   padding: var(--orion-e3) var(--orion-e4);
   border: 0.0625rem solid rgb(255 255 255 / 0.16);
@@ -115,12 +115,8 @@
 }
 .intro__confianza .anticon {
   flex: none;
-  margin-top: 0.1875rem;
   font-size: 1.25rem;
   color: var(--orion-naranja);
-}
-.intro__confianza span {
-  display: grid;
 }
 .intro__confianza strong {
   color: #fff;

@@ -6,6 +6,7 @@
    - Cierre en bloque: elige muchas (una a una, por grupo o todas) y las cierra
      de una vez. Autorizar, enviar a la siguiente etapa o confirmar el pago, según
      su perfil. Lo que todavía pide datos se abre una a una.
+   - Se ve en tarjetas (por defecto) o en tabla, con 10 operaciones por página.
    - Las tablas se ordenan con las flechas de cada encabezado.
    - El detalle tiene Anterior y Siguiente, en el orden en que se ve la tabla.
    ========================================================================== */
@@ -99,8 +100,39 @@ const cerrablesDe = l => l.filter(o => cierreDe(o)).map(o => o.id);
 function elegir(ids, si) { S.elegidas = si ? [...new Set([...S.elegidas, ...ids])] : S.elegidas.filter(x => !ids.includes(x)); }
 const casilla = (atrib, todas, algunas, dice) => `<input type="checkbox" ${atrib} ${todas ? 'checked' : ''} ${!todas && algunas ? 'data-mixta' : ''} aria-label="${dice}">`;
 
+/** Lo que pide atención en una operación: vencida, listas cautelares o el motivo de la devolución. */
+const motivosDe = o => `${debeJustificar(o) ? `<p class="cola__motivo cola__motivo--vencida">${ico('comentario')}Vencida: explique el motivo al continuar</p>` : ''}${o.listas.resultado === 'posible' ? `<p class="cola__motivo cola__motivo--listas">${ico('escudo')}Posible coincidencia en listas cautelares</p>` : ''}${o.etapa === 'devuelta' ? `<p class="cola__motivo">${ico('devolver')}<span>${esc(o.motivo)}</span></p>` : ''}`;
+function casillaDe(o) {
+  const c = cierreDe(o);
+  return c ? `<input type="checkbox" data-elegir="${o.id}" ${S.elegidas.includes(o.id) ? 'checked' : ''} aria-label="Elegir ${o.id} para ${CIERRES[c].verbo.toLowerCase()}">` : '<span class="sin-bloque" title="Ábrala para completar sus datos">—</span>';
+}
+const claseFilaBandeja = o => `${S.vivo.recien === o.id ? 'recien' : ''} ${S.elegidas.includes(o.id) ? 'fila--elegida' : ''}`;
+
+/** Vista de tarjetas: una por renglón, con el degradado de su urgencia. */
+function tarjetaBandeja(o) {
+  const k = NIVELES[nivel(o).n];
+  return `<li class="cola__fila cola__fila--${k.clave} ${claseFilaBandeja(o)}">${casillaDe(o)}<span class="ficha ${k.clave === 'critica' && !o.vista ? 'late' : ''}">${ico(k.icono)}</span>
+    <div class="cola__dato"><strong>${esc(PROVEEDORES[o.proveedor].nombre)}</strong><small><button type="button" class="enlace" data-act="ver" data-id="${o.id}">${o.id}</button> · <span>${esc(o.lineas[0].desc)}</span></small>
+      <small><span>${esc(NEGOCIOS[o.negocio].nombre)}</span> · <span>${esc(tipoDe(o).nombre)}</span></small>${motivosDe(o)}${chipEtapa(o)}</div>
+    ${plazo(o, true, false)}<span class="cola__valor">${dinero(valor(o))}</span><div class="cola__accion">${accionBandeja(o)}</div></li>`;
+}
+function filaBandeja(o) {
+  const td = (t, h, c = '') => `<td role="cell" data-col="${t}" class="${c}">${h}</td>`;
+  return `<tr role="row" class="fila--${NIVELES[nivel(o).n].clave} ${claseFilaBandeja(o)}">${td('Elegir', casillaDe(o))}${td('Plazo', plazo(o))}
+    ${td('Operación', `<button type="button" class="enlace" data-act="ver" data-id="${o.id}">${o.id}</button><small>${esc(o.lineas[0].desc)}</small><small class="tipo-op">${esc(tipoDe(o).nombre)}</small>${motivosDe(o)}`)}
+    ${td('Proveedor', `${esc(PROVEEDORES[o.proveedor].nombre)}<small>${esc(NEGOCIOS[o.negocio].nombre)}</small>`)}${td('Etapa', chipEtapa(o))}
+    ${td('Valor neto', `<span class="cifra">${dinero(valor(o))}</span>`, 'der')}${td('Acciones', accionBandeja(o))}</tr>`;
+}
+/** Conteo, orden (en la tabla lo dan los encabezados) y cambio de vista. */
+function barraBandeja(visibles, total) {
+  const v = S.vistaBandeja, { col, dir } = S.ordenCol.bandeja;
+  const atajo = Object.keys(ORDEN_ATAJOS).find(k => ORDEN_ATAJOS[k][0] === col && ORDEN_ATAJOS[k][1] === dir);
+  const orden = v === 'tarjetas' ? `<label class="cola__orden">Ordenar por <select id="b-orden" data-band-orden>${[['urgencia', 'Urgencia'], ['valor', 'Mayor valor'], ['recientes', 'Más recientes'], ...(atajo ? [] : [['', 'Columna del encabezado']])].map(([k, t]) => `<option value="${k}" ${k === (atajo || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : '';
+  return `<div class="cola__barra"><p class="texto-suave" role="status">${visibles === total ? plural(total, 'operación', 'operaciones') : `${visibles} de ${total} operaciones`}</p>${orden}
+    <div class="selector" role="group" aria-label="Ver la bandeja como">${[['tarjetas', 'Tarjetas'], ['tabla', 'Tabla']].map(([k, t]) => `<button type="button" data-act="band-vista" data-id="${k}" aria-pressed="${v === k}">${t}</button>`).join('')}</div></div>`;
+}
 function tablaBandeja(todas) {
-  const l = visiblesBandeja(), puedenCerrar = cerrablesDe(l);
+  const l = visiblesBandeja(), puedenCerrar = cerrablesDe(l), tarjetas = S.vistaBandeja === 'tarjetas';
   S.recorrido = l.map(o => o.id);
   S.elegidas = S.elegidas.filter(id => todas.some(o => o.id === id && cierreDe(o)));
   const filtros = filtrosBandeja(todas);
@@ -112,32 +144,34 @@ function tablaBandeja(todas) {
       <p class="masiva__suma" aria-live="polite">${S.elegidas.length ? `${plural(S.elegidas.length, 'elegida', 'elegidas')} · ${dinero(suma)}` : 'Elija una a una, por grupo o todas'}</p>
       ${boton(`Cerrar seleccionadas (${S.elegidas.length})`, 'cerrar-masivo', '', 'primario boton--chico', 'check', S.elegidas.length ? '' : 'disabled')}</div>`
     : `<p class="masiva masiva--nota">${ico('info')}Estas operaciones todavía piden datos: ábralas una a una con Editar.</p>`;
-  const td = (t, h, c = '') => `<td role="cell" data-col="${t}" class="${c}">${h}</td>`;
-  const fila = o => {
-    const p = PROVEEDORES[o.proveedor], n = nivel(o), c = cierreDe(o);
-    return `<tr role="row" class="fila--${NIVELES[n.n].clave} ${S.vivo.recien === o.id ? 'recien' : ''} ${S.elegidas.includes(o.id) ? 'fila--elegida' : ''}">
-    ${td('Elegir', c ? `<input type="checkbox" data-elegir="${o.id}" ${S.elegidas.includes(o.id) ? 'checked' : ''} aria-label="Elegir ${o.id} para ${CIERRES[c].verbo.toLowerCase()}">` : `<span class="sin-bloque" title="Ábrala para completar sus datos">—</span>`)}
-    ${td('Plazo', plazo(o))}${td('Operación', `<button type="button" class="enlace" data-act="ver" data-id="${o.id}">${o.id}</button><small>${esc(o.lineas[0].desc)}</small><small class="tipo-op">${esc(tipoDe(o).nombre)}</small>${debeJustificar(o) ? `<p class="cola__motivo cola__motivo--vencida">${ico('comentario')}Vencida: explique el motivo al continuar</p>` : ''}${o.listas.resultado === 'posible' ? `<p class="cola__motivo cola__motivo--listas">${ico('escudo')}Posible coincidencia en listas cautelares</p>` : ''}${o.etapa === 'devuelta' ? `<p class="cola__motivo">${ico('devolver')}${esc(o.motivo)}</p>` : ''}`)}
-    ${td('Proveedor', `${esc(p.nombre)}<small>${esc(NEGOCIOS[o.negocio].nombre)}</small>`)}${td('Etapa', chipEtapa(o))}
-    ${td('Valor neto', `<span class="cifra">${dinero(valor(o))}</span>`, 'der')}${td('Acciones', accionBandeja(o))}</tr>`;
-  };
   // Agrupadas: cada grupo con su total y una casilla para elegirlo entero
-  let cuerpo;
-  if (S.band.agrupar) {
-    const grupos = new Map();
-    l.forEach(o => { const [k, t] = CLAVE_GRUPO[S.band.agrupar](o); (grupos.get(k) ?? grupos.set(k, { t, ops: [] }).get(k)).ops.push(o); });
-    S.recorrido = [...grupos.values()].flatMap(g => g.ops.map(o => o.id)); // Siguiente sigue el orden en pantalla
-    cuerpo = [...grupos].map(([k, g]) => {
-      const ids = cerrablesDe(g.ops), si = ids.filter(id => S.elegidas.includes(id)).length;
-      return `<tbody role="rowgroup" class="grupo"><tr role="row" class="grupo__cabeza"><th role="rowheader" scope="rowgroup" colspan="7"><span class="grupo__titulo">${ids.length ? casilla(`data-elegir-grupo="${esc(k)}"`, si === ids.length, si > 0, `Elegir el grupo ${g.t}`) : ''}<strong>${esc(g.t)}</strong></span>
-        <span class="grupo__datos">${plural(g.ops.length, 'operación', 'operaciones')} · ${dinero(g.ops.reduce((s, o) => s + valor(o), 0))}${ids.length ? ` · ${plural(ids.length, 'lista', 'listas')} para cerrar` : ''}</span></th></tr>${g.ops.map(fila).join('')}</tbody>`;
-    }).join('');
-  } else cuerpo = `<tbody role="rowgroup">${l.map(fila).join('')}</tbody>`;
-  queueMicrotask(() => $$('[data-mixta]').forEach(c => { c.indeterminate = true; }));
-  return `${filtros}${masiva}<p class="texto-suave tabla-conteo" role="status">${l.length === todas.length ? plural(l.length, 'operación', 'operaciones') : `${l.length} de ${todas.length} operaciones`}</p>
-  <div class="tabla-marco"><table class="tabla tabla--bandeja" role="table"><caption class="solo-lector">Operaciones a su cargo. Use las flechas de los encabezados para ordenar.</caption>
+  const grupos = new Map();
+  if (S.band.agrupar) l.forEach(o => { const [k, t] = CLAVE_GRUPO[S.band.agrupar](o); (grupos.get(k) ?? grupos.set(k, { t, ops: [] }).get(k)).ops.push(o); });
+  const enOrden = S.band.agrupar ? [...grupos.values()].flatMap(g => g.ops) : l;
+  S.recorrido = enOrden.map(o => o.id); // Siguiente sigue el orden en pantalla
+  // Máximo 10 por página. Al cambiar un filtro, el orden o la persona se vuelve a la primera
+  const pag = S.pagBandeja, clave = JSON.stringify([S.band, S.ordenCol.bandeja, S.usuario]);
+  if (clave !== pag.clave) Object.assign(pag, { clave, n: 1 });
+  pag.n = Math.max(1, Math.min(pag.n, Math.ceil(l.length / pag.por)));
+  const pagina = enOrden.slice((pag.n - 1) * pag.por, pag.n * pag.por);
+  const cabezaGrupo = (k, g) => {
+    const ids = cerrablesDe(g.ops), si = ids.filter(id => S.elegidas.includes(id)).length;
+    return `<span class="grupo__titulo">${ids.length ? casilla(`data-elegir-grupo="${esc(k)}"`, si === ids.length, si > 0, `Elegir el grupo ${g.t}`) : ''}<strong>${esc(g.t)}</strong></span>
+        <span class="grupo__datos">${plural(g.ops.length, 'operación', 'operaciones')} · ${dinero(g.ops.reduce((s, o) => s + valor(o), 0))}${ids.length ? ` · ${plural(ids.length, 'lista', 'listas')} para cerrar` : ''}</span>`;
+  };
+  const bloques = S.band.agrupar ? [...grupos].map(([k, g]) => [cabezaGrupo(k, g), g.ops.filter(o => pagina.includes(o))]).filter(([, ops]) => ops.length) : [['', pagina]];
+  const cuerpo = tarjetas
+    ? bloques.map(([cabeza, ops]) => `${cabeza ? `<div class="cola__grupo">${cabeza}</div>` : ''}<ul class="cola">${ops.map(tarjetaBandeja).join('')}</ul>`).join('')
+    : `<div class="tabla-marco"><table class="tabla tabla--bandeja" role="table"><caption class="solo-lector">Operaciones a su cargo. Use las flechas de los encabezados para ordenar.</caption>
   <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col"><span class="solo-lector">Elegir</span></th>${encabezado('bandeja', 'plazo', 'Plazo')}${encabezado('bandeja', 'operacion', 'Operación')}${encabezado('bandeja', 'proveedor', 'Proveedor')}${encabezado('bandeja', 'etapa', 'Etapa')}${encabezado('bandeja', 'valor', 'Valor neto', 'der')}${encabezado('bandeja', '', 'Acciones')}</tr></thead>
-  ${cuerpo}</table></div>`;
+  ${bloques.map(([cabeza, ops]) => `<tbody role="rowgroup" class="${cabeza ? 'grupo' : ''}">${cabeza ? `<tr role="row" class="grupo__cabeza"><th role="rowheader" scope="rowgroup" colspan="7">${cabeza}</th></tr>` : ''}${ops.map(filaBandeja).join('')}</tbody>`).join('')}</table></div>`;
+  queueMicrotask(() => $$('[data-mixta]').forEach(c => { c.indeterminate = true; }));
+  return `${filtros}${masiva}${barraBandeja(l.length, todas.length)}${cuerpo}${l.length > pag.por ? paginado(l.length, pag, 'band-pagina', false) : ''}`;
+}
+function irAPaginaBandeja(n) {
+  S.pagBandeja.n = +n; $('#cola').innerHTML = tablaBandeja(tareas(S.usuario));
+  $('#t-cola').scrollIntoView({ block: 'start' }); $('#t-cola').focus({ preventScroll: true });
+  $('#voz-suave').textContent = `Página ${S.pagBandeja.n}`;
 }
 
 function dialogoCierre() {
@@ -182,6 +216,8 @@ function recorridoDe(id) {
 
 const ACCIONES_BANDEJA = {
   ordenar: cambiarOrden,
+  'band-vista': v => { S.vistaBandeja = v; guardarLista('orion-vista-bandeja', v); pintarTodo(); },
+  'band-pagina': irAPaginaBandeja,
   'cerrar-masivo': dialogoCierre,
   'autorizar-masivo': dialogoCierre,
   'band-limpiar': () => { S.band = { ...BANDEJA_VACIA }; pintarTodo(); }

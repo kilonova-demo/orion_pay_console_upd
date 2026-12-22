@@ -1,11 +1,19 @@
 .indicador-plazo {
   display: inline-flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0.1875rem var(--orion-e2);
   color: var(--orion-tinta2);
   font-size: 0.8125rem;
   font-weight: 500;
+}
+.indicador-plazo--con-barra {
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  width: 100%;
+  min-width: 11rem;
+}
+.indicador-plazo--sin-icono {
+  grid-template-columns: minmax(0, 1fr);
 }
 .indicador-plazo__texto {
   white-space: nowrap;
@@ -15,6 +23,7 @@
   animation: orion-halo 2.6s ease-out infinite;
 }
 .indicador-plazo__barra.ant-progress {
+  grid-column: 1 / -1;
   width: 100%;
   line-height: 0;
 }

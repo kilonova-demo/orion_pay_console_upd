@@ -17,6 +17,7 @@ const S = {
   gerencia: { mes: HOY.slice(0, 7), vista: 'grafica' },
   orden: 'urgencia', corte: 'negocio', hist: { q: '', u: '' },
   band: { ...BANDEJA_VACIA }, ordenCol: { bandeja: { col: 'plazo', dir: 'asc' }, ops: { col: 'plazo', dir: 'asc' } }, recorrido: [],
+  vistaBandeja: leerLista('orion-vista-bandeja') === 'tabla' ? 'tabla' : 'tarjetas', pagBandeja: { n: 1, por: 10, clave: '' },
   borrador: null, errores: {}, sucio: false,
   vivo: { conectado: navigator.onLine, sinc: Date.now(), noticia: '', hasta: 0, eventos: 0, ultima: '', recien: '', callado: false }
 };
@@ -525,12 +526,13 @@ function numeros(n, total) {
   const v = [...new Set([1, n - 1, n, n + 1, total, ...(n < 4 ? [2, 3, 4] : []), ...(n > total - 3 ? [total - 3, total - 2, total - 1] : [])])].filter(x => x > 0 && x <= total).sort((a, b) => a - b);
   return v.flatMap((x, i) => i && x - v[i - 1] > 1 ? [0, x] : [x]); // 0 = puntos suspensivos
 }
-function paginado(total) {
-  const { n, por } = S.pag, paginas = Math.ceil(total / por), ir = (p, t, dice) => `<button type="button" data-act="pagina" data-id="${p}" aria-label="${dice}" ${p < 1 || p > paginas ? 'disabled' : ''}>${t}</button>`;
+/** Sin `tamanos` la página es fija y no se ofrece cambiar cuántas filas muestra. */
+function paginado(total, pag = S.pag, act = 'pagina', tamanos = true) {
+  const { n, por } = pag, paginas = Math.ceil(total / por), ir = (p, t, dice) => `<button type="button" data-act="${act}" data-id="${p}" aria-label="${dice}" ${p < 1 || p > paginas ? 'disabled' : ''}>${t}</button>`;
   return `<nav class="paginado" aria-label="Páginas de operaciones">
-    <label class="paginado__por">Mostrar <select id="por-pagina" data-porpagina>${[10, 25, 50].map(x => `<option ${x === por ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+    ${tamanos ? `<label class="paginado__por">Mostrar <select id="por-pagina" data-porpagina>${[10, 25, 50].map(x => `<option ${x === por ? 'selected' : ''}>${x}</option>`).join('')}</select></label>` : ''}
     <p>${(n - 1) * por + 1}–${Math.min(total, n * por)} de ${total} operaciones · Página ${n} de ${paginas}</p>
-    <div class="paginado__botones">${ir(n - 1, ico('atras'), 'Página anterior')}${numeros(n, paginas).map(x => x ? `<button type="button" data-act="pagina" data-id="${x}" aria-label="Página ${x}" ${x === n ? 'aria-current="page"' : ''}>${x}</button>` : '<span aria-hidden="true">…</span>').join('')}${ir(n + 1, ico('flecha'), 'Página siguiente')}</div></nav>`;
+    <div class="paginado__botones">${ir(n - 1, ico('atras'), 'Página anterior')}${numeros(n, paginas).map(x => x ? `<button type="button" data-act="${act}" data-id="${x}" aria-label="Página ${x}" ${x === n ? 'aria-current="page"' : ''}>${x}</button>` : '<span aria-hidden="true">…</span>').join('')}${ir(n + 1, ico('flecha'), 'Página siguiente')}</div></nav>`;
 }
 function tablaOps() {
   const todas = filtradas(), universo = S.ops.length + S.archivo.length, max = Math.max(1, ...S.ops.map(valor));
@@ -562,7 +564,7 @@ function vistaBandeja() {
   return portada(`${saludo}, ${nom}`, textoCierre(), puede('registrar') ? boton('Nueva operación', 'nueva', '', 'claro', 'mas') : '', 'portada--bandeja') + `
   <section aria-label="Resumen de su bandeja"><ul class="kpis">${datos.map(([t, ops, i, k]) => `<li class="kpi kpi--${ops.length ? k : 'cero'}"><span class="kpi__icono">${ico(i)}</span>
     <p class="kpi__dato"><strong>${ops.length}</strong> ${t}</p><p class="kpi__valor">${ops.length ? millones(ops.reduce((s, o) => s + valor(o), 0)) : 'Ninguna'}</p>${ico(i, 'kpi__fondo')}</li>`).join('')}</ul></section>
-  <section class="panel" aria-labelledby="t-cola"><header class="panel__cabeza"><h2 id="t-cola">Lo siguiente en su cola</h2><p>Filtre, agrupe y cierre varias a la vez</p></header>
+  <section class="panel" aria-labelledby="t-cola"><header class="panel__cabeza"><h2 id="t-cola" tabindex="-1">Lo siguiente en su cola</h2><p>Filtre, agrupe y cierre varias a la vez</p></header>
   <div id="cola">${l.length ? tablaBandeja(l) : vacio('Su bandeja está al día', 'Le avisaremos cuando reciba una operación.')}</div></section>`;
 }
 /** Acción homologada por perfil: quien registra o complementa edita, quien autoriza revisa y solo tesorería paga. */
@@ -1092,6 +1094,7 @@ document.addEventListener('input', e => {
   if (t.dataset.elegir) { elegir([t.dataset.elegir], t.checked); return pintarTodo(); }
   if ('elegirTodas' in t.dataset) { elegir(cerrablesDe(visiblesBandeja()), t.checked); return pintarTodo(); }
   if ('elegirGrupo' in t.dataset) { elegir(cerrablesDe(visiblesBandeja().filter(o => CLAVE_GRUPO[S.band.agrupar](o)[0] === t.dataset.elegirGrupo)), t.checked); return pintarTodo(); }
+  if ('bandOrden' in t.dataset) { if (ORDEN_ATAJOS[t.value]) { const [col, dir] = ORDEN_ATAJOS[t.value]; S.ordenCol.bandeja = { col, dir }; } return pintarTodo(); }
   if (t.dataset.band === 'q') { S.band.q = t.value; return pintar($('#cola'), tablaBandeja(tareas(S.usuario))); }
   if (t.dataset.band) { S.band[t.dataset.band] = t.value; return pintarTodo(); }
   if (t.dataset.seguimiento) return pintarSeguimiento(t.value);

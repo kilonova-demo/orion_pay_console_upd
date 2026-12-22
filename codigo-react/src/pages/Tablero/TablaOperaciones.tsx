@@ -13,7 +13,12 @@ import {
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { EstadoVacio } from '@/components/EstadoVacio/EstadoVacio';
 import { EtiquetaEtapa } from '@/components/EtiquetaEtapa/EtiquetaEtapa';
-import { columnaOrdenable, ordenDesde } from '@/components/OrdenTabla/ordenTabla';
+import {
+  atajoDe,
+  columnaOrdenable,
+  opcionesOrden,
+  ordenDesde,
+} from '@/components/OrdenTabla/ordenTabla';
 import { IndicadorPlazo } from '@/components/IndicadorPlazo/IndicadorPlazo';
 import { dinero } from '@/domain/formato';
 import { ALTO_VALOR, ETAPAS, NIVELES } from '@/domain/parametros';
@@ -52,9 +57,7 @@ export function TablaOperaciones({ filtros, alFiltrar }: Props) {
   const titulo = useRef<HTMLHeadingElement>(null);
   // Las flechas de los encabezados y el selector «Ordenar por» manejan el mismo orden
   const [orden, setOrden] = useState<OrdenColumna>(ORDEN_INICIAL);
-  const atajo = (Object.keys(ORDEN_ATAJOS) as Orden[]).find(
-    (k) => ORDEN_ATAJOS[k].col === orden.col && ORDEN_ATAJOS[k].dir === orden.dir,
-  );
+  const atajo = atajoDe(orden);
   const [porPagina, setPorPagina] = useState(10);
   // La página pertenece a un filtro: si este cambia, se vuelve a la primera
   const clave = JSON.stringify([filtros, orden]);
@@ -89,7 +92,7 @@ export function TablaOperaciones({ filtros, alFiltrar }: Props) {
     {
       title: 'Plazo',
       ...columnaOrdenable('plazo', orden, 'Plazo'),
-      width: 190,
+      width: 210,
       render: (_, o) => <IndicadorPlazo operacion={o} barra />,
     },
     {
@@ -231,14 +234,7 @@ export function TablaOperaciones({ filtros, alFiltrar }: Props) {
             value={atajo ?? 'columna'}
             onChange={(v) => v !== 'columna' && setOrden(ORDEN_ATAJOS[v])}
             popupMatchSelectWidth={false}
-            options={[
-              { value: 'urgencia', label: 'Urgencia' },
-              { value: 'valor', label: 'Mayor valor' },
-              { value: 'recientes', label: 'Más recientes' },
-              ...(atajo
-                ? []
-                : [{ value: 'columna', label: 'Columna del encabezado', disabled: true }]),
-            ]}
+            options={opcionesOrden(atajo)}
           />
         </label>
         {Object.values(filtros).some(Boolean) && (
@@ -256,7 +252,9 @@ export function TablaOperaciones({ filtros, alFiltrar }: Props) {
           loading={isPending}
           pagination={false}
           onChange={(_p, _f, s) => setOrden(ordenDesde(s))}
-          rowClassName={claseFila}
+          rowClassName={(o) =>
+            `${claseFila(o)} fila-plazo ${o.plazo.cerrada ? '' : `fila-plazo--${NIVELES[o.plazo.nivel].clave}`}`
+          }
           locale={{
             emptyText: (
               <EstadoVacio
