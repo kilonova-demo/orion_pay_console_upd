@@ -1,0 +1,21 @@
+/* La etapa nunca es roja ni ámbar: esos colores son de la urgencia */
+.etiqueta-etapa.ant-tag {
+  justify-self: start;
+  margin: 0;
+  padding: 0.125rem var(--orion-e2);
+  background: var(--orion-acento-suave);
+  color: var(--orion-acento-texto);
+  font-weight: 600;
+}
+.etiqueta-etapa--devuelta.ant-tag {
+  background: var(--orion-violeta-suave);
+  color: var(--orion-violeta);
+}
+.etiqueta-etapa--pagada.ant-tag {
+  background: var(--orion-exito-suave);
+  color: var(--orion-exito);
+}
+.etiqueta-etapa--rechazada.ant-tag {
+  background: var(--orion-panel2);
+  color: var(--orion-tinta2);
+}

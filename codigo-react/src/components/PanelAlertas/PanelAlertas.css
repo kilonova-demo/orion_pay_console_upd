@@ -1,0 +1,69 @@
+.panel-alertas__cuenta {
+  margin-left: var(--orion-e3);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.panel-alertas .ant-segmented-item-label {
+  padding-inline: var(--orion-e1);
+  font-size: 0.8125rem;
+}
+.panel-alertas__lista {
+  margin-top: var(--orion-e3);
+}
+.panel-alertas__alerta {
+  --tinte: var(--orion-acento-suave);
+  --tono: var(--orion-acento-texto);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--orion-e3);
+  padding: var(--orion-e3) 0;
+  border-bottom: 0.0625rem solid var(--orion-borde);
+}
+.panel-alertas__alerta--critica {
+  --tinte: var(--orion-critica-suave);
+  --tono: var(--orion-critica);
+}
+.panel-alertas__alerta--advertencia {
+  --tinte: var(--orion-advertencia-suave);
+  --tono: var(--orion-advertencia);
+}
+.panel-alertas__alerta--nueva p {
+  font-weight: 600;
+}
+.panel-alertas__icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--orion-radio-s);
+  background: var(--tinte);
+  color: var(--tono);
+  font-size: 1.125rem;
+}
+.panel-alertas__texto {
+  flex: 1;
+  min-width: 0;
+}
+.panel-alertas__texto small {
+  display: block;
+}
+.panel-alertas__lado {
+  display: grid;
+  justify-items: end;
+  gap: var(--orion-e1);
+}
+.panel-alertas__lado time {
+  font-size: 0.6875rem;
+}
+.panel-alertas__reglas.ant-collapse {
+  margin-top: var(--orion-e5);
+  background: var(--orion-panel2);
+}
+.panel-alertas__reglas dl {
+  display: grid;
+  gap: var(--orion-e3);
+}
+.panel-alertas__reglas dt {
+  font-weight: 600;
+}

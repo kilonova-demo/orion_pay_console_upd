@@ -1,0 +1,6 @@
+.boton-favorito.ant-btn {
+  color: var(--orion-tinta2);
+}
+.boton-favorito--marcado.ant-btn {
+  color: var(--orion-naranja);
+}

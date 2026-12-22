@@ -1,0 +1,62 @@
+/* --corte: cuánto del contenido queda sobre el encabezado */
+.pagina {
+  --corte: 3rem;
+  animation: orion-subir 0.3s ease-out;
+}
+.pagina--tablero {
+  --corte: 4.75rem;
+}
+.pagina__portada {
+  display: grid;
+  gap: var(--orion-e4);
+  padding: 5.75rem var(--orion-e6) calc(var(--corte) + var(--orion-e5));
+  background: var(--orion-degradado-portada);
+  color: #fff;
+}
+.pagina__portada :focus-visible {
+  outline-color: #fff;
+}
+.pagina__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--orion-e5);
+}
+.pagina__cabeza h1 {
+  color: inherit;
+}
+.pagina__subtitulo {
+  margin-top: var(--orion-e2);
+  color: #e6ebff;
+  font-size: 1rem;
+}
+.pagina--tablero .pagina__cabeza {
+  display: grid;
+  grid-template-columns: minmax(17rem, 2fr) 5fr;
+  gap: var(--orion-e6);
+}
+/* Las rejillas responden al ancho real: cambia al abrir el menú lateral */
+.pagina__contenido {
+  container: contenido / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--orion-e5);
+  margin: calc(-1 * var(--corte)) var(--orion-e6) 0;
+}
+@media (max-width: 64rem) {
+  .pagina--tablero .pagina__cabeza {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 48rem) {
+  .pagina__portada {
+    padding-inline: var(--orion-e4);
+  }
+  .pagina__contenido {
+    margin-inline: var(--orion-e4);
+  }
+  .pagina--bandeja {
+    --corte: 5rem;
+  }
+}

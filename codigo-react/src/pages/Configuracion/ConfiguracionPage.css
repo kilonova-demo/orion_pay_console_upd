@@ -1,0 +1,63 @@
+.configuracion__buscar.ant-input-affix-wrapper {
+  width: min(24rem, 100%);
+}
+.configuracion {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  align-items: start;
+  gap: var(--orion-e4);
+}
+.configuracion .ant-card-head {
+  border: 0;
+  margin-bottom: calc(-1 * var(--orion-e5));
+}
+.configuracion__favoritos {
+  grid-column: 1 / -1;
+}
+.configuracion li {
+  display: flex;
+  align-items: center;
+  gap: var(--orion-e2);
+}
+.configuracion__lista li + li {
+  border-top: 0.0625rem solid var(--orion-borde);
+}
+.configuracion li > a {
+  flex: 1;
+  padding: var(--orion-e3) 0;
+  color: inherit;
+}
+.configuracion li strong,
+.configuracion li small {
+  display: block;
+}
+.configuracion li strong {
+  font-weight: 500;
+}
+.configuracion li > a:hover strong {
+  color: var(--orion-acento-texto);
+  text-decoration: underline;
+}
+.configuracion__accesos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: var(--orion-e3);
+  padding-top: var(--orion-e3);
+}
+.configuracion__accesos li {
+  padding: 0 var(--orion-e2) 0 var(--orion-e4);
+  border-radius: var(--orion-radio-m);
+  background: var(--orion-acento-suave);
+}
+
+/* Catálogos de flujo que siguen en definición con negocio */
+.en-definicion {
+  margin-left: var(--orion-e2);
+  padding: 0 var(--orion-e2);
+  border-radius: 1rem;
+  background: var(--orion-advertencia-suave);
+  color: var(--orion-advertencia);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  vertical-align: middle;
+}

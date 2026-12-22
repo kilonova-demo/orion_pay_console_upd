@@ -1,0 +1,48 @@
+.dialogo-reasignar .ant-modal-body {
+  max-height: calc(100vh - 14rem);
+  overflow-y: auto;
+}
+.dialogo-reasignar__nota {
+  margin-bottom: var(--orion-e4);
+  color: var(--orion-tinta2);
+}
+.dialogo-reasignar__lista {
+  display: grid !important;
+  gap: var(--orion-e2);
+  width: 100%;
+}
+.dialogo-reasignar__opcion {
+  align-items: center !important;
+  margin: 0 !important;
+  padding: var(--orion-e2) var(--orion-e4);
+  border: 0.0625rem solid var(--orion-borde);
+  border-radius: var(--orion-radio-s);
+}
+.dialogo-reasignar__opcion.ant-checkbox-wrapper-checked,
+.dialogo-reasignar__opcion.ant-radio-wrapper-checked {
+  border-color: var(--orion-acento);
+  background: var(--orion-acento-suave);
+}
+.dialogo-reasignar__opcion > span:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.dialogo-reasignar__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--orion-e1) var(--orion-e3);
+}
+.dialogo-reasignar__fila strong {
+  font-weight: 500;
+}
+.dialogo-reasignar__fila small {
+  display: block;
+}
+.dialogo-reasignar__menor.ant-tag {
+  margin: 0;
+  background: var(--orion-exito-suave);
+  color: var(--orion-exito);
+  font-weight: 600;
+}

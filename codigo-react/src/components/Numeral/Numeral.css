@@ -1,0 +1,31 @@
+.numeral__linea {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--orion-e2);
+}
+.numeral.ant-badge {
+  color: inherit;
+  font-size: inherit;
+}
+.numeral .ant-badge-count {
+  isolation: isolate;
+  background: var(--orion-azul-solido);
+  color: #fff;
+  font-weight: 700;
+}
+.numeral--advertencia .ant-badge-count {
+  background: #f7ae3d;
+  color: #3a2000;
+}
+.numeral--critica .ant-badge-count {
+  background: var(--orion-rojo-solido);
+}
+.numeral--late .ant-badge-count::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: inherit;
+  animation: orion-sonar 2s ease-out infinite;
+}

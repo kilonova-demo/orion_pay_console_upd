@@ -1,0 +1,40 @@
+.barras {
+  width: 100%;
+  border-collapse: collapse;
+}
+.barras th,
+.barras td {
+  padding: var(--orion-e2) var(--orion-e3) var(--orion-e2) 0;
+  font-weight: 400;
+  text-align: left;
+}
+.barras td:last-child,
+.barras th:last-child {
+  padding-right: 0;
+}
+.barras thead th {
+  color: var(--orion-tinta2);
+  font-size: 0.8125rem;
+}
+.barras td:not(.barras__celda),
+.barras thead th:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.barras td:not(.barras__celda) {
+  font-weight: 600;
+}
+.barras__celda {
+  width: 50%;
+}
+.barras--causas .barras__celda {
+  width: 40%;
+}
+.barras__barra {
+  display: block;
+  fill: var(--orion-serie-a-tiempo);
+}
+.barras--causas .barras__barra {
+  fill: var(--orion-serie-tarde);
+}

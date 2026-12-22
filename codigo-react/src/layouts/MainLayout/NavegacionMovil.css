@@ -1,0 +1,41 @@
+.navegacion-movil {
+  display: none;
+}
+@media (max-width: 48rem) {
+  .navegacion-movil {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 15;
+    display: flex;
+    padding: var(--orion-e1);
+    background: var(--orion-marino);
+  }
+}
+.navegacion-movil__enlace {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  justify-items: center;
+  gap: var(--orion-e1);
+  padding: var(--orion-e2) var(--orion-e1);
+  border: 0;
+  border-radius: var(--orion-radio-s);
+  background: none;
+  color: #cdd6f1;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.navegacion-movil__enlace:focus-visible {
+  outline-color: #fff;
+  outline-offset: -0.1875rem;
+}
+.navegacion-movil__enlace[aria-current='page'] {
+  background: var(--orion-azul-solido);
+  color: #fff;
+  font-weight: 600;
+}
+.navegacion-movil__icono,
+.navegacion-movil__icono .anticon {
+  color: inherit;
+  font-size: 1.25rem;
+}

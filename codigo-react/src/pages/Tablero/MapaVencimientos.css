@@ -1,0 +1,100 @@
+.mapa-vencimientos {
+  display: grid;
+  gap: var(--orion-e2);
+  min-width: 0;
+  padding: var(--orion-e3) var(--orion-e4);
+  border: 0.0625rem solid rgb(255 255 255 / 0.16);
+  border-radius: var(--orion-radio-m);
+  background: rgb(10 18 48 / 0.5);
+  color: #dde4ff;
+  font-size: 0.75rem;
+}
+.mapa-vencimientos figcaption {
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.mapa-vencimientos__cuerpo {
+  display: grid;
+  grid-template-columns: 6.25rem minmax(0, 1fr);
+}
+.mapa-vencimientos__etapas {
+  padding-top: 18px; /* igual a ARRIBA en MapaVencimientos.tsx */
+}
+.mapa-vencimientos__etapas li {
+  height: 26px; /* igual a ALTO_CARRIL */
+  line-height: 26px;
+}
+.mapa-vencimientos__dibujo {
+  display: block;
+  overflow: visible;
+}
+.mapa-vencimientos text {
+  fill: #fff;
+  font-size: 12px;
+  text-anchor: middle;
+}
+.mapa-vencimientos__titulo {
+  font-weight: 600;
+}
+.mapa-vencimientos text.mapa-vencimientos__hora {
+  fill: #dde4ff;
+}
+.mapa-vencimientos__vencido {
+  fill: rgb(214 47 57 / 0.16);
+}
+.mapa-vencimientos__carril {
+  stroke: rgb(255 255 255 / 0.12);
+}
+.mapa-vencimientos__ahora {
+  stroke: #fff;
+  stroke-width: 2;
+}
+.mapa-vencimientos__cierre {
+  stroke: var(--orion-naranja);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.mapa-vencimientos__marca {
+  cursor: pointer;
+}
+.mapa-vencimientos__zona {
+  fill: transparent;
+}
+.mapa-vencimientos__marca:hover .mapa-vencimientos__zona {
+  stroke: #fff;
+  stroke-width: 2;
+}
+:is(.mapa-vencimientos__marca--atiempo, .mapa-vencimientos__marca--informativa)
+  > :not(.mapa-vencimientos__zona) {
+  fill: #fff;
+}
+:is(.mapa-vencimientos__marca--advertencia, .mapa-vencimientos__marca--critica) rect {
+  fill: var(--orion-ambar-solido);
+}
+.mapa-vencimientos__marca--critica rect {
+  fill: #d62f39;
+  stroke: #fff;
+}
+.mapa-vencimientos__marca--critica text {
+  font-size: 11px;
+  font-weight: 700;
+}
+.mapa-vencimientos__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--orion-e1) var(--orion-e4);
+}
+.mapa-vencimientos__leyenda li {
+  display: flex;
+  align-items: center;
+  gap: var(--orion-e2);
+}
+.mapa-vencimientos__leyenda circle {
+  fill: #fff;
+}
+@media (max-width: 48rem) {
+  .mapa-vencimientos__cuerpo {
+    grid-template-columns: 5.75rem minmax(0, 1fr);
+  }
+}

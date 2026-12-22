@@ -1,0 +1,30 @@
+.logo-cliente {
+  display: flex;
+  align-items: center;
+  gap: var(--orion-e2);
+  white-space: nowrap;
+}
+.logo-cliente__simbolo {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.logo-cliente__texto {
+  display: grid;
+  line-height: 1.2;
+  font-size: 0.6875rem;
+}
+.logo-cliente__texto strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@media (max-width: 48rem) {
+  .logo-cliente--compacto .logo-cliente__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

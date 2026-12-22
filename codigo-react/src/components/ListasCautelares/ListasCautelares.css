@@ -1,0 +1,81 @@
+.listas-cautelares {
+  --tono: var(--orion-tinta2);
+  --tinte: var(--orion-panel2);
+  display: grid;
+  scroll-margin-top: 7.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--orion-e3);
+}
+.listas-cautelares:focus {
+  outline: none;
+}
+.listas-cautelares--limpia,
+.listas-cautelares--descartada {
+  --tono: var(--orion-exito);
+  --tinte: var(--orion-exito-suave);
+}
+.listas-cautelares--posible {
+  --tono: var(--orion-advertencia);
+  --tinte: var(--orion-advertencia-suave);
+}
+.listas-cautelares--confirmada {
+  --tono: var(--orion-critica);
+  --tinte: var(--orion-critica-suave);
+}
+.listas-cautelares__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2rem;
+}
+.listas-cautelares__cabeza :is(h2, h3) {
+  margin: 0;
+}
+.listas-cautelares__resultado {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--orion-e3);
+  padding: var(--orion-e3) var(--orion-e4);
+  border-radius: var(--orion-radio-m);
+  background: var(--tinte);
+  color: var(--tono);
+}
+.listas-cautelares__resultado .anticon {
+  margin-top: 0.125rem;
+  font-size: 1.125rem;
+}
+.listas-cautelares small {
+  display: block;
+  color: var(--orion-tinta2);
+  font-weight: 400;
+}
+.listas-cautelares__coincidencia {
+  display: grid;
+  gap: var(--orion-e3);
+}
+.listas-cautelares__coincidencia dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--orion-e3);
+  margin: 0;
+}
+.listas-cautelares__coincidencia dt {
+  color: var(--orion-tinta2);
+  font-size: 0.75rem;
+}
+.listas-cautelares__coincidencia dd {
+  margin: 0;
+  font-weight: 500;
+}
+.listas-cautelares__resolucion {
+  padding-left: var(--orion-e3);
+  border-left: 0.125rem solid var(--tono);
+}
+.listas-cautelares .ant-form-item {
+  margin-bottom: var(--orion-e4);
+}
+.listas-cautelares__opciones.ant-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--orion-e2) var(--orion-e4);
+}

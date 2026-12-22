@@ -1,0 +1,25 @@
+.lecturas {
+  display: grid;
+  gap: var(--orion-e4);
+}
+.lecturas li:not(:last-child) {
+  padding-bottom: var(--orion-e4);
+  border-bottom: 0.0625rem solid var(--orion-borde);
+}
+.lecturas p {
+  margin-top: var(--orion-e1);
+  color: var(--orion-tinta2);
+}
+.lecturas .lecturas__sugerencia {
+  display: flex;
+  align-items: baseline;
+  gap: var(--orion-e2);
+  margin-top: var(--orion-e2);
+  color: var(--orion-acento-texto);
+  font-weight: 500;
+}
+.lecturas__autor {
+  margin-top: var(--orion-e4);
+  color: var(--orion-tinta2);
+  font-size: 0.75rem;
+}

@@ -1,0 +1,158 @@
+.acceso {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(27rem, 5fr);
+  min-height: 100vh;
+  background:
+    radial-gradient(50% 55% at 32% 50%, #2c4bc0 0%, transparent 100%),
+    linear-gradient(150deg, #0f1c3f, #1b2f78);
+  overflow: hidden;
+}
+.acceso__marca {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--orion-e5);
+  min-width: 0;
+  padding: var(--orion-e6);
+  color: #fff;
+}
+.acceso__logo {
+  position: relative;
+  align-self: flex-start;
+  width: 13rem;
+  height: auto;
+  margin: -1.5rem 0 0 -1.5rem;
+}
+.acceso__panel.ant-card {
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  margin: var(--orion-e5);
+  border-radius: 1.75rem;
+  box-shadow: 0 1.5rem 4rem rgb(15 28 63 / 0.35);
+}
+.acceso__panel > .ant-card-body {
+  width: 100%;
+  max-width: 32rem;
+}
+.acceso__nota {
+  margin: var(--orion-e4) 0 var(--orion-e5);
+  color: var(--orion-tinta2);
+}
+.orbitas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(64rem, 130%);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.orbitas__anillo {
+  transform-origin: 400px 400px;
+  animation: orion-girar 50s linear infinite;
+}
+.orbitas__anillo--lento {
+  animation: orion-girar 90s linear infinite reverse;
+}
+.orbitas__linea {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.14);
+  stroke-width: 1.5;
+}
+.orbitas__astro,
+.orbitas__cielo {
+  fill: #fff;
+}
+.orbitas__astro--naranja {
+  fill: var(--orion-naranja);
+}
+.orbitas__cielo circle {
+  animation: orion-titilar 4s ease-in-out infinite alternate;
+}
+.orbitas__cielo circle:nth-child(even) {
+  animation-delay: -2s;
+}
+@keyframes orion-girar {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes orion-titilar {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+@media (max-width: 64rem) {
+  .acceso {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 48rem) {
+  .acceso {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .acceso__marca {
+    padding: var(--orion-e4);
+  }
+  .acceso__logo {
+    width: 9rem;
+    margin: -0.75rem 0 0 -0.75rem;
+  }
+  .acceso__panel.ant-card {
+    margin: 0 var(--orion-e3) var(--orion-e3);
+  }
+}
+
+/* Usuario y contraseña (sesión del 21 de diciembre) */
+.acceso__formulario h1 {
+  margin-top: var(--orion-e4);
+}
+.acceso__cliente {
+  display: flex;
+}
+.acceso__resumen {
+  margin-bottom: var(--orion-e4);
+  outline: none;
+}
+.acceso__mayusculas {
+  color: var(--orion-advertencia);
+}
+.acceso__fila {
+  display: flex;
+  justify-content: flex-end;
+  margin: calc(var(--orion-e3) * -1) 0 var(--orion-e3);
+}
+.acceso__demo {
+  margin-top: var(--orion-e5);
+  padding: var(--orion-e3) var(--orion-e4);
+  border: 0.0625rem dashed var(--orion-borde-control);
+  border-radius: var(--orion-radio-m);
+  font-size: 0.8125rem;
+  color: var(--orion-tinta2);
+}
+.acceso__demo summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--orion-tinta);
+}
+.acceso__demo p {
+  margin-top: var(--orion-e2);
+}
+.acceso__demo code {
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  background: var(--orion-acento-suave);
+  color: var(--orion-tinta);
+  font-family: inherit;
+  font-weight: 600;
+}
+.acceso__demo li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--orion-e3);
+}

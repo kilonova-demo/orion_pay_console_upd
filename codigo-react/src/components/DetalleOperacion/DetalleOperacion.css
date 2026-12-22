@@ -1,0 +1,178 @@
+.detalle-operacion {
+  --tinte: var(--orion-acento-suave);
+}
+.detalle-operacion--critica {
+  --tinte: var(--orion-critica-suave);
+}
+.detalle-operacion--advertencia {
+  --tinte: var(--orion-advertencia-suave);
+}
+.detalle-operacion .ant-modal-content {
+  padding: 0;
+  background: linear-gradient(180deg, var(--tinte), transparent 9rem) var(--orion-panel);
+  overflow: hidden;
+}
+.detalle-operacion .ant-modal-header {
+  margin: 0;
+  padding: var(--orion-e5) 4rem var(--orion-e3) var(--orion-e5);
+  background: none;
+}
+/* Alto fijo: cambiar de pestaña no mueve el diálogo */
+.detalle-operacion .ant-modal-body {
+  display: flex;
+  flex-direction: column;
+  height: min(32rem, calc(100vh - 14rem));
+}
+.detalle-operacion .ant-modal-footer {
+  margin: 0;
+  padding: var(--orion-e4) var(--orion-e5);
+  border-top: 0.0625rem solid var(--orion-borde);
+}
+.detalle-operacion .ant-modal-body > .ant-skeleton {
+  padding: var(--orion-e5);
+}
+.detalle-operacion__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--orion-e1) var(--orion-e4);
+}
+.detalle-operacion__subtitulo {
+  color: var(--orion-tinta2);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.detalle-operacion__valor {
+  font-size: 1.375rem;
+  white-space: nowrap;
+}
+.detalle-operacion__estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--orion-e2) var(--orion-e4);
+  padding: 0 var(--orion-e5);
+}
+.detalle-operacion__pestanas {
+  flex: 1;
+  min-height: 0;
+}
+.detalle-operacion__pestanas > .ant-tabs-nav {
+  margin: 0;
+  padding: 0 var(--orion-e5);
+}
+.detalle-operacion__pestanas > .ant-tabs-nav .ant-tabs-tab {
+  padding-inline: var(--orion-e3);
+}
+.detalle-operacion__pestanas > .ant-tabs-content-holder {
+  padding: var(--orion-e5);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.detalle-operacion__resumen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--orion-e5);
+}
+.detalle-operacion h3 {
+  margin-bottom: var(--orion-e3);
+}
+.detalle-operacion__correccion.ant-alert {
+  border-color: transparent;
+  background: var(--orion-violeta-suave);
+}
+.detalle-operacion__correccion .ant-alert-message,
+.detalle-operacion__correccion .ant-alert-icon {
+  color: var(--orion-violeta);
+}
+.detalle-operacion__suma .ant-descriptions-item-content {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.detalle-operacion__suma .ant-descriptions-row:last-child > * {
+  color: var(--orion-tinta) !important;
+  font-weight: 600 !important;
+}
+.detalle-operacion__nota,
+.detalle-operacion__dia {
+  margin-top: var(--orion-e3);
+  color: var(--orion-tinta2);
+}
+.detalle-operacion__dia {
+  margin: 0 0 var(--orion-e4);
+}
+.detalle-operacion__contable {
+  margin-top: var(--orion-e5);
+}
+.detalle-operacion__contable > p {
+  margin-bottom: var(--orion-e4);
+  color: var(--orion-tinta2);
+}
+.detalle-operacion__contable-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--orion-e4);
+}
+.detalle-operacion__contable-cabeza h3 {
+  margin: 0;
+}
+.detalle-operacion__movimiento {
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+  gap: var(--orion-e3);
+}
+.detalle-operacion__movimiento strong,
+.detalle-operacion__correos strong {
+  font-weight: 600;
+}
+.detalle-operacion__movimiento small,
+.detalle-operacion__correos small {
+  display: block;
+}
+.detalle-operacion__movimiento p {
+  color: var(--orion-tinta2);
+}
+.detalle-operacion__correos li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--orion-e3);
+  padding: var(--orion-e3) 0;
+  border-bottom: 0.0625rem solid var(--orion-borde);
+}
+.detalle-operacion__correos .anticon {
+  margin-top: 0.25rem;
+  color: var(--orion-acento-texto);
+}
+@media (max-width: 48rem) {
+  .detalle-operacion .ant-modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 1rem);
+  }
+  .detalle-operacion .ant-modal-body {
+    flex: 0 1 32rem;
+    height: auto;
+    min-height: 0;
+  }
+  .detalle-operacion__pestanas > .ant-tabs-content-holder {
+    padding-inline: var(--orion-e3);
+  }
+}
+
+/* Comentarios y prórrogas (sesión del 21 de diciembre) */
+.detalle-operacion__comentarios ul {
+  display: grid;
+  gap: var(--orion-e2);
+}
+.detalle-operacion__comentarios li {
+  padding: var(--orion-e2) var(--orion-e3);
+  border-left: 0.1875rem solid var(--orion-acento);
+  border-radius: var(--orion-radio-s);
+  background: var(--orion-acento-suave);
+}
+.detalle-operacion__comentarios small {
+  display: block;
+  color: var(--orion-tinta2);
+}

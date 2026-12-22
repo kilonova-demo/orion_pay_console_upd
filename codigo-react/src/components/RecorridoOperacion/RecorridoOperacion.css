@@ -1,0 +1,82 @@
+.recorrido .ant-steps-item-icon {
+  width: 2.5rem !important;
+  height: 2.5rem !important;
+  margin-inline-start: 2.375rem !important;
+}
+.recorrido.ant-steps-label-vertical .ant-steps-item-content {
+  width: 7.25rem;
+}
+.recorrido .ant-steps-item-icon > .ant-steps-icon {
+  width: 100%;
+  height: 100%;
+}
+.recorrido .ant-steps-item-tail {
+  top: 1.1875rem !important;
+  margin-inline-start: 3.625rem !important;
+  padding: 0.125rem 1.75rem !important;
+}
+.recorrido .ant-steps-item-title {
+  color: var(--orion-tinta) !important;
+  font-size: 0.8125rem !important;
+  font-weight: 600;
+}
+.recorrido .ant-steps-item-description {
+  font-size: 0.75rem !important;
+}
+.recorrido__marca {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0.125rem solid var(--orion-borde-control);
+  border-radius: 50%;
+  background: var(--orion-panel);
+  color: var(--orion-tinta2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.recorrido .ant-steps-item-finish .recorrido__marca {
+  border-color: var(--orion-acento);
+  background: var(--orion-acento);
+  color: #fff;
+}
+.recorrido .ant-steps-item-active .recorrido__marca {
+  border-color: var(--orion-acento);
+  color: var(--orion-acento-texto);
+  box-shadow: 0 0 0 0.3125rem var(--orion-acento-suave);
+}
+.recorrido--autorizacion .ant-steps-item-active .recorrido__marca {
+  border-color: var(--orion-naranja);
+  background: var(--orion-naranja);
+  color: #241400;
+  box-shadow: 0 0 0 0.3125rem rgb(243 154 45 / 0.22);
+}
+.recorrido--devuelta .ant-steps-item-active .recorrido__marca {
+  border-color: var(--orion-violeta);
+  background: var(--orion-violeta-suave);
+  color: var(--orion-violeta);
+  box-shadow: none;
+}
+.recorrido--rechazada .ant-steps-item-active .recorrido__marca {
+  border-color: var(--orion-tinta2);
+  color: var(--orion-tinta);
+  box-shadow: none;
+}
+@media (max-width: 48rem) {
+  .recorrido.ant-steps-label-vertical .ant-steps-item-content {
+    width: 4.875rem;
+  }
+  .recorrido .ant-steps-item-icon {
+    margin-inline-start: 1.1875rem !important;
+  }
+  .recorrido .ant-steps-item-tail {
+    margin-inline-start: 2.4375rem !important;
+  }
+  .recorrido .ant-steps-item-title {
+    padding: 0 !important;
+    font-size: 0.6875rem !important;
+  }
+  .recorrido .ant-steps-item-description {
+    display: none;
+  }
+}

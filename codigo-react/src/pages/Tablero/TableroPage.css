@@ -1,0 +1,50 @@
+.tablero__avance {
+  margin-top: var(--orion-e4);
+  font-size: 0.8125rem;
+}
+.tablero__totales {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--orion-e3);
+}
+.tablero__rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 4fr) minmax(0, 3fr);
+  gap: var(--orion-e4);
+}
+.tablero__rejilla .ant-card-head {
+  border: 0;
+  margin-bottom: calc(-1 * var(--orion-e4));
+}
+.tablero__rejilla .ant-card-extra {
+  color: var(--orion-tinta2);
+  font-size: 0.8125rem;
+}
+.tablero__tabla {
+  scroll-margin-top: 7.5rem;
+}
+@container contenido (max-width: 75rem) {
+  .tablero__rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tablero__atencion {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 64rem) {
+  .tablero__totales {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 48rem) {
+  .tablero__totales {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tablero__rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tablero__rejilla .ant-card-head,
+  .tablero__rejilla .ant-card-body {
+    padding-inline: var(--orion-e4);
+  }
+}

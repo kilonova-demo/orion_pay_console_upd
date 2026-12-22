@@ -1,0 +1,11 @@
+.estado-vacio .ant-empty-image {
+  height: auto;
+}
+.estado-vacio__icono {
+  color: var(--orion-exito);
+  font-size: 1.5rem;
+}
+.estado-vacio__titulo {
+  color: var(--orion-tinta);
+  font-weight: 600;
+}

@@ -1,0 +1,107 @@
+.evolucion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--orion-e4);
+}
+.evolucion figcaption {
+  font-weight: 500;
+}
+.evolucion svg {
+  display: block;
+}
+.evolucion__linea {
+  stroke: var(--orion-serie-a-tiempo);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.evolucion__meta {
+  stroke: var(--orion-tinta2);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.evolucion__punto {
+  fill: var(--orion-serie-a-tiempo);
+  stroke: var(--orion-panel);
+  stroke-width: 2;
+}
+.evolucion__zona {
+  fill: transparent;
+}
+.evolucion__a-tiempo {
+  fill: var(--orion-serie-a-tiempo);
+}
+.evolucion__tarde {
+  fill: var(--orion-serie-tarde);
+}
+.evolucion__cifra,
+.evolucion__mes {
+  fill: var(--orion-tinta);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.evolucion__cifra {
+  paint-order: stroke;
+  stroke: var(--orion-panel);
+  stroke-width: 4;
+}
+.evolucion__mes {
+  fill: var(--orion-tinta2);
+  font-weight: 400;
+}
+.evolucion__clave {
+  display: flex;
+  align-items: center;
+  gap: var(--orion-e2);
+  margin-top: var(--orion-e1);
+  color: var(--orion-tinta2);
+  font-size: 0.8125rem;
+}
+.evolucion__muestra {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.1875rem;
+}
+.evolucion__muestra:not(:first-child) {
+  margin-left: var(--orion-e2);
+}
+.evolucion__muestra--meta {
+  width: 1.25rem;
+  height: 0;
+  border-top: 0.125rem dashed var(--orion-tinta2);
+  border-radius: 0;
+}
+.evolucion__muestra--a-tiempo {
+  background: var(--orion-serie-a-tiempo);
+}
+.evolucion__muestra--tarde {
+  background: var(--orion-serie-tarde);
+}
+.evolucion__nota {
+  color: var(--orion-tinta2);
+  font-size: 0.8125rem;
+}
+/* Tabla simple de la vista de gerencia y de su reporte */
+.tabla-gerencia {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tabla-gerencia th,
+.tabla-gerencia td {
+  padding: var(--orion-e3);
+  border-bottom: 0.0625rem solid var(--orion-borde);
+  font-weight: 400;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tabla-gerencia th:first-child {
+  text-align: left;
+}
+.tabla-gerencia thead th {
+  background: var(--orion-acento-suave);
+  color: var(--orion-acento-texto);
+  font-weight: 600;
+}
+.tabla-gerencia tbody tr:last-child > * {
+  border-bottom: 0;
+}

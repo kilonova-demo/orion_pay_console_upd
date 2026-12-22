@@ -1,0 +1,95 @@
+.menu-lateral.ant-layout-sider {
+  position: fixed;
+  top: var(--orion-alto-demo);
+  bottom: 0;
+  left: 0;
+  z-index: 15;
+}
+.menu-lateral--asomado {
+  box-shadow: 1rem 0 2.5rem rgb(8 14 38 / 0.4);
+}
+.menu-lateral .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+  padding: var(--orion-e4) 0;
+}
+.menu-lateral__marca {
+  position: relative;
+  flex: none;
+  height: 4.5rem;
+  margin-bottom: var(--orion-e4);
+  border: 0;
+  background: none;
+  overflow: hidden;
+}
+.menu-lateral__marca:focus-visible {
+  outline-color: #fff;
+  outline-offset: -0.1875rem;
+}
+.menu-lateral__marca img {
+  position: absolute;
+  transition: opacity 0.2s;
+}
+.menu-lateral__simbolo {
+  top: 0;
+  left: 0.75rem;
+  width: 3rem;
+  height: 3rem;
+}
+.menu-lateral__logo {
+  top: -1.0625rem;
+  left: 0.1875rem;
+  width: 10.6875rem;
+}
+.ant-layout-sider-collapsed .menu-lateral__logo,
+.menu-lateral:not(.ant-layout-sider-collapsed) .menu-lateral__simbolo {
+  opacity: 0;
+}
+.menu-lateral__nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden auto;
+}
+.menu-lateral__nav .ant-menu {
+  padding-top: var(--orion-e2);
+  border: 0;
+}
+.menu-lateral__nav .ant-menu-item,
+.menu-lateral__nav .ant-menu-submenu-title {
+  display: flex;
+  align-items: center;
+  padding-inline: 1.125rem !important;
+  overflow: visible;
+}
+.menu-lateral__nav .ant-menu-item .ant-menu-title-content,
+.menu-lateral__nav .ant-menu-submenu-title .ant-menu-title-content {
+  margin-inline-start: var(--orion-e4);
+}
+/* Accesos directos: el nombre se parte en dos líneas antes que recortarse */
+.menu-lateral__nav .ant-menu-sub .ant-menu-item {
+  height: auto;
+  min-height: 2.5rem;
+  padding: var(--orion-e1) var(--orion-e3) var(--orion-e1) 2.375rem !important;
+  line-height: 1.35;
+}
+.menu-lateral__nav .ant-menu-sub .ant-menu-title-content {
+  text-overflow: clip;
+  white-space: normal;
+}
+.menu-lateral__accesos .ant-menu.ant-menu-sub {
+  background: var(--orion-marino);
+}
+.ant-layout-sider-collapsed .ant-menu-title-content {
+  width: 0;
+  overflow: hidden;
+}
+.menu-lateral__salir {
+  margin-top: auto;
+}
+@media (max-width: 48rem) {
+  .menu-lateral.ant-layout-sider {
+    display: none;
+  }
+}

@@ -1,0 +1,180 @@
+.formulario-operacion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  align-items: start;
+  gap: var(--orion-e4);
+}
+.formulario-operacion__pasos {
+  grid-column: 1 / -1;
+}
+.formulario-operacion__campos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--orion-e4);
+}
+.formulario-operacion__lado {
+  position: sticky;
+  top: 7.5rem;
+  display: grid;
+  gap: var(--orion-e4);
+}
+/* Con la revisión abierta la columna es más alta que la pantalla: debe desplazarse con ella */
+.formulario-operacion__lado:has(.listas-cautelares--posible) {
+  position: static;
+}
+.formulario-operacion__opcional {
+  margin-left: var(--orion-e1);
+  color: var(--orion-tinta2);
+  font-weight: 400;
+}
+.formulario-operacion__campos .ant-form-item-label > label {
+  font-weight: 500;
+}
+.formulario-operacion__campos .ant-form-item-extra {
+  font-size: 0.75rem;
+}
+.formulario-operacion__campos .ant-card-head {
+  margin-bottom: calc(-1 * var(--orion-e4));
+  border: 0;
+}
+.formulario-operacion__campos :is(.ant-picker, .ant-input-number) {
+  width: 100%;
+}
+.formulario-operacion__errores .ant-btn-link {
+  color: var(--orion-critica);
+  white-space: normal;
+  text-align: left;
+}
+.formulario-operacion__correccion.ant-alert {
+  border-color: transparent;
+  background: var(--orion-violeta-suave);
+}
+.formulario-operacion__correccion :is(.ant-alert-message, .ant-alert-icon) {
+  color: var(--orion-violeta);
+}
+.formulario-operacion__xml {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--orion-e3);
+  margin-bottom: var(--orion-e5);
+  padding: var(--orion-e3) var(--orion-e4);
+  border: 0.0625rem dashed var(--orion-acento);
+  border-radius: var(--orion-radio-m);
+  background: var(--orion-acento-suave);
+}
+.formulario-operacion__linea + .formulario-operacion__linea {
+  margin-top: var(--orion-e4);
+  padding-top: var(--orion-e5);
+  border-top: 0.0625rem solid var(--orion-borde);
+}
+.formulario-operacion__firmantes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--orion-e3) var(--orion-e5);
+  margin-top: var(--orion-e3);
+}
+.formulario-operacion__firmantes li {
+  display: flex;
+  align-items: center;
+  gap: var(--orion-e3);
+}
+.formulario-operacion__firmantes .ant-avatar {
+  background: var(--orion-acento-suave);
+  color: var(--orion-acento-texto);
+  font-weight: 600;
+}
+.formulario-operacion__firmantes strong,
+.formulario-operacion__firmantes small {
+  display: block;
+}
+.formulario-operacion__resultado.ant-radio-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--orion-e3);
+}
+.formulario-operacion__resultado .ant-radio-wrapper {
+  align-items: center;
+  margin: 0;
+  padding: var(--orion-e3) var(--orion-e4);
+  border: 0.0625rem solid var(--orion-borde-control);
+  border-radius: var(--orion-radio-m);
+}
+.formulario-operacion__resultado .ant-radio-wrapper-checked {
+  border-color: var(--orion-acento);
+  background: var(--orion-acento-suave);
+}
+.formulario-operacion__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--orion-e3);
+}
+@media (max-width: 64rem) {
+  .formulario-operacion {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .formulario-operacion__lado {
+    position: static;
+  }
+}
+@media (max-width: 48rem) {
+  .formulario-operacion .ant-card-head,
+  .formulario-operacion .ant-card-body {
+    padding-inline: var(--orion-e4);
+  }
+  .formulario-operacion__acciones .ant-btn {
+    flex: 1;
+  }
+}
+
+/* Paso 1: el tipo de operación decide las secciones (sesión del 21 de diciembre) */
+.tipos-operacion.ant-radio-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: var(--orion-e3);
+  width: 100%;
+}
+.tipos-operacion__opcion.ant-radio-wrapper {
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--orion-e3) var(--orion-e4);
+  border: 0.0625rem solid var(--orion-borde);
+  border-radius: var(--orion-radio-m);
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.tipos-operacion__opcion.ant-radio-wrapper:hover {
+  border-color: var(--orion-acento);
+}
+.tipos-operacion__opcion .ant-radio {
+  align-self: flex-start;
+  margin-top: 0.1875rem;
+}
+.tipos-operacion__opcion strong,
+.tipos-operacion__opcion small,
+.tipos-operacion__opcion em {
+  display: block;
+}
+.tipos-operacion__opcion strong {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.tipos-operacion__opcion small {
+  color: var(--orion-tinta2);
+}
+.tipos-operacion__opcion em {
+  margin-top: var(--orion-e1);
+  color: var(--orion-acento-texto);
+  font-size: 0.75rem;
+  font-style: normal;
+}
+.tipos-operacion__opcion.ant-radio-wrapper-checked {
+  border-color: var(--orion-acento);
+  background: var(--orion-acento-suave);
+  box-shadow: inset 0 0 0 0.0625rem var(--orion-acento);
+}
+.formulario-operacion__justificar {
+  border-color: var(--orion-critica);
+}

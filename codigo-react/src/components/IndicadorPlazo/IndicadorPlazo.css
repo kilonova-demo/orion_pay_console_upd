@@ -1,0 +1,40 @@
+.indicador-plazo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1875rem var(--orion-e2);
+  color: var(--orion-tinta2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.indicador-plazo__texto {
+  white-space: nowrap;
+}
+.indicador-plazo__icono--late {
+  border-radius: 50%;
+  animation: orion-halo 2.6s ease-out infinite;
+}
+.indicador-plazo__barra.ant-progress {
+  width: 100%;
+  line-height: 0;
+}
+.indicador-plazo--informativa {
+  color: var(--orion-acento-texto);
+}
+.indicador-plazo--advertencia {
+  color: var(--orion-advertencia);
+  font-weight: 600;
+}
+.indicador-plazo--critica {
+  color: var(--orion-critica);
+  font-weight: 600;
+}
+.indicador-plazo--cerrado {
+  color: var(--orion-exito);
+}
+.indicador-plazo--advertencia .ant-progress-bg {
+  background: var(--orion-ambar-solido);
+}
+.indicador-plazo--critica .ant-progress-bg {
+  background: var(--orion-rojo-solido);
+}

@@ -1,0 +1,10 @@
+.tabla-equipo {
+  overflow-x: auto;
+}
+.tabla-equipo th,
+.tabla-equipo td {
+  white-space: nowrap;
+}
+.tabla-equipo strong {
+  font-weight: 600;
+}

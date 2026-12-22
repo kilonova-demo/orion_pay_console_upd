@@ -1,0 +1,91 @@
+.visor-reporte .ant-modal-wrap {
+  overflow: hidden;
+}
+.visor-reporte .ant-modal {
+  top: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.visor-reporte .ant-modal-content {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 0;
+  border-radius: 0;
+}
+.visor-reporte .ant-modal-header {
+  margin: 0;
+  padding: var(--orion-e3) 4rem var(--orion-e3) var(--orion-e5);
+  border-bottom: 0.0625rem solid var(--orion-borde);
+}
+.visor-reporte .ant-modal-body {
+  flex: 1;
+  min-height: 0;
+  background: var(--orion-fondo);
+  overflow: auto;
+}
+.visor-reporte__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--orion-e2) var(--orion-e4);
+  font-size: 1.0625rem;
+}
+.visor-reporte__ayuda {
+  margin-left: auto;
+  font-weight: 400;
+}
+.visor-reporte__hojas {
+  display: grid;
+  justify-content: center;
+  gap: var(--orion-e5);
+  padding: var(--orion-e5) var(--orion-e4) 4rem;
+}
+@media (max-width: 48rem) {
+  .visor-reporte .ant-modal-header {
+    padding-left: var(--orion-e4);
+  }
+  .visor-reporte__ayuda {
+    display: none;
+  }
+  .visor-reporte__hojas {
+    justify-content: stretch;
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: var(--orion-e2);
+  }
+}
+
+/* Al imprimir queda solo el reporte, una hoja por página */
+@page {
+  size: letter;
+  margin: 0;
+}
+@media print {
+  body:has(.visor-reporte) {
+    background: #fff;
+  }
+  body:has(.visor-reporte) > :not(:has(.visor-reporte)),
+  body:has(.visor-reporte) .ant-modal-mask,
+  .visor-reporte .ant-modal-header,
+  .visor-reporte .ant-modal-close {
+    display: none !important;
+  }
+  .visor-reporte .ant-modal-wrap,
+  .visor-reporte .ant-modal,
+  .visor-reporte .ant-modal-content,
+  .visor-reporte .ant-modal-body {
+    position: static;
+    display: block;
+    width: auto !important;
+    height: auto;
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+    transform: none !important;
+  }
+  .visor-reporte__hojas {
+    display: block;
+    padding: 0;
+  }
+}

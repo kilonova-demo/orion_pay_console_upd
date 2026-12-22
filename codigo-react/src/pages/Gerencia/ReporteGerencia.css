@@ -1,0 +1,66 @@
+.reporte-gerencia__columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35in;
+}
+.hoja-reporte .hoja-reporte__titulo h2::first-letter {
+  text-transform: uppercase;
+}
+/* En la hoja todo es más compacto que en pantalla */
+.hoja-reporte .gerencia__indicadores {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.1in;
+}
+.hoja-reporte .indicador {
+  padding: 0.12in;
+  box-shadow: none;
+}
+.hoja-reporte .indicador__icono {
+  display: none;
+}
+.hoja-reporte .indicador__titulo {
+  grid-column: 1 / -1;
+  font-size: 8.5pt;
+}
+.hoja-reporte .indicador__valor {
+  font-size: 15pt;
+}
+.hoja-reporte .indicador__cambio,
+.hoja-reporte .indicador__nota {
+  font-size: 7.5pt;
+}
+@media screen and (min-width: 48.01rem), print {
+  .hoja-reporte .calendario {
+    gap: 0.05in;
+  }
+  .hoja-reporte .calendario__dia {
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    min-height: 0;
+    padding: 0.05in 0.08in;
+    font-size: 8.5pt;
+  }
+  .hoja-reporte .calendario__dia small {
+    grid-area: 1 / 2;
+    padding-left: 0.08in;
+    font-size: 7.5pt;
+  }
+}
+.hoja-reporte .barras th,
+.hoja-reporte .barras td {
+  padding-block: 0.045in;
+}
+.hoja-reporte .lecturas h3 {
+  margin: 0;
+  font-size: 9.5pt;
+}
+.hoja-reporte .tabla-gerencia th,
+.hoja-reporte .tabla-gerencia td {
+  padding: 0.045in 0.07in;
+}
+@media screen and (max-width: 48rem) {
+  .reporte-gerencia__columnas,
+  .hoja-reporte .gerencia__indicadores {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

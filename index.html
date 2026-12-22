@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ORION · Pago a proveedores</title>
+  <meta name="description" content="Maqueta funcional del flujo de pago a proveedores de ORION.">
+  <link rel="icon" href="img/ORION_favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== Iconos (sprite) ===== -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-tablero" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-bandeja" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.500 3h5L16 13h5"/></symbol>
+  <symbol id="i-historial" viewBox="0 0 24 24"><path d="M3.500 12a8.500 8.500 0 102.600-6.100L3.500 8.500"/><path d="M3.500 4v4.500H8M12 7.500V12l3 2"/></symbol>
+  <symbol id="i-campana" viewBox="0 0 24 24"><path d="M6 10a6 6 0 1112 0c0 5 2 6.500 2 6.500H4S6 15 6 10z"/><path d="M10 20a2.200 2.200 0 004 0"/></symbol>
+  <symbol id="i-critica" viewBox="0 0 24 24"><path d="M8 2.500h8L21.500 8v8L16 21.500H8L2.500 16V8z"/><path d="M12 7v6M12 16.500v.1"/></symbol>
+  <symbol id="i-advertencia" viewBox="0 0 24 24"><path d="M12 3L2 20.500h20z"/><path d="M12 10v5M12 17.500v.1"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M12 11v6M12 7.500v.1"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></symbol>
+  <symbol id="i-recargar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.500 12.500l5 5 10-11"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-atras" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-devolver" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 2.500h8l5 5v14H6z"/><path d="M14 2.500v5h5M9 13h7M9 17h5"/></symbol>
+  <symbol id="i-banco" viewBox="0 0 24 24"><path d="M3 9.500L12 4l9 5.500zM5 10v8M10 10v8M14 10v8M19 10v8M3 20.500h18"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 2.500l8 3v6c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10v-6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></symbol>
+  <symbol id="i-billete" viewBox="0 0 24 24"><rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/><path d="M6 9.500v5M18 9.500v5"/></symbol>
+  <symbol id="i-persona" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.5-4.500 3.500-7 8-7s7.500 2.500 8 7"/></symbol>
+  <symbol id="i-repartir" viewBox="0 0 24 24"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></symbol>
+  <symbol id="i-correo" viewBox="0 0 24 24"><rect x="2.500" y="5" width="19" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 019.500 4a8.500 8.500 0 1010.500 10.500z"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-reproducir" viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z"/></symbol>
+  <symbol id="i-salir" viewBox="0 0 24 24"><path d="M10 4H5v16h5M9 12h11M16 8l4 4-4 4"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 3l2.800 5.800 6.200.800-4.500 4.400 1.100 6.300-5.600-3-5.600 3 1.100-6.300L3 9.600l6.200-.800z"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100"/><circle cx="12" cy="12" r="6.500"/></symbol>
+  <symbol id="i-grafica" viewBox="0 0 24 24"><path d="M3.500 3.500v17h17"/><path d="M7 15l4-5 3.500 3L20 6.500"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 10h17M8 2.500V7M16 2.500V7"/></symbol>
+  <symbol id="i-descargar" viewBox="0 0 24 24"><path d="M12 4v11M7 10.500l5 5 5-5M4.500 20h15"/></symbol>
+  <symbol id="i-sube" viewBox="0 0 24 24"><path d="M12 20V4M6 10l6-6 6 6"/></symbol>
+  <symbol id="i-baja" viewBox="0 0 24 24"><path d="M12 4v16M6 14l6 6 6-6"/></symbol>
+  <symbol id="i-idea" viewBox="0 0 24 24"><path d="M9 17.500h6M10 21h4M8.500 14.500a6 6 0 117 0c-.600.500-.500 1.500-.500 3H9c0-1.500.100-2.500-.500-3z"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="10" rx="2"/><path d="M8 10.500V8a4 4 0 018 0v2.500"/></symbol>
+  <symbol id="i-ojo" viewBox="0 0 24 24"><path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-ojo-no" viewBox="0 0 24 24"><path d="M3 3l18 18M10.600 6.100A9.700 9.700 0 0112 6c6.500 0 10 6 10 6a17 17 0 01-3 3.700M6.500 7.400C3.800 9.200 2 12 2 12s3.500 6 10 6c1.600 0 3-.300 4.200-.900M9.900 10a3 3 0 004.100 4.100"/></symbol>
+  <symbol id="i-papelera" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol><symbol id="i-editar" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.500 6.500l4 4"/></symbol>
+  <symbol id="i-comentario" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.500h8M8 12.500h5"/></symbol>
+  <symbol id="i-prorroga" viewBox="0 0 24 24"><circle cx="11" cy="13" r="7.500"/><path d="M11 9v4l2.500 1.500M9 2.500h4M19 3.500v5M16.500 6h5"/></symbol>
+  <symbol id="i-idioma" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.500 2.500 3.700 5.500 3.700 9S14.500 18.500 12 21c-2.500-2.500-3.700-5.500-3.700-9S9.500 5.500 12 3z"/></symbol>
+  <symbol id="i-asistente" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><circle cx="8.500" cy="14.500" r="1.200"/><circle cx="12" cy="12" r="1.500"/><circle cx="15.500" cy="9.500" r="1.200"/></symbol>
+  <symbol id="i-capas" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+</svg>
+
+<!-- ===== Acceso =====
+     Tres propuestas de entrada para elegir con el cliente: corporativa, modular y recorrido.
+     Se cambian con el selector de abajo o con index.html?intro=modular -->
+<section class="acceso" id="acceso" data-intro="corporativa" aria-labelledby="acceso-titulo">
+  <div class="acceso__marca">
+    <svg class="orbita" viewBox="0 0 800 800" aria-hidden="true" focusable="false">
+      <g class="orbita__anillo"><circle cx="400" cy="400" r="250"/><circle class="orbita__astro" cx="650" cy="400" r="5"/></g>
+      <g class="orbita__anillo orbita__anillo--lento"><circle cx="400" cy="400" r="370"/><circle class="orbita__astro orbita__astro--ambar" cx="400" cy="30" r="7"/><circle class="orbita__astro" cx="138" cy="662" r="4"/></g>
+      <g class="orbita__cielo"><circle cx="90" cy="120" r="3"/><circle cx="690" cy="90" r="2.500"/><circle cx="730" cy="610" r="3"/><circle cx="60" cy="560" r="2.500"/><circle cx="300" cy="60" r="2"/><circle cx="520" cy="750" r="3"/><circle cx="210" cy="300" r="2"/><circle cx="600" cy="250" r="2"/></g>
+    </svg>
+    <img class="marca" src="img/ORION_logo_negativo.svg" alt="ORION, by Kilonova Soft" width="249" height="140">
+
+    <!-- Propuesta A · Corporativa: sobria, pone primero a la entidad y la confianza -->
+    <article class="intro intro--corporativa" aria-labelledby="intro-a">
+      <p class="intro__cliente"><img src="img/cliente_simbolo.svg" alt="" width="56" height="56"><span><strong>Fiduciaria</strong><span>Gestión patrimonial</span></span></p>
+      <h2 id="intro-a">Pagos a proveedores con control de punta a punta</h2>
+      <p class="intro__bajada">Cada operación con su responsable, su plazo y su soporte, en una sola plataforma.</p>
+      <ul class="intro__confianza">
+        <li><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg><span><strong>Autorizaciones por monto</strong>Las reglas de la entidad deciden quién firma.</span></li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-historial"/></svg><span><strong>Trazabilidad completa</strong>Quién hizo qué, a qué hora y por qué.</span></li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-reloj"/></svg><span><strong>Tiempos de servicio</strong>Alertas antes de que un pago se venza.</span></li>
+      </ul>
+    </article>
+
+    <!-- Propuesta B · Modular: un núcleo con módulos que se conectan -->
+    <article class="intro intro--modular" aria-labelledby="intro-b">
+      <div class="modulos" aria-hidden="true">
+        <span class="modulos__nucleo"><img src="img/ORION_simbolo_negativo.svg" alt="" width="70" height="70"></span>
+        <span class="modulo modulo--activo" style="--a:0deg;--d:.3s"><svg class="ico"><use href="#i-billete"/></svg>Pago a proveedores</span>
+        <span class="modulo" style="--a:60deg;--d:.7s"><svg class="ico"><use href="#i-doc"/></svg>Contabilidad</span>
+        <span class="modulo" style="--a:120deg;--d:1.1s"><svg class="ico"><use href="#i-banco"/></svg>Tesorería</span>
+        <span class="modulo" style="--a:180deg;--d:1.5s"><svg class="ico"><use href="#i-grafica"/></svg>Fondos</span>
+        <span class="modulo" style="--a:240deg;--d:1.9s"><svg class="ico"><use href="#i-persona"/></svg>Terceros</span>
+        <span class="modulo modulo--nuevo" style="--a:300deg;--d:2.3s"><svg class="ico"><use href="#i-mas"/></svg>Su próximo módulo</span>
+      </div>
+      <h2 id="intro-b">Un núcleo, todos sus procesos</h2>
+      <p class="intro__bajada">Active los módulos que necesita hoy y sume los demás sin cambiar de plataforma. Los flujos, las reglas y los tiempos se configuran, no se programan.</p>
+    </article>
+
+    <!-- Propuesta C · Recorrido: un pago cruza el cinturón de Orión hasta quedar pagado a tiempo -->
+    <article class="intro intro--recorrido" aria-labelledby="intro-c">
+      <div class="recorrido" aria-hidden="true">
+        <div class="recorrido__ficha"><strong>PAG-000148</strong><span>Constructora Andina S.A.S.</span><b>$ 84.000.000</b><span class="recorrido__reloj"><svg class="ico"><use href="#i-reloj"/></svg><span class="recorrido__textos"><i>Quedan 1 h 40 min</i><i>Quedan 55 min</i><i>Quedan 20 min</i><i>Pagado a tiempo</i></span></span></div>
+        <ol class="recorrido__cinturon">
+          <li style="--d:.6s"><span>1</span>Registro</li>
+          <li style="--d:1.8s"><span>2</span>Complemento</li>
+          <li class="recorrido__firma" style="--d:3s"><span><svg class="ico"><use href="#i-escudo"/></svg></span>Autorización</li>
+          <li style="--d:4.2s"><span>3</span>Pago</li>
+        </ol>
+      </div>
+      <h2 id="intro-c">Cada pago, de punta a punta y a tiempo</h2>
+      <p class="intro__bajada">Registro, complemento, autorización y pago: cada paso con su responsable y su alerta.</p>
+    </article>
+
+    <div class="intro__elegir" role="group" aria-label="Propuesta de entrada">
+      <span>Propuesta de entrada</span>
+      <button type="button" data-intro="corporativa" aria-pressed="true">Corporativa</button>
+      <button type="button" data-intro="modular" aria-pressed="false">Modular</button>
+      <button type="button" data-intro="recorrido" aria-pressed="false">Recorrido</button>
+    </div>
+  </div>
+
+  <div class="acceso__panel">
+    <form class="acceso__form" id="form-acceso" novalidate>
+      <p class="acceso__cliente logo-cliente"><img class="logo-cliente__simbolo" src="img/cliente_simbolo.svg" alt="" width="48" height="48"><span class="logo-cliente__texto"><strong>Fiduciaria</strong><span>Gestión patrimonial</span></span></p>
+      <div>
+        <h1 id="acceso-titulo">Bienvenido</h1>
+        <p class="texto-suave">Ingrese con su usuario corporativo.</p>
+      </div>
+      <div class="mensaje mensaje--error" id="acc-resumen" role="alert" tabindex="-1" hidden></div>
+      <div class="campo">
+        <label for="acc-usuario">Usuario</label>
+        <input id="acc-usuario" name="usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="nombre.apellido" aria-describedby="acc-usuario-e" aria-required="true">
+        <p class="campo__error" id="acc-usuario-e" hidden></p>
+      </div>
+      <div class="campo">
+        <label for="acc-clave">Contraseña</label>
+        <span class="clave"><input id="acc-clave" name="clave" type="password" autocomplete="current-password" maxlength="64" aria-describedby="acc-clave-e acc-mayus" aria-required="true"><button type="button" class="boton-icono" id="acc-ver" aria-pressed="false" aria-label="Mostrar contraseña"><svg class="ico" aria-hidden="true"><use href="#i-ojo"/></svg></button></span>
+        <p class="campo__ayuda campo__ayuda--aviso" id="acc-mayus" hidden><svg class="ico" aria-hidden="true"><use href="#i-advertencia"/></svg>Las mayúsculas están activadas.</p>
+        <p class="campo__error" id="acc-clave-e" hidden></p>
+      </div>
+      <div class="acceso__fila"><button type="button" class="enlace" id="acc-olvido">¿Olvidó su contraseña?</button></div>
+      <button class="boton boton--primario boton--ancho" id="acc-entrar" type="submit">Iniciar sesión <svg class="ico" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+      <details class="acceso__demo">
+        <summary>Usuarios de la demostración</summary>
+        <p>Contraseña para todos: <code>Orion2026</code>. Elija uno para llenar el formulario.</p>
+        <ul id="acc-demo"></ul>
+      </details>
+    </form>
+  </div>
+</section>
+
+<!-- ===== Aplicación ===== -->
+<div class="app" id="app" hidden>
+  <a class="salto" href="#contenido">Saltar al contenido</a>
+
+  <section class="demo" aria-label="Controles de la demostración">
+    <p class="demo__etiqueta">Demo</p>
+    <label class="demo__control">Ver como <select id="demo-usuario"></select></label>
+    <p class="demo__hora">Hora simulada <strong id="demo-hora"></strong></p>
+    <div class="demo__botones">
+      <button type="button" data-act="avanzar" data-id="10">+10 min</button>
+      <button type="button" data-act="avanzar" data-id="30">+30 min</button>
+      <button type="button" data-act="conexion" aria-pressed="false">Sin conexión</button>
+      <button type="button" data-act="reiniciar">Reiniciar</button>
+    </div>
+  </section>
+
+  <nav class="riel" aria-label="Principal">
+    <!-- El logo despliega el menú al pasar el cursor; con un clic queda fijo -->
+    <button type="button" class="riel__marca" id="riel-marca" aria-expanded="false" aria-controls="riel-lista" aria-label="Desplegar menú">
+      <img class="riel__simbolo" src="img/ORION_simbolo_negativo.svg" alt="" width="70" height="70"><img class="riel__logo" src="img/ORION_logo_negativo.svg" alt="" width="249" height="140">
+    </button>
+    <ul id="riel-lista"></ul>
+  </nav>
+
+  <!-- Barra flotante: cliente, conexión en vivo, alertas y preferencias, siempre a la vista -->
+  <header class="barra">
+    <div class="barra__marca">
+      <p class="logo-cliente logo-cliente--compacto"><img class="logo-cliente__simbolo" src="img/cliente_simbolo.svg" alt="" width="36" height="36"><span class="logo-cliente__texto"><strong>Fiduciaria</strong><span>Gestión patrimonial</span></span></p>
+      <p class="vivo" id="vivo"></p>
+    </div>
+    <div class="barra__acciones" id="barra-acciones"></div>
+  </header>
+
+  <main class="contenido" id="contenido" tabindex="-1"></main>
+
+  <!-- Ayudante Orión: símbolo oficial con las tres estrellas animadas. Las huellas marcan las esquinas al arrastrar -->
+  <span class="orion-destino" data-destino="si" aria-hidden="true"></span><span class="orion-destino" data-destino="sd" aria-hidden="true"></span><span class="orion-destino" data-destino="ii" aria-hidden="true"></span><span class="orion-destino" data-destino="id" aria-hidden="true"></span>
+  <aside class="orion" id="orion" data-esquina="id" aria-label="Asistente">
+    <button type="button" class="orion__boton" id="orion-boton" aria-expanded="false" aria-controls="orion-panel" aria-label="Asistente Orión" aria-describedby="orion-mover">
+      <svg viewBox="0 0 70 70" aria-hidden="true" focusable="false"><circle class="orion__anillo" cx="35" cy="35" r="26"/><g class="orion__cinturon"><circle cx="25" cy="43" r="3.400"/><circle cx="35" cy="35" r="4.400"/><circle cx="45" cy="27" r="3.400"/></g></svg>
+    </button>
+    <span class="orion__globo" aria-hidden="true">Pregúntele a Orión</span>
+    <span class="solo-lector" id="orion-mover">Use las flechas para moverlo de esquina.</span>
+    <section class="orion__panel" id="orion-panel" role="dialog" aria-labelledby="orion-titulo" hidden></section>
+  </aside>
+</div>
+
+<!-- ===== Diálogos y avisos ===== -->
+<dialog class="dialogo" id="dialogo" aria-labelledby="dlg-titulo"></dialog>
+<dialog class="dialogo dialogo--lateral" id="panel-alertas" aria-labelledby="alertas-titulo"></dialog>
+<dialog class="visor" id="visor" aria-labelledby="visor-titulo"></dialog>
+<div class="impresion" id="impresion"></div>
+<div class="ayuda" id="ayuda" role="tooltip" hidden></div>
+<div class="avisos" id="avisos" role="status" aria-live="polite"></div>
+<div class="solo-lector" id="voz" role="alert"></div>
+<div class="solo-lector" id="voz-suave" role="status"></div>
+
+<script src="js/datos.js"></script>
+<script src="js/utiles.js"></script>
+<script src="js/gerencia-datos.js"></script>
+<script src="js/gerencia.js"></script>
+<script src="js/configuracion.js"></script>
+<script src="js/reporte.js"></script>
+<script src="js/listas.js"></script>
+<script src="js/idioma-en.js"></script>
+<script src="js/idioma.js"></script>
+<script src="js/tipologias.js"></script>
+<script src="js/seguimiento.js"></script>
+<script src="js/registros.js"></script>
+<script src="js/app.js"></script>
+<script src="js/acceso.js"></script>
+<script src="js/orion.js"></script>
+</body>
+</html>

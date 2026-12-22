@@ -1,0 +1,37 @@
+.datos-operacion .ant-descriptions-item-label {
+  font-size: 0.75rem;
+}
+.datos-operacion .ant-descriptions-item-content {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.datos-operacion__nota {
+  display: block;
+  font-weight: 400;
+}
+.firmas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--orion-e3);
+}
+.firmas__firma {
+  display: flex;
+  flex: 1 1 12rem;
+  align-items: center;
+  gap: var(--orion-e3);
+  padding: var(--orion-e3) var(--orion-e4);
+  border: 0.0625rem dashed var(--orion-borde-control);
+  border-radius: var(--orion-radio-m);
+}
+.firmas__firma strong,
+.firmas__firma small {
+  display: block;
+}
+.firmas__firma--hecha {
+  border-color: var(--orion-exito);
+  border-style: solid;
+  background: var(--orion-exito-suave);
+}
+.firmas__firma--hecha .anticon {
+  color: var(--orion-exito);
+}

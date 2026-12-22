@@ -1,0 +1,37 @@
+# ORION · Pago a proveedores (consola actualizada)
+
+Maqueta funcional de ORION para el módulo de pago a proveedores, por Kilonova Soft. Versión del 21 de diciembre de 2026.
+
+## Qué hay en el repositorio
+
+| Carpeta | Qué es | Cómo se abre |
+|---|---|---|
+| `/` (raíz) | Maqueta en HTML, CSS y JavaScript, sin dependencias | GitHub Pages, o abra `index.html` en el navegador |
+| `react/` | La misma maqueta en React y Ant Design, ya compilada | GitHub Pages en `/react/` |
+| `codigo-react/` | Código fuente de la versión React (Vite, React 18, TypeScript, Ant Design 5, TanStack Query) | `npm install` y luego `npm run dev` o `npm run build` |
+
+## Cómo entrar
+
+Use cualquiera de los usuarios de la demostración, con la contraseña `Orion2026`. La lista aparece en el acceso, en «Usuarios de la demostración».
+
+| Usuario | Perfil |
+|---|---|
+| patricia.salazar | Gerencia de operaciones |
+| edgar.moreno | Jefe de operaciones |
+| marcela.castro | Analista de cuentas por pagar |
+| laura.gomez | Autorizadora de pagos |
+| julian.rios | Tesorero |
+
+Para ver directo una propuesta de entrada, agregue `?intro=corporativa`, `?intro=modular` o `?intro=recorrido` a la dirección. Para abrir la maqueta en inglés, agregue `?lang=en`.
+
+## Novedades de esta versión
+
+- Tres propuestas de animación de entrada y acceso con usuario y contraseña.
+- Nueva operación por tipo: el formulario pide solo lo que necesita cada tipo.
+- Firmas según el monto. Solo tesorería confirma el pago.
+- Comentarios y prórrogas en cualquier momento, y motivo obligatorio cuando la operación está vencida.
+- Columna Acciones homologada en las bandejas. El Histórico solo permite consultar.
+- Configuración: Tipos de operación editable, propuestas de flujo marcadas «En definición» y tablas con Ver, Editar y Eliminar.
+- Menú del usuario con tema oscuro, pausa de animaciones, inglés, asistente Orión y cierre de sesión.
+
+Todos los datos son de ejemplo. Los cambios duran mientras la página esté abierta.

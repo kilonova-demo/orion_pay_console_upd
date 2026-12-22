@@ -1,0 +1,107 @@
+/* Carta: 8.5 x 11 pulgadas. El texto se mide en pt para que pantalla e impresión coincidan */
+.hoja-reporte {
+  display: flex;
+  flex-direction: column;
+  width: 8.5in;
+  min-height: 11in;
+  border-radius: var(--orion-radio-s);
+  background: #fff;
+  color: var(--orion-tinta);
+  font-size: 9.5pt;
+  box-shadow: 0 0.5rem 2rem rgb(15 28 63 / 0.18);
+  overflow: hidden;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.hoja-reporte__cabeza {
+  display: grid;
+  gap: 0.2in;
+  padding: 0.3in 0.5in;
+  background: var(--orion-degradado-portada);
+  color: #fff;
+}
+.hoja-reporte__marcas,
+.hoja-reporte__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.1in 0.3in;
+}
+.hoja-reporte__marcas {
+  align-items: center;
+}
+/* El archivo del logo trae aire alrededor: se recorta para alinearlo con el texto */
+.hoja-reporte__orion {
+  width: 1.4in;
+  height: 0.56in;
+  object-fit: cover;
+}
+.hoja-reporte__titulo h2 {
+  font-size: 19pt;
+  line-height: 1.2;
+}
+.hoja-reporte__dato {
+  text-align: right;
+}
+.hoja-reporte__dato strong {
+  display: block;
+  font-size: 19pt;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.hoja-reporte__cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  flex: 1;
+  gap: 0.24in;
+  padding: 0.3in 0.5in;
+}
+.hoja-reporte__cuerpo h3 {
+  margin-bottom: 0.08in;
+  font-size: 11pt;
+}
+.hoja-reporte__pie {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.3in;
+  margin: 0 0.5in;
+  padding: 0.12in 0 0.25in;
+  border-top: 0.0625rem solid var(--orion-borde);
+  color: var(--orion-tinta2);
+  font-size: 7.5pt;
+}
+.hoja-reporte__pie p:last-child {
+  white-space: nowrap;
+}
+@media screen and (max-width: 56rem) {
+  .hoja-reporte {
+    width: 100%;
+    min-height: 0;
+  }
+  .hoja-reporte__cabeza,
+  .hoja-reporte__cuerpo {
+    padding-inline: var(--orion-e4);
+  }
+  .hoja-reporte__pie {
+    margin-inline: var(--orion-e4);
+  }
+  .hoja-reporte__dato {
+    text-align: left;
+  }
+}
+@media print {
+  .hoja-reporte {
+    height: 11in;
+    border-radius: 0;
+    box-shadow: none;
+    break-after: page;
+    break-inside: avoid;
+  }
+  .hoja-reporte:last-child {
+    break-after: auto;
+  }
+}

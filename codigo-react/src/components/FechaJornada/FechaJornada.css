@@ -1,0 +1,29 @@
+.fecha-jornada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--orion-e1) var(--orion-e2);
+  color: #dde4ff;
+  font-size: 0.8125rem;
+}
+.fecha-jornada__dia.ant-tag {
+  margin: 0;
+  border-color: rgb(255 255 255 / 0.5);
+  border-radius: 1rem;
+  background: none;
+  color: inherit;
+}
+.fecha-jornada__festivo {
+  padding: 0.125rem var(--orion-e2);
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+}
+.fecha-jornada__festivo:hover,
+.fecha-jornada__festivo:focus-visible {
+  background: rgb(255 255 255 / 0.14);
+}
+.fecha-jornada__festivo strong {
+  color: #fff;
+  font-weight: 600;
+}

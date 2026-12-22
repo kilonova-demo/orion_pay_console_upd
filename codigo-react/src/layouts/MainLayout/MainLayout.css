@@ -1,0 +1,44 @@
+.main-layout {
+  --orion-ancho-menu: 4.5rem;
+  --orion-alto-demo: 2.5rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.main-layout--menu-fijo {
+  --orion-ancho-menu: 14rem;
+}
+.main-layout__salto {
+  position: fixed;
+  top: -5rem;
+  left: 1rem;
+  z-index: 30;
+  padding: var(--orion-e3) var(--orion-e4);
+  border-radius: var(--orion-radio-s);
+  background: var(--orion-panel);
+  color: var(--orion-acento-texto);
+}
+.main-layout__salto:focus {
+  top: 1rem;
+}
+.main-layout__cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  margin-left: var(--orion-ancho-menu);
+  transition: margin-left 0.2s;
+}
+/* La barra y el contenido comparten celda: la barra flota sobre el encabezado */
+.main-layout__contenido {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding-bottom: 6.5rem;
+}
+@media (max-width: 48rem) {
+  .main-layout__cuerpo {
+    margin-left: 0;
+  }
+  .main-layout__contenido {
+    padding-bottom: 10rem;
+  }
+}

@@ -1,0 +1,79 @@
+.catalogo__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--orion-e2) var(--orion-e4);
+  margin-bottom: var(--orion-e4);
+  color: var(--orion-tinta2);
+}
+.catalogo__buscar.ant-input-affix-wrapper {
+  width: min(20rem, 100%);
+}
+.catalogo__barra > .ant-btn {
+  margin-left: auto;
+}
+
+/* Acciones homologadas: Ver, Editar y Eliminar (Iniciativas parte 2) */
+.registros__acciones {
+  display: inline-flex;
+  gap: var(--orion-e1);
+  color: var(--orion-acento-texto);
+}
+.registros__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--orion-e2);
+  white-space: nowrap;
+}
+.registros__fila--inactiva td:not(:nth-last-child(-n + 2)) {
+  color: var(--orion-tinta2);
+  text-decoration: line-through;
+}
+.registros__subtitulo {
+  margin: var(--orion-e5) 0 var(--orion-e3);
+}
+.registros__quien {
+  display: block;
+  color: var(--orion-tinta2);
+}
+.registros__campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: 0 var(--orion-e4);
+}
+
+/* Tipos de operación */
+.tipologias > p {
+  margin-bottom: var(--orion-e4);
+}
+.tipologias__detalle {
+  display: block;
+  color: var(--orion-tinta2);
+  font-size: 0.75rem;
+}
+.tipologias__titulo {
+  margin: var(--orion-e5) 0 var(--orion-e3);
+}
+.tipologias__reglas {
+  display: grid;
+  gap: var(--orion-e2);
+}
+.tipologias__reglas li {
+  display: flex;
+  align-items: center;
+  gap: var(--orion-e3);
+  padding: var(--orion-e2) var(--orion-e3);
+  border-radius: var(--orion-radio-s);
+  background: var(--orion-panel2);
+}
+.tipologias__reglas strong {
+  margin-left: auto;
+}
+.tipologias__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--orion-e3);
+  margin-top: var(--orion-e5);
+}

@@ -1,0 +1,266 @@
+.orion,
+.orion-destino {
+  --lado-i: calc(var(--orion-ancho-menu) + 1.5rem);
+  --lado-d: 1.5rem;
+  --arriba: 7.75rem;
+  --abajo: 1.5rem;
+  position: fixed;
+  z-index: 12;
+  width: 4rem;
+  height: 4rem;
+}
+.orion {
+  transition: translate 0.45s cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+.orion--si,
+.orion-destino--si {
+  top: var(--arriba);
+  left: var(--lado-i);
+}
+.orion--sd,
+.orion-destino--sd {
+  top: var(--arriba);
+  right: var(--lado-d);
+}
+.orion--ii,
+.orion-destino--ii {
+  bottom: var(--abajo);
+  left: var(--lado-i);
+}
+.orion--id,
+.orion-destino--id {
+  right: var(--lado-d);
+  bottom: var(--abajo);
+}
+.orion__boton {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0.1875rem;
+  border: 0.125rem solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #26365c, #16202e);
+  box-shadow:
+    0 0.75rem 1.75rem rgb(15 28 63 / 0.45),
+    0 0.125rem 0.375rem rgb(15 28 63 / 0.3);
+  cursor: grab;
+  touch-action: none;
+  transition: scale 0.2s;
+}
+.orion__boton:hover {
+  scale: 1.06;
+}
+.orion--arrastrando .orion__boton {
+  cursor: grabbing;
+  scale: 1.1;
+}
+.orion__boton svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.orion__anillo {
+  fill: none;
+  stroke: #f28c28;
+  stroke-width: 9.1;
+}
+.orion__cinturon {
+  fill: #fff;
+  transform-origin: 35px 35px;
+  animation: orion-cinturon 9s ease-in-out infinite;
+}
+.orion__cinturon circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: orion-estrella 2.4s ease-in-out infinite;
+}
+.orion__cinturon circle:nth-child(2) {
+  animation-delay: 0.3s;
+}
+.orion__cinturon circle:nth-child(3) {
+  animation-delay: 0.6s;
+}
+@keyframes orion-estrella {
+  0%,
+  60%,
+  100% {
+    scale: 1;
+  }
+  30% {
+    scale: 1.45;
+  }
+}
+@keyframes orion-cinturon {
+  0%,
+  55% {
+    rotate: 0deg;
+  }
+  75%,
+  80% {
+    rotate: 180deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+.orion-destino {
+  z-index: 11;
+  border: 0.125rem dashed var(--orion-acento);
+  border-radius: 50%;
+  background: var(--orion-acento-suave);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.orion-destino--cerca {
+  opacity: 1;
+  box-shadow: 0 0 0 0.375rem rgb(79 116 245 / 0.25);
+}
+.orion__panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: min(22rem, calc(100vw - 2rem));
+  height: min(34rem, calc(100vh - 14rem));
+  border: 0.0625rem solid var(--orion-borde);
+  border-radius: var(--orion-radio-l);
+  background: var(--orion-panel);
+  box-shadow: 0 1.5rem 3.5rem rgb(15 28 63 / 0.3);
+  overflow: hidden;
+  animation: orion-subir 0.25s ease-out;
+}
+.orion--ii .orion__panel,
+.orion--id .orion__panel {
+  bottom: calc(100% + 0.75rem);
+}
+.orion--si .orion__panel,
+.orion--sd .orion__panel {
+  top: calc(100% + 0.75rem);
+}
+.orion--sd .orion__panel,
+.orion--id .orion__panel {
+  right: 0;
+}
+.orion--si .orion__panel,
+.orion--ii .orion__panel {
+  left: 0;
+}
+.orion__cabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--orion-e4) var(--orion-e3) var(--orion-e3) var(--orion-e5);
+  background: linear-gradient(180deg, var(--orion-acento-suave), transparent);
+}
+.orion__cabeza p {
+  color: var(--orion-tinta2);
+}
+.orion__charla {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--orion-e3);
+  min-height: 0;
+  padding: var(--orion-e2) var(--orion-e4) var(--orion-e4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.orion__dice,
+.orion__pregunta {
+  max-width: 92%;
+  padding: var(--orion-e3) var(--orion-e4);
+  border-radius: var(--orion-radio-m);
+  animation: orion-subir 0.2s ease-out;
+}
+.orion__dice {
+  display: grid;
+  align-self: flex-start;
+  justify-items: start;
+  gap: var(--orion-e2);
+  border-bottom-left-radius: 0.25rem;
+  background: var(--orion-panel2);
+}
+.orion__pregunta {
+  align-self: flex-end;
+  border-bottom-right-radius: 0.25rem;
+  background: var(--orion-azul-solido);
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.orion__dice--espera {
+  display: flex;
+  gap: 0.375rem;
+}
+.orion__dice--espera i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--orion-acento);
+  animation: orion-estrella 1.2s ease-in-out infinite;
+}
+.orion__dice--espera i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.orion__dice--espera i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.orion__sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--orion-e2);
+}
+.orion__sugerencias .ant-btn {
+  border-color: var(--orion-acento);
+  color: var(--orion-acento-texto);
+  font-weight: 500;
+}
+.orion__operaciones,
+.orion__niveles {
+  display: grid;
+  gap: var(--orion-e2);
+}
+.orion__operaciones li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: var(--orion-e3);
+}
+.orion__operaciones small {
+  display: block;
+}
+.orion__niveles li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--orion-e2);
+}
+.orion__nivel {
+  margin-top: 0.25rem;
+  color: var(--orion-acento-texto);
+}
+.orion__nivel--critica {
+  color: var(--orion-critica);
+}
+.orion__nivel--advertencia {
+  color: var(--orion-advertencia);
+}
+.orion__escribir {
+  display: flex;
+  gap: var(--orion-e2);
+  padding: var(--orion-e3);
+  border-top: 0.0625rem solid var(--orion-borde);
+}
+.orion__escribir .ant-input {
+  border-radius: 2rem;
+}
+.orion__escribir .ant-btn {
+  flex: none;
+}
+@media (max-width: 48rem) {
+  .orion,
+  .orion-destino {
+    --lado-i: 1rem;
+    --lado-d: 1rem;
+    --arriba: 5rem;
+    --abajo: 5.25rem;
+  }
+}

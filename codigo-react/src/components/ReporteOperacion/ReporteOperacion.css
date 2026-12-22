@@ -1,0 +1,119 @@
+.reporte-operacion__frase {
+  font-size: 13pt;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.reporte-operacion__frase strong {
+  font-weight: 600;
+}
+.reporte-operacion__cuentas {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.2in;
+  padding: 0.16in 0.2in;
+  border-radius: var(--orion-radio-m);
+  background: var(--orion-panel2);
+}
+.reporte-operacion__cuentas > .anticon {
+  color: var(--orion-acento);
+  font-size: 14pt;
+}
+.reporte-operacion__cuentas small,
+.reporte-operacion__cuentas strong {
+  display: block;
+}
+.reporte-operacion__cuentas strong {
+  font-weight: 600;
+}
+.reporte-operacion__pasos {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.12in;
+}
+.reporte-operacion__pasos li {
+  display: grid;
+  align-content: start;
+  padding-top: 0.1in;
+  border-top: 0.1875rem solid var(--orion-borde);
+  color: var(--orion-tinta2);
+  font-size: 8.5pt;
+}
+.reporte-operacion__pasos .anticon {
+  justify-self: start;
+  font-size: 12pt;
+}
+.reporte-operacion__pasos strong {
+  color: var(--orion-tinta);
+  font-weight: 600;
+}
+.reporte-operacion__pasos .reporte-operacion__paso--hecho {
+  border-color: var(--orion-acento);
+}
+.reporte-operacion__paso--hecho .anticon {
+  color: var(--orion-acento);
+}
+.reporte-operacion__columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4in;
+}
+.reporte-operacion__cuenta {
+  width: 100%;
+  border-collapse: collapse;
+}
+.reporte-operacion__cuenta th,
+.reporte-operacion__cuenta td {
+  padding: 0.05in 0;
+  border-bottom: 0.0625rem solid var(--orion-borde);
+  font-weight: 400;
+  text-align: left;
+}
+.reporte-operacion__cuenta td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.reporte-operacion__suma > * {
+  font-weight: 600 !important;
+}
+.reporte-operacion__datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.12in 0.2in;
+}
+.reporte-operacion__datos dt {
+  color: var(--orion-tinta2);
+  font-size: 8pt;
+}
+.reporte-operacion__datos--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.reporte-operacion__cufe {
+  font-size: 8pt;
+  overflow-wrap: anywhere;
+}
+.reporte-operacion__notas {
+  padding: 0.16in 0.2in;
+  border-radius: var(--orion-radio-m);
+  background: var(--orion-panel2);
+  font-size: 8.5pt;
+}
+.reporte-operacion__notas ul {
+  padding-left: 1em;
+  list-style: disc;
+}
+@media screen and (max-width: 48rem) {
+  .reporte-operacion__pasos,
+  .reporte-operacion__columnas,
+  .reporte-operacion__cuentas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reporte-operacion__datos--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reporte-operacion__cuentas > .anticon {
+    justify-self: center;
+    rotate: 90deg;
+  }
+}

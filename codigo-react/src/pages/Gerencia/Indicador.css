@@ -1,0 +1,68 @@
+.indicador {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: var(--orion-e1) var(--orion-e3);
+  padding: var(--orion-e5);
+  border: 0.0625rem solid var(--orion-borde);
+  border-radius: var(--orion-radio-l);
+  background: linear-gradient(
+    150deg,
+    var(--orion-kpi-pendiente) 0%,
+    color-mix(in srgb, var(--orion-kpi-pendiente) 30%, var(--orion-panel)) 100%
+  );
+  box-shadow: var(--orion-sombra);
+}
+.indicador__icono {
+  display: grid;
+  grid-area: 1 / 2 / span 2;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--orion-radio-m);
+  background: var(--orion-ficha);
+  color: var(--orion-acento-texto);
+  font-size: 1.125rem;
+}
+.indicador__titulo {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.indicador__valor {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.indicador__cambio,
+.indicador__nota {
+  grid-column: 1 / -1;
+  font-size: 0.8125rem;
+}
+.indicador__cambio {
+  display: flex;
+  align-items: baseline;
+  gap: var(--orion-e1);
+  font-weight: 500;
+}
+.indicador__cambio--favorable {
+  color: var(--orion-exito);
+}
+.indicador__nota {
+  color: var(--orion-tinta2);
+}
+@media screen and (max-width: 48rem) {
+  .indicador {
+    padding: var(--orion-e4);
+  }
+  .indicador__icono {
+    display: none;
+  }
+  .indicador__titulo {
+    grid-column: 1 / -1;
+  }
+  .indicador__valor {
+    font-size: 1.5rem;
+  }
+}

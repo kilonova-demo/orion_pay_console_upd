@@ -1,0 +1,39 @@
+.tiempos__grupo h2 {
+  margin-bottom: var(--orion-e3);
+}
+.tiempos__campos {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0 var(--orion-e4);
+}
+.tiempos__campos .ant-input-number-affix-wrapper {
+  width: 100%;
+}
+.tiempos__ejemplo {
+  padding: var(--orion-e4);
+  border-radius: var(--orion-radio-m);
+  background: var(--orion-panel2);
+}
+.tiempos__ejemplo strong {
+  font-weight: 600;
+}
+.tiempos__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--orion-e3);
+  margin-top: var(--orion-e5);
+}
+@media (max-width: 75rem) {
+  .tiempos__campos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 48rem) {
+  .tiempos__campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tiempos__acciones > * {
+    flex: 1 1 100%;
+  }
+}

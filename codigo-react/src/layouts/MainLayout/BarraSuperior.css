@@ -1,0 +1,157 @@
+/* Vidrio oscuro sobre el encabezado azul; claro y translúcido al pasar sobre el contenido.
+   El fondo claro conserva 72 % de opacidad para que el texto se lea encima de cualquier cosa. */
+.barra-superior {
+  --letra: #fff;
+  --realce: rgb(255 255 255 / 0.14);
+  --en-linea: #a4f5cb;
+  --sin-linea: #ffd48a;
+  position: sticky;
+  top: calc(var(--orion-alto-demo) + var(--orion-e3));
+  z-index: 10;
+  grid-area: 1 / 1;
+  align-self: start;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--orion-e4);
+  margin: var(--orion-e3) var(--orion-e6) 0;
+  padding: 0.375rem var(--orion-e2) 0.375rem var(--orion-e5);
+  border: 0.0625rem solid var(--realce);
+  border-radius: 2rem;
+  background: var(--orion-vidrio);
+  color: var(--letra);
+  -webkit-backdrop-filter: blur(1rem) saturate(150%);
+  backdrop-filter: blur(1rem) saturate(150%);
+  transition:
+    background-color 0.25s,
+    color 0.25s;
+}
+.barra-superior--sobre-contenido {
+  --letra: var(--orion-letra-contenido);
+  --realce: var(--orion-realce-contenido);
+  --en-linea: var(--orion-en-linea-contenido);
+  --sin-linea: var(--orion-sin-linea-contenido);
+  background: var(--orion-vidrio-contenido);
+}
+.barra-superior__acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--orion-e2);
+}
+.barra-superior__marca {
+  display: flex;
+  align-items: center;
+  gap: var(--orion-e5);
+  min-width: 0;
+}
+.barra-superior__sesion {
+  display: flex;
+  align-items: center;
+  gap: var(--orion-e2);
+}
+.barra-superior__sesion strong {
+  margin-left: auto;
+  color: var(--orion-tinta);
+  font-weight: 600;
+}
+.barra-superior__boton {
+  display: flex;
+  align-items: center;
+  gap: var(--orion-e2);
+  min-height: 2.5rem;
+  padding: 0 var(--orion-e4);
+  border: 0;
+  border-radius: 2rem;
+  background: none;
+  font-weight: 500;
+  text-align: left;
+}
+.barra-superior__boton:hover,
+.barra-superior__boton[aria-expanded='true'] {
+  background: var(--realce);
+}
+.barra-superior__boton:focus-visible {
+  outline-color: currentColor;
+}
+.barra-superior__boton--usuario {
+  padding: 0.125rem var(--orion-e3) 0.125rem 0.125rem;
+  line-height: 1.25;
+}
+.barra-superior__campana {
+  font-size: 1.125rem;
+}
+.barra-superior__avatar.ant-avatar {
+  background: var(--orion-azul-solido);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.barra-superior__usuario strong,
+.barra-superior__usuario small {
+  display: block;
+}
+.barra-superior__usuario strong {
+  font-weight: 600;
+}
+.barra-superior__usuario small {
+  color: inherit;
+  opacity: 0.85;
+}
+.barra-superior__flecha {
+  font-size: 0.75rem;
+  transition: rotate 0.2s;
+}
+[aria-expanded='true'] > .barra-superior__flecha {
+  rotate: 180deg;
+}
+.barra-superior__menu .ant-dropdown-menu {
+  min-width: 17rem;
+  padding: var(--orion-e2);
+}
+.barra-superior__menu .ant-dropdown-menu-item {
+  min-height: 2.75rem;
+}
+.barra-superior__opcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--orion-e5);
+}
+.barra-superior__opcion .ant-switch {
+  pointer-events: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .barra-superior {
+    background: #16234f;
+  }
+  .barra-superior--sobre-contenido {
+    background: var(--orion-acento-suave);
+  }
+}
+@media (max-width: 48rem) {
+  .barra-superior {
+    top: var(--orion-e2);
+    margin-inline: var(--orion-e3);
+    padding-left: var(--orion-e4);
+  }
+  .barra-superior__acciones {
+    gap: 0;
+  }
+  .barra-superior__marca {
+    gap: var(--orion-e3);
+  }
+  .barra-superior__texto,
+  .barra-superior__usuario {
+    display: none;
+  }
+  .barra-superior__boton {
+    padding-inline: var(--orion-e3);
+  }
+  .barra-superior__boton--usuario {
+    padding-inline: 0.125rem var(--orion-e2);
+  }
+}
+
+/* Cerrar sesión vive en el menú del usuario (sesión del 21 de diciembre) */
+.barra-superior__menu .barra-superior__salir {
+  color: var(--orion-critica);
+}
