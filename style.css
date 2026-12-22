@@ -1215,3 +1215,50 @@ time { font-variant-numeric: tabular-nums; color: var(--tinta-2); white-space: n
 .registro--inactivo td:not(:nth-last-child(-n+2)) { color: var(--tinta-2); text-decoration: line-through; text-decoration-color: rgb(128 128 128 / .5); }
 .campos-registro { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: var(--e-4); }
 .catalogo__barra .boton { margin-left: auto; }
+
+/* =========================== 26. Configuración: recientes ================== */
+.configuracion__favoritos h2 small { margin-left: var(--e-2); color: var(--tinta-2); font-size: .8125rem; font-weight: 400; }
+.configuracion__recientes .configuracion__accesos li { background: var(--panel-2); }
+
+/* =========================== 27. Acceso corporativo: edificio de fondo ====== */
+/* La propuesta corporativa pone un edificio de oficinas detrás del mensaje; se desvanece hacia arriba
+   para que el texto siga leyéndose y aparece despacio, como el resto de la entrada. */
+[data-intro="corporativa"] .acceso__marca { isolation: isolate; }
+[data-intro="corporativa"] .acceso__marca::before {
+  content: ""; position: absolute; z-index: -1; right: 0; bottom: 0; left: 0; height: 88%;
+  background: url("img/edificio_corporativo.svg") right 3% bottom / auto 100% no-repeat;
+  -webkit-mask-image: linear-gradient(to top, #000 35%, transparent 95%); mask-image: linear-gradient(to top, #000 35%, transparent 95%);
+  pointer-events: none; animation: llegar 1.6s ease-out both;
+}
+@media (max-width: 60rem) { [data-intro="corporativa"] .acceso__marca::before { height: 60%; opacity: .6; background-position: center bottom; } }
+
+/* =========================== 28. Bandeja: filtros, grupos y orden ========== */
+.filtros--bandeja { margin-bottom: var(--e-4); }
+.masiva__suma { color: var(--tinta-2); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.masiva--nota { justify-content: flex-start; gap: var(--e-2); background: var(--panel-2); color: var(--tinta-2); }
+.masiva--nota .ico { flex: none; }
+.tabla-conteo { margin-bottom: var(--e-2); font-size: .8125rem; }
+.sin-bloque { color: var(--tinta-2); }
+.fila--elegida > td { background: var(--acento-suave); }
+.grupo__cabeza th { padding: var(--e-3) var(--e-4); border-top: .125rem solid var(--borde); background: var(--panel-2); text-align: left; font-weight: 400; }
+.grupo__cabeza th > span { display: inline-flex; align-items: center; gap: var(--e-2); }
+.grupo__titulo { margin-right: var(--e-4); }
+.grupo__titulo strong { font-weight: 600; }
+.grupo__datos { color: var(--tinta-2); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.grupo__cabeza input { width: 1.125rem; height: 1.125rem; accent-color: var(--acento); }
+.masivo__titulo { margin: var(--e-3) 0 var(--e-2); font-size: .875rem; }
+
+/* Flechas de orden en los encabezados: la activa se resalta; las otras quedan tenues */
+th[aria-sort] { padding: 0; }
+.orden { display: inline-flex; align-items: center; gap: var(--e-1); width: 100%; min-height: 2.75rem; padding: var(--e-2) var(--e-3); border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.der .orden { justify-content: flex-end; }
+.orden:hover { color: var(--acento-texto); }
+.orden:focus-visible { outline: .125rem solid var(--acento); outline-offset: -.125rem; }
+.orden__flechas { display: inline-grid; gap: .125rem; }
+.orden__flechas i { width: 0; height: 0; border: .25rem solid transparent; opacity: .35; }
+.orden__flechas i:first-child { border-bottom-color: currentColor; border-top-width: 0; }
+.orden__flechas i:last-child { border-top-color: currentColor; border-bottom-width: 0; }
+.orden--asc .orden__flechas i:first-child, .orden--desc .orden__flechas i:last-child { opacity: 1; color: var(--acento); }
+
+/* Anterior y Siguiente en el detalle */
+.dialogo__recorrido { display: inline-flex; align-items: center; gap: var(--e-2); margin-left: auto; font-size: .8125rem; color: var(--tinta-2); font-variant-numeric: tabular-nums; }

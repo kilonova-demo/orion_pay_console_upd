@@ -206,7 +206,21 @@ const EN = {
   ', pasa a advertencia a las': ', turns to warning at', 'y se escala a jefatura a las': 'and is escalated to management at', 'Bogotá, GMT-5': 'Bogotá, GMT-5',
   'Línea 1: sin retención de IVA, el proveedor es gran contribuyente.': 'Line 1: no VAT withholding, the supplier is a large taxpayer.', 'Línea 1: sin retención en la fuente, el proveedor es autorretenedor.': 'Line 1: no income tax withholding, the supplier is a self-withholder.',
   'Autoriza hasta $ 50.000.000 en Fideicomiso Aurora': 'Approves up to $50,000,000 in Fideicomiso Aurora', 'Por definir': 'To be defined', 'Centro Por definir': 'Center to be defined',
-  'Construcción de otras obras de ingeniería civil': 'Construction of other civil engineering works', 'Concepto predial': 'Property tax concept'
+  'Construcción de otras obras de ingeniería civil': 'Construction of other civil engineering works', 'Concepto predial': 'Property tax concept',
+  /* 22-dic: configuración de inicio, recientes, bandeja en bloque, orden y recorrido */
+  'Configuración de inicio': 'Startup settings', 'Favoritos, recientes y horario de acceso': 'Favorites, recent items and access hours', 'Recientes': 'Recent',
+  'Máximo de favoritos por usuario': 'Maximum favorites per user', 'Máximo de recientes por usuario': 'Maximum recent items per user', 'Horario de acceso al aplicativo': 'Application access hours',
+  'Accesos marcados con la estrella': 'Shortcuts marked with the star', 'Últimas configuraciones abiertas': 'Last settings opened', 'Fuera de este horario no se puede entrar': 'Sign-in is not allowed outside these hours',
+  'Para qué sirve': 'Purpose', '6:00 a. m. a 8:00 p. m.': '6:00 AM to 8:00 PM', 'Llegó al máximo de favoritos': 'Favorites limit reached',
+  'Filtrar su bandeja': 'Filter your inbox', 'Número, proveedor, NIT o factura': 'Number, supplier, tax ID or invoice', 'Sin agrupar': 'No grouping',
+  'Operaciones a su cargo. Use las flechas de los encabezados para ordenar.': 'Transactions assigned to you. Use the header arrows to sort.', 'Operaciones de pago. Use las flechas de los encabezados para ordenar.': 'Payment transactions. Use the header arrows to sort.',
+  'Vencidas': 'Overdue', 'Quitar filtros': 'Clear filters', 'Cierre en bloque': 'Bulk close', 'Elija una a una, por grupo o todas': 'Pick one by one, by group or all',
+  'Filtre, agrupe y cierre varias a la vez': 'Filter, group and close several at once', 'Ninguna operación coincide': 'No transaction matches', 'Quite un filtro o busque con otro dato.': 'Remove a filter or search with other data.',
+  'Estas operaciones todavía piden datos: ábralas una a una con Editar.': 'These transactions still need data: open them one by one with Edit.', 'Ábrala para completar sus datos': 'Open it to complete its data',
+  'Enviar a la siguiente etapa': 'Send to the next stage', 'Confirmar el pago': 'Confirm the payment', 'Anterior': 'Previous', 'Siguiente': 'Next',
+  'Recorrer las operaciones de la tabla': 'Browse the transactions in the table', 'Columna del encabezado': 'Header column', 'Elegir todas': 'Select all',
+  'Cada operación queda con su propio registro en el historial. Las que necesitan otra firma siguen esperándola.': 'Each transaction keeps its own history entry. Those that need another signature keep waiting for it.',
+  'Precargó la instrucción de pago': 'Preloaded the payment instruction', 'Desde el portal de proveedores. Falta revisarla y enviarla': 'From the supplier portal. It still has to be reviewed and sent'
 };
 
 /* Patrones: [expresión, reemplazo o función con los grupos] */
@@ -265,7 +279,15 @@ const EN_PATRONES = [
   [/^(\w+): ([\d,]+) %\. Meta: 95 %$/, (m, v) => `${meses[m.toLowerCase()] || m}: ${v}%. Target: 95%`], [/^(\w+): (\d+) a tiempo, (\d+) fuera de plazo$/, (m, a, b) => `${meses[m.toLowerCase()] || m}: ${a} on time, ${b} overdue`],
   [/^(\d+) de (\d+)\. Meta: 95 %$/, '$1 of $2. Target: 95%'], [/^(\d+) completadas, (\d+) rechazadas$/, '$1 completed, $2 rejected'], [/^(\d+) de (\d+)$/, '$1 of $2'],
   [/^(.+) recibe el (\d+) % del trabajo$/, '$1 receives $2% of the work'], [/^Explica (\d+) de las (\d+) operaciones fuera de plazo\.$/, 'Explains $1 of the $2 overdue transactions.'],
-  [/^pagadas, (.+) de (.+)$/, 'paid, $1 of $2'], [/^Ver las (\d+) en la tabla$/, 'See the $1 in the table'], [/^Hasta el (.+)$/, 'Until $1'], [/^(.+) al (.+)$/, (a, b) => /\d/.test(a) && /\d/.test(b) ? `${a} to ${b}` : null],
+  [/^pagadas, (.+) de (.+)$/, 'paid, $1 of $2'], [/^Ver las (\d+) en la tabla$/, 'See the $1 in the table'], [/^Elegir las (\d+) que puede cerrar( con estos filtros)?$/, (n, f) => `Select the ${n} you can close${f ? ' with these filters' : ''}`],
+  [/^Cerrar seleccionadas \((\d+)\)$/, 'Close selected ($1)'], [/^Cerrar (\d+)$/, 'Close $1'], [/^Cerrar (\d+) operaci(ón|ones)$/, 'Close $1 transactions'], [/^(\d+) elegidas?$/, '$1 selected'],
+  [/^(\d+) operaci(ón|ones)$/, (n) => `${n} transaction${n === '1' ? '' : 's'}`], [/^(\d+) listas? para cerrar$/, '$1 ready to close'], [/^(\d+) operaci(ón cerrada|ones cerradas)$/, '$1 closed'],
+  [/^(\d+) (operación enviada|operaciones enviadas|operación autorizada|operaciones autorizadas|pago confirmado|pagos confirmados)\.?$/, (n, t) => `${n} ${/envi/.test(t) ? 'sent' : /autoriz/.test(t) ? 'approved' : 'paid'}`],
+  [/^(Autorizar|Enviar a la siguiente etapa|Confirmar el pago) · (\d+)$/, (a, n) => `${{ Autorizar: 'Approve', 'Enviar a la siguiente etapa': 'Send to the next stage', 'Confirmar el pago': 'Confirm the payment' }[a]} · ${n}`],
+  [/^Elegir el grupo (.+)$/, 'Select group $1'], [/^Ordenar por (.+)$/, (c) => `Sort by ${(EN[c.charAt(0).toUpperCase() + c.slice(1)] || c).toLowerCase()}`],
+  [/^(Anterior|Siguiente): (PAG-\d+)$/, (a, id) => `${a === 'Anterior' ? 'Previous' : 'Next'}: ${id}`], [/^Últimas (\d+) que abrió$/, 'Last $1 you opened'],
+  [/^Puede marcar hasta (\d+)\. Quite uno o cambie el límite en Configuración de inicio\.$/, 'You can mark up to $1. Remove one or change the limit in Startup settings.'],
+  [/^Elegir (PAG-\d+) para (.+)$/, (id, a) => `Select ${id} to ${{ autorizar: 'approve', 'enviar a la siguiente etapa': 'send to the next stage', 'confirmar el pago': 'confirm the payment' }[a] || a}`], [/^Hasta el (.+)$/, 'Until $1'], [/^(.+) al (.+)$/, (a, b) => /\d/.test(a) && /\d/.test(b) ? `${a} to ${b}` : null],
   [/^([\d,]+) (%|por mil) de (.+)$/, (t, u, v) => `${t}${u === '%' ? '%' : '‰'} of ${v}`], [/^Adjunto: (.+)$/, 'Attached: $1'], [/^Movimientos del (.+)$/, 'Entries on $1'],
   [/^(.+)\. (Responsable de IVA|No responsable de IVA)(.*)\.$/, (id, r, x) => `${id}. ${r === 'Responsable de IVA' ? 'VAT-registered' : 'Not VAT-registered'}${x.replace(', autorretenedor', ', self-withholder').replace(', gran contribuyente', ', large taxpayer')}.`]
 ];

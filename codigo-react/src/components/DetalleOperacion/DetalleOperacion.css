@@ -176,3 +176,14 @@
   display: block;
   color: var(--orion-tinta2);
 }
+
+/* Anterior y Siguiente, en el orden de la tabla */
+.detalle-operacion__recorrido {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--orion-e2);
+  margin-left: auto;
+  color: var(--orion-tinta2);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}

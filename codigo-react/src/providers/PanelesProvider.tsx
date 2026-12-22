@@ -1,31 +1,60 @@
-import { createContext, useContext, useMemo, useState, type PropsWithChildren } from 'react';
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type PropsWithChildren,
+} from 'react';
 import type { UsuarioId } from '@/types/pagos';
 
-/** Panel abierto sobre la página. Solo hay uno a la vez. */
+/**
+ * Panel abierto sobre la página. Solo hay uno a la vez. El detalle guarda el recorrido: las
+ * operaciones de la tabla desde la que se abrió, en su orden, para Anterior y Siguiente.
+ */
 export type Panel =
-  | { tipo: 'detalle'; id: string }
+  | { tipo: 'detalle'; id: string; recorrido?: string[] }
   | { tipo: 'reasignar'; de: UsuarioId; ids: string[] }
   | { tipo: 'alertas' };
 
 interface Paneles {
   panel: Panel | null;
-  verOperacion: (id: string) => void;
+  /** Con `recorrido`, el detalle ofrece Anterior y Siguiente en ese orden. */
+  verOperacion: (id: string, recorrido?: string[]) => void;
   /** Con una operación la reasigna; con varias, reparte la carga de la persona. */
   abrirReasignar: (de: UsuarioId, ids: string[]) => void;
   abrirAlertas: () => void;
   cerrar: () => void;
+  /** Cada tabla avisa su orden actual; el detalle lo usa si la operación está en ella. */
+  fijarRecorrido: (ids: string[]) => void;
 }
 const Contexto = createContext<Paneles | null>(null);
 
 export function PanelesProvider({ children }: PropsWithChildren) {
   const [panel, setPanel] = useState<Panel | null>(null);
+  const ultimaTabla = useRef<string[]>([]);
   const valor = useMemo<Paneles>(
     () => ({
       panel,
-      verOperacion: (id) => setPanel({ tipo: 'detalle', id }),
+      verOperacion: (id, recorrido) =>
+        setPanel((antes) => ({
+          tipo: 'detalle',
+          id,
+          // Al pasar a la siguiente se conserva el recorrido de la tabla
+          recorrido:
+            recorrido ??
+            (antes?.tipo === 'detalle' && antes.recorrido?.includes(id)
+              ? antes.recorrido
+              : ultimaTabla.current.includes(id)
+                ? ultimaTabla.current
+                : undefined),
+        })),
       abrirReasignar: (de, ids) => setPanel({ tipo: 'reasignar', de, ids }),
       abrirAlertas: () => setPanel({ tipo: 'alertas' }),
       cerrar: () => setPanel(null),
+      fijarRecorrido: (ids) => {
+        ultimaTabla.current = ids;
+      },
     }),
     [panel],
   );

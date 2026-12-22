@@ -61,3 +61,14 @@
   font-weight: 600;
   vertical-align: middle;
 }
+
+/* Favoritos y recientes muestran su límite (Configuración de inicio) */
+.configuracion__favoritos h2 small {
+  margin-left: var(--orion-e2);
+  color: var(--orion-tinta2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.configuracion__recientes .configuracion__accesos li {
+  background: var(--orion-panel2);
+}

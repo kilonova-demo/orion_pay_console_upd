@@ -56,30 +56,6 @@ function confirmarSeguimiento(f) {
   verOperacion(o.id);
 }
 
-/* ---- Autorización en bloque ---- */
-function dialogoMasivo() {
-  const ops = S.elegidas.map(op).filter(o => o && o.etapa === 'autorizacion' && firmaPendiente(o, S.usuario));
-  if (!ops.length) return;
-  const total = ops.reduce((s, o) => s + valor(o), 0), vencidas = ops.filter(debeJustificar);
-  Object.assign(dlg.dataset, { op: '', nivel: '' });
-  mostrar(dlg, cabezaDlg(`Autorizar ${plural(ops.length, 'operación', 'operaciones')}`, `Suman ${dinero(total)}`) + `
-  <form class="dialogo__form" id="form-masivo" novalidate><div class="dialogo__cuerpo">
-    <ul class="masivo__lista">${ops.map(o => `<li><span><strong>${o.id}</strong><small>${esc(PROVEEDORES[o.proveedor].nombre)} · ${esc(tipoDe(o).nombre)}</small></span><span class="cifra">${dinero(valor(o))}</span></li>`).join('')}</ul>
-    ${vencidas.length ? `<div class="campo"><label for="mas-retraso">Por qué se vencieron ${vencidas.map(o => o.id).join(', ')}</label><textarea id="mas-retraso" rows="2" maxlength="500" aria-required="true" aria-describedby="mas-error"></textarea><p class="campo__error" id="mas-error" hidden></p></div>` : ''}
-    <p class="texto-suave">Su firma queda en cada operación. Las que necesitan otra firma siguen esperándola.</p></div>
-    <footer class="dialogo__pie">${boton('Cancelar', 'cerrar', '', 'suave')}<button type="submit" class="boton boton--primario">${ico('check')}Autorizar ${ops.length}</button></footer></form>`);
-}
-function confirmarMasivo() {
-  const ops = S.elegidas.map(op).filter(o => o && o.etapa === 'autorizacion' && firmaPendiente(o, S.usuario)), r = $('#mas-retraso');
-  if (r && r.value.trim().length < 10) { const e = $('#mas-error'); e.hidden = false; e.textContent = 'Explique por qué se vencieron, con al menos 10 caracteres.'; r.setAttribute('aria-invalid', 'true'); return r.focus(); }
-  cerrarDialogos();
-  ops.forEach(o => { if (r && debeJustificar(o)) { anotar(o, S.usuario, 'Justificó el retraso', r.value.trim()); o.justificada = true; } autorizar(o, 'Autorización en bloque'); });
-  S.elegidas = [];
-  aviso('exito', `${plural(ops.length, 'operación autorizada', 'operaciones autorizadas')}`, 'Las que ya tienen todas sus firmas pasaron a tesorería.');
-  pintarTodo();
-}
-
 const ACCIONES_SEGUIMIENTO = {
-  seguimiento: id => formularioSeguimiento(id),
-  'autorizar-masivo': () => dialogoMasivo()
+  seguimiento: id => formularioSeguimiento(id)
 };

@@ -1,5 +1,6 @@
 import { ArrowDownOutlined, ArrowUpOutlined, MinusOutlined } from '@ant-design/icons';
 import type { ReactNode } from 'react';
+import { CifraAnimada } from '@/components/CifraAnimada/CifraAnimada';
 import { decimal } from '@/domain/formato';
 import './Indicador.css';
 
@@ -20,7 +21,9 @@ export function Indicador({ titulo, valor, nota, icono, cambio }: Props) {
     <article className="indicador">
       <span className="indicador__icono">{icono}</span>
       <h2 className="indicador__titulo">{titulo}</h2>
-      <p className="indicador__valor">{valor}</p>
+      <p className="indicador__valor">
+        <CifraAnimada texto={valor} duracion={1200} />
+      </p>
       {cambio && (
         <p className={`indicador__cambio ${favorable ? 'indicador__cambio--favorable' : ''}`}>
           {igual ? <MinusOutlined /> : sube ? <ArrowUpOutlined /> : <ArrowDownOutlined />}

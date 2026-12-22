@@ -64,6 +64,18 @@ const TABLAS: Record<string, TablaCatalogo> = {
       ['Festivos', '—', '—', 'No (ver Días festivos)'],
     ],
   },
+  inicio: {
+    columnas: ['Parámetro', 'Valor', 'Para qué sirve'],
+    filas: [
+      ['Máximo de favoritos por usuario', '8', 'Accesos marcados con la estrella'],
+      ['Máximo de recientes por usuario', '5', 'Últimas configuraciones abiertas'],
+      [
+        'Horario de acceso al aplicativo',
+        '6:00 a. m. a 8:00 p. m.',
+        'Fuera de este horario no se puede entrar',
+      ],
+    ],
+  },
   festivos: {
     columnas: ['Fecha', 'Festivo'],
     filas: Object.entries(FESTIVOS).map(([d, n]) => [fechaLarga(d), n]),

@@ -9,7 +9,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { FAVORITOS_INICIALES } from '@/domain/configuracion';
+import { FAVORITOS_INICIALES, RECIENTES_INICIALES } from '@/domain/configuracion';
 import { aplicarIdioma, idiomaInicial, type Idioma } from '@/i18n/idioma';
 import { crearTemaAntd } from '@/theme/antdTheme';
 import { aplicarTokens, type Tema } from '@/theme/tokens';
@@ -28,6 +28,9 @@ interface Preferencias {
   /** Catálogos de configuración con acceso directo. */
   favoritos: string[];
   alternarFavorito: (id: string) => void;
+  /** Últimos catálogos abiertos; el primero es el más reciente. */
+  recientes: string[];
+  anotarReciente: (id: string, maximo: number) => void;
 }
 const Contexto = createContext<Preferencias | null>(null);
 
@@ -60,6 +63,10 @@ export function PreferenciasProvider({ children }: PropsWithChildren) {
 
   const [favoritos, setFavoritos] = useState(
     () => almacen.leer('orion-favoritos')?.split(',').filter(Boolean) ?? FAVORITOS_INICIALES,
+  );
+
+  const [recientes, setRecientes] = useState(
+    () => almacen.leer('orion-recientes')?.split(',').filter(Boolean) ?? RECIENTES_INICIALES,
   );
 
   useLayoutEffect(() => aplicarTokens(tema), [tema]);
@@ -98,8 +105,16 @@ export function PreferenciasProvider({ children }: PropsWithChildren) {
         setFavoritos(lista);
         almacen.guardar('orion-favoritos', lista.join(','));
       },
+      recientes,
+      anotarReciente: (id, maximo) => {
+        setRecientes((antes) => {
+          const lista = [id, ...antes.filter((r) => r !== id)].slice(0, maximo);
+          almacen.guardar('orion-recientes', lista.join(','));
+          return lista;
+        });
+      },
     }),
-    [tema, animaciones, idioma, asistente, favoritos],
+    [tema, animaciones, idioma, asistente, favoritos, recientes],
   );
 
   return (

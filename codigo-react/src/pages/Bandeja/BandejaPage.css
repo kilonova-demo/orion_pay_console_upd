@@ -200,3 +200,57 @@
   gap: var(--orion-e1);
   margin-bottom: var(--orion-e3);
 }
+
+/* Filtros, grupos y cierre en bloque (22-dic-2026) */
+.bandeja__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--orion-e3);
+  margin-bottom: var(--orion-e4);
+}
+.bandeja__filtro {
+  display: grid;
+  gap: var(--orion-e1);
+  min-width: 9rem;
+  color: var(--orion-tinta2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.bandeja__filtro--buscar {
+  flex: 1 1 16rem;
+}
+.bandeja__suma {
+  color: var(--orion-tinta2);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.bandeja__masiva--nota {
+  justify-content: flex-start;
+  gap: var(--orion-e2);
+  background: var(--orion-panel2);
+  color: var(--orion-tinta2);
+}
+.bandeja__conteo {
+  margin-bottom: var(--orion-e2);
+  font-size: 0.8125rem;
+}
+.bandeja__fila-grupo > td {
+  border-top: 0.125rem solid var(--orion-borde);
+  background: var(--orion-panel2) !important;
+}
+.bandeja__grupo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--orion-e1) var(--orion-e4);
+}
+.bandeja__grupo > span {
+  color: var(--orion-tinta2);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.bandeja__tipo-cierre {
+  margin: var(--orion-e3) 0 var(--orion-e2);
+  font-size: 0.875rem;
+}

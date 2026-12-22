@@ -60,6 +60,11 @@ export const GRUPOS_CONFIGURACION: GrupoCatalogos[] = [
         nombre: 'Tiempos y alertas',
         detalle: 'Plazo de cada etapa y cuándo avisar',
       },
+      {
+        id: 'inicio',
+        nombre: 'Configuración de inicio',
+        detalle: 'Favoritos, recientes y horario de acceso',
+      },
       { id: 'festivos', nombre: 'Días festivos', detalle: 'Fechas sin pagos bancarios' },
       {
         id: 'parametros',
@@ -115,6 +120,19 @@ export const GRUPOS_CONFIGURACION: GrupoCatalogos[] = [
 ];
 export const CATALOGOS = GRUPOS_CONFIGURACION.flatMap((g) => g.catalogos);
 export const FAVORITOS_INICIALES = ['tipologias', 'tiempos', 'reglas', 'monedas'];
+export const RECIENTES_INICIALES = ['inicio', 'festivos', 'parametros'];
+
+/**
+ * Configuración de inicio (Iniciativas parte 2): máximo de favoritos, máximo de recientes y
+ * horario de acceso. Los límites se leen de esa tabla; si no se pueden leer, valen estos.
+ */
+export function limitesInicio(tabla?: RegistrosCatalogo) {
+  const valor = (n: number, porDefecto: number) => {
+    const v = parseInt(tabla?.registros[n]?.valores[1] ?? '', 10);
+    return v > 0 ? v : porDefecto;
+  };
+  return { favoritos: valor(0, 8), recientes: valor(1, 5) };
+}
 /** Catálogos de flujo que siguen en definición con negocio (ver speech de configuración). */
 export const EN_DEFINICION = ['reglas', 'roles-etapa', 'excepciones', 'etapas', 'horario'];
 

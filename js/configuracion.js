@@ -16,6 +16,7 @@ const GRUPOS_CONFIGURACION = [
     ['horario', 'Horario de operación', 'Días y horas en que corre el reloj']]],
   ['Operación', [
     ['tiempos', 'Tiempos y alertas', 'Plazo de cada etapa y cuándo avisar'],
+    ['inicio', 'Configuración de inicio', 'Favoritos, recientes y horario de acceso'],
     ['festivos', 'Días festivos', 'Fechas sin pagos bancarios'],
     ['parametros', 'Parámetros generales', 'Valores de toda la plataforma'],
     ['mensajes', 'Mensajes de error', 'Textos que ve cada persona']]],
@@ -50,6 +51,7 @@ const TABLAS_CATALOGO = {
   excepciones: [['Persona', 'Excepción', 'Vigencia'], [['Laura Gómez', 'Autoriza hasta $ 50.000.000 en Fideicomiso Aurora', 'Hasta el 31/01/2027'], ['Diana Peña', 'Solo registra negocios de fiducia inmobiliaria', 'Permanente'], ['Javier Ríos', 'Paga sin tope durante el cierre de año', '26/12/2026 al 02/01/2027']]],
   etapas: [['Orden', 'Etapa', 'Cuándo aplica', 'Permite reasignar'], [['1', 'Registro', 'Siempre', 'Sí'], ['2', 'Complemento', 'Siempre', 'Sí'], ['2a', 'Revisión de cumplimiento', 'Solo si hay coincidencia en listas cautelares', 'No'], ['3', 'Autorización', 'Si el tipo de operación la pide', 'No'], ['4', 'Pago', 'Siempre, en tesorería', 'Sí']]],
   horario: [['Día', 'Desde', 'Hasta', 'Corre el reloj'], [['Lunes a jueves', '7:00 a. m.', '6:00 p. m.', 'Sí'], ['Viernes', '7:00 a. m.', '4:00 p. m.', 'Sí'], ['Sábado y domingo', '—', '—', 'No'], ['Festivos', '—', '—', 'No (ver Días festivos)']]],
+  inicio: [['Parámetro', 'Valor', 'Para qué sirve'], [['Máximo de favoritos por usuario', '8', 'Accesos marcados con la estrella'], ['Máximo de recientes por usuario', '5', 'Últimas configuraciones abiertas'], ['Horario de acceso al aplicativo', '6:00 a. m. a 8:00 p. m.', 'Fuera de este horario no se puede entrar']]],
   festivos: [['Fecha', 'Festivo'], Object.entries(FESTIVOS).map(([d, n]) => [fechaLarga(d), n])],
   parametros: [['Parámetro', 'Valor'], [['Firmas para autorizar un pago', 'Según el monto (Reglas de autorización)'], ['Moneda principal', 'COP'], ['Zona horaria', 'Bogotá, GMT-5'], ['Cierre de sesión por inactividad', '15 min']]],
   mensajes: [['Código', 'Mensaje', 'Dónde aparece'], [['E-014', 'Saldo insuficiente en la cuenta de origen', 'Instrucción de pago'], ['E-021', 'El código debe tener 96 caracteres', 'Registro de la factura'], ['E-030', 'La fecha no es un día hábil', 'Instrucción de pago'], ['E-042', 'La cuenta del proveedor no está validada', 'Instrucción de pago']]],
@@ -70,14 +72,31 @@ const TABLAS_CATALOGO = {
   listas: [['Lista', 'Opciones'], [['Tipo de documento', 'Factura electrónica, documento soporte, cuenta de cobro'], ['Medio de pago', 'Transferencia ACH, transferencia al mismo banco'], ['Tipo de cuenta', 'Ahorros, corriente']]]
 };
 
-/* ---- Favoritos: se recuerdan en este navegador ---- */
-const leerFavoritos = () => { try { return JSON.parse(localStorage.getItem('orion-favoritos')); } catch { return null; } };
-let favoritos = leerFavoritos() || ['tipologias', 'tiempos', 'reglas', 'monedas'];
+/* ---- Configuración de inicio (Iniciativas parte 2): tres parámetros ----
+   Máximo de favoritos, máximo de recientes y horario de acceso. Los límites se
+   leen de la tabla, así que editarlos en "Configuración de inicio" se nota aquí. */
+const limiteInicio = (n, porDefecto) => { const v = parseInt(registrosDe('inicio')[n]?.v[1], 10); return v > 0 ? v : porDefecto; };
+const maxFavoritos = () => limiteInicio(0, 8), maxRecientes = () => limiteInicio(1, 5);
+
+/* ---- Favoritos y recientes: se recuerdan en este navegador ---- */
+const leerLista = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const guardarLista = (k, l) => { try { localStorage.setItem(k, JSON.stringify(l)); } catch { /* sin almacenamiento, dura lo que dure la página */ } };
+let favoritos = leerLista('orion-favoritos') || ['tipologias', 'tiempos', 'reglas', 'monedas'];
+let recientes = leerLista('orion-recientes') || ['inicio', 'festivos', 'parametros'];
 const catalogosFavoritos = () => CATALOGOS.filter(c => favoritos.includes(c.id));
+const catalogosRecientes = () => recientes.slice(0, maxRecientes()).map(id => CATALOGOS.find(c => c.id === id)).filter(Boolean);
 function alternarFavorito(id) {
+  if (!favoritos.includes(id) && favoritos.length >= maxFavoritos()) {
+    return aviso('advertencia', 'Llegó al máximo de favoritos', `Puede marcar hasta ${maxFavoritos()}. Quite uno o cambie el límite en Configuración de inicio.`);
+  }
   favoritos = favoritos.includes(id) ? favoritos.filter(f => f !== id) : [...favoritos, id];
-  try { localStorage.setItem('orion-favoritos', JSON.stringify(favoritos)); } catch { /* sin almacenamiento, dura lo que dure la página */ }
+  guardarLista('orion-favoritos', favoritos);
   pintarTodo();
+}
+/** Lo último que se abrió va primero; la lista se corta en el máximo configurado. */
+function anotarReciente(id) {
+  recientes = [id, ...recientes.filter(r => r !== id)].slice(0, maxRecientes());
+  guardarLista('orion-recientes', recientes);
 }
 const estrella = c => { const si = favoritos.includes(c.id); return `<button type="button" class="boton-icono boton-favorito" data-act="favorito" data-id="${c.id}" aria-pressed="${si}" aria-label="${c.titulo}: favorito" title="${si ? 'Quitar de favoritos' : 'Agregar a favoritos'}">${ico('estrella')}</button>`; };
 
@@ -87,7 +106,10 @@ function listaConfiguracion() {
   const q = llano(S.config.q.trim()), marcados = catalogosFavoritos();
   const grupos = GRUPOS_CONFIGURACION.map(g => ({ ...g, catalogos: g.catalogos.filter(c => llano(`${c.titulo} ${c.detalle}`).includes(q)) })).filter(g => g.catalogos.length);
   if (!grupos.length) return `<section class="panel configuracion__favoritos">${vacio('Sin resultados', 'Pruebe con otra palabra, por ejemplo moneda o festivo.')}</section>`;
-  return (!q && marcados.length ? `<section class="panel configuracion__favoritos"><h2>Favoritos</h2><ul class="configuracion__accesos">${marcados.map(filaCatalogo).join('')}</ul></section>` : '')
+  const ultimos = catalogosRecientes();
+  // Primero los favoritos y luego los recientes; con búsqueda solo se ven los grupos
+  return (!q && marcados.length ? `<section class="panel configuracion__favoritos"><h2>Favoritos <small>${marcados.length} de ${maxFavoritos()}</small></h2><ul class="configuracion__accesos">${marcados.map(filaCatalogo).join('')}</ul></section>` : '')
+    + (!q && ultimos.length ? `<section class="panel configuracion__favoritos configuracion__recientes"><h2>Recientes <small>Últimas ${maxRecientes()} que abrió</small></h2><ul class="configuracion__accesos">${ultimos.map(filaCatalogo).join('')}</ul></section>` : '')
     + grupos.map(g => `<section class="panel"><h2>${g.titulo}</h2><ul class="configuracion__lista">${g.catalogos.map(filaCatalogo).join('')}</ul></section>`).join('');
 }
 const vistaConfiguracion = () => portada('Configuración', 'Marque con la estrella lo que más usa: quedará en el menú lateral',
@@ -140,7 +162,7 @@ function guardarTiempos(form) {
 
 const ACCIONES_CONFIGURACION = {
   favorito: alternarFavorito,
-  catalogo: id => { Object.assign(S.config, { id, busca: '', borrador: null }); ir('catalogo'); },
+  catalogo: id => { anotarReciente(id); Object.assign(S.config, { id, busca: '', borrador: null }); ir('catalogo'); },
   favoritos: () => { S.favoritosCerrados = !S.favoritosCerrados; pintarMarco(); },
   'tiempos-iniciales': () => { S.config.borrador = clonar(TIEMPOS_INICIALES); pintarTodo(); }
 };

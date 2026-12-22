@@ -11,7 +11,6 @@ import { CierreBancario } from '@/components/CierreBancario/CierreBancario';
 import { EstadoVacio } from '@/components/EstadoVacio/EstadoVacio';
 import { Pagina } from '@/components/Pagina/Pagina';
 import { TarjetaKpi } from '@/components/TarjetaKpi/TarjetaKpi';
-import { plural } from '@/domain/formato';
 import { esTareaDe, porUrgencia } from '@/domain/reglas';
 import { useJornada } from '@/hooks/usePagos';
 import { useUsuario } from '@/providers/SesionProvider';
@@ -106,7 +105,7 @@ export function BandejaPage() {
       <Card
         className="bandeja__tabla"
         title={<h2 id="titulo-cola">Lo siguiente en su cola</h2>}
-        extra={plural(cola.length, 'operación', 'operaciones')}
+        extra="Filtre, agrupe y cierre varias a la vez"
       >
         {cola.length ? (
           <TablaBandeja cola={cola} />

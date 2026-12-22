@@ -213,6 +213,8 @@ export interface OperacionVista extends Operacion {
   proveedorNombre: string;
   proveedorTipo: string;
   negocioNombre: string;
+  /** Sus datos ya pasan la validación del paso actual: se puede enviar en un cierre en bloque. */
+  listaParaEnviar: boolean;
 }
 
 export interface Liquidacion {
@@ -261,9 +263,18 @@ export interface Filtros {
   /** Tipo de operación. */
   clase: string;
 }
+/** Columnas que se ordenan con las flechas del encabezado. */
+export type ColumnaOrden = 'plazo' | 'operacion' | 'proveedor' | 'etapa' | 'responsable' | 'valor';
+export interface OrdenColumna {
+  col: ColumnaOrden;
+  dir: 'asc' | 'desc';
+}
+/** Lo que se puede cerrar de una vez desde la bandeja. */
+export type Cierre = 'autorizar' | 'enviar' | 'pagar';
+
 export interface ConsultaOperaciones {
   filtros: Filtros;
-  orden: Orden;
+  orden: OrdenColumna;
   pagina: number;
   porPagina: number;
 }
@@ -271,6 +282,8 @@ export interface PaginaOperaciones {
   filas: OperacionVista[];
   total: number;
   universo: number;
+  /** Todas las que coinciden, en orden: Anterior y Siguiente del detalle las recorren. */
+  ids: string[];
 }
 
 export interface Alerta {

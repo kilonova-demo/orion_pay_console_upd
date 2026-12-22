@@ -1,5 +1,6 @@
 import { ExclamationCircleOutlined, WarningOutlined } from '@ant-design/icons';
 import type { ComponentType } from 'react';
+import { CifraAnimada } from '@/components/CifraAnimada/CifraAnimada';
 import { millones } from '@/domain/formato';
 import './TarjetaKpi.css';
 
@@ -67,9 +68,14 @@ export function TarjetaKpi({
         </span>
       )}
       <span className="tarjeta-kpi__dato">
-        <strong>{cantidad}</strong> {titulo}
+        <strong>
+          <CifraAnimada texto={String(cantidad)} />
+        </strong>{' '}
+        {titulo}
       </span>
-      <span className="tarjeta-kpi__valor">{cantidad ? millones(valor) : 'Ninguna'}</span>
+      <span className="tarjeta-kpi__valor">
+        {cantidad ? <CifraAnimada texto={millones(valor)} /> : 'Ninguna'}
+      </span>
       <Icono className="tarjeta-kpi__fondo" />
     </>
   );

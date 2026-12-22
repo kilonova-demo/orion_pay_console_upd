@@ -1,5 +1,5 @@
-import { MailOutlined } from '@ant-design/icons';
-import { Alert, Descriptions, Modal, Segmented, Skeleton, Tabs, Timeline } from 'antd';
+import { LeftOutlined, MailOutlined, RightOutlined } from '@ant-design/icons';
+import { Alert, Button, Descriptions, Modal, Segmented, Skeleton, Tabs, Timeline } from 'antd';
 import { useEffect, useState } from 'react';
 import { ComprobanteContable } from '@/components/ComprobanteContable/ComprobanteContable';
 import { DatosFactura, DatosInstruccion, Firmas } from '@/components/DatosOperacion/DatosOperacion';
@@ -24,7 +24,7 @@ import './DetalleOperacion.css';
 
 /** Detalle de una operación, con las acciones que permite el perfil. */
 export function DetalleOperacion() {
-  const { panel, cerrar } = usePaneles();
+  const { panel, cerrar, verOperacion } = usePaneles();
   const { id: usuario } = useUsuario();
   const abierto = panel?.tipo === 'detalle';
   // Conserva la última operación mientras el diálogo termina de cerrarse
@@ -78,6 +78,9 @@ export function DetalleOperacion() {
             <div className="detalle-operacion__estado">
               <EtiquetaEtapa etapa={o.etapa} />
               <IndicadorPlazo operacion={o} />
+              {abierto && panel.recorrido && (
+                <Recorrido id={o.id} lista={panel.recorrido} alIr={verOperacion} />
+              )}
             </div>
             <Tabs
               key={o.id}
@@ -110,6 +113,49 @@ export function DetalleOperacion() {
         </VisorReporte>
       )}
     </>
+  );
+}
+
+/**
+ * Anterior y Siguiente, en el orden de la tabla desde la que se abrió: se revisan varias sin
+ * cerrar el diálogo y abrir el siguiente (pedido del 22-dic-2026).
+ */
+function Recorrido({
+  id,
+  lista,
+  alIr,
+}: {
+  id: string;
+  lista: string[];
+  alIr: (id: string) => void;
+}) {
+  const i = lista.indexOf(id);
+  if (i < 0 || lista.length < 2) return null;
+  const anterior = lista[i - 1];
+  const siguiente = lista[i + 1];
+  return (
+    <nav className="detalle-operacion__recorrido" aria-label="Recorrer las operaciones de la tabla">
+      <Button
+        size="small"
+        icon={<LeftOutlined />}
+        disabled={!anterior}
+        aria-label={anterior ? `Anterior: ${anterior}` : 'Anterior'}
+        onClick={() => alIr(anterior)}
+      >
+        Anterior
+      </Button>
+      <span>
+        {i + 1} de {lista.length}
+      </span>
+      <Button
+        size="small"
+        disabled={!siguiente}
+        aria-label={siguiente ? `Siguiente: ${siguiente}` : 'Siguiente'}
+        onClick={() => alIr(siguiente)}
+      >
+        Siguiente <RightOutlined />
+      </Button>
+    </nav>
   );
 }
 

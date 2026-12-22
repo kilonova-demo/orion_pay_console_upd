@@ -429,3 +429,29 @@
     height: 3rem;
   }
 }
+
+/* A · Corporativa: edificio de oficinas detrás del mensaje. Se desvanece hacia arriba para que el
+   texto siga leyéndose y aparece despacio, como el resto de la entrada. */
+.acceso--corporativa .acceso__marca {
+  isolation: isolate;
+}
+.acceso--corporativa .acceso__marca::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 88%;
+  background: url('../../assets/edificio_corporativo.svg') right 3% bottom / auto 100% no-repeat;
+  mask-image: linear-gradient(to top, #000 35%, transparent 95%);
+  pointer-events: none;
+  animation: orion-subir 1.6s ease-out both;
+}
+@media (max-width: 60rem) {
+  .acceso--corporativa .acceso__marca::before {
+    height: 60%;
+    opacity: 0.6;
+    background-position: center bottom;
+  }
+}

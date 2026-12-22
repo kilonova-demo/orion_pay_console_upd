@@ -132,6 +132,10 @@ export const useAutorizarVarias = () =>
   useAccion((p: { ids: string[]; usuario: UsuarioId; retraso?: string }) =>
     pagosApi.autorizarVarias(p),
   );
+export const useCerrarVarias = () =>
+  useAccion((p: { ids: string[]; usuario: UsuarioId; retraso?: string }) =>
+    pagosApi.cerrarVarias(p),
+  );
 export const useComentar = () =>
   useAccion(
     (p: {

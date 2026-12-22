@@ -10,17 +10,19 @@ import {
   Table,
   type TableColumnsType,
 } from 'antd';
-import { useDeferredValue, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { EstadoVacio } from '@/components/EstadoVacio/EstadoVacio';
 import { EtiquetaEtapa } from '@/components/EtiquetaEtapa/EtiquetaEtapa';
+import { columnaOrdenable, ordenDesde } from '@/components/OrdenTabla/ordenTabla';
 import { IndicadorPlazo } from '@/components/IndicadorPlazo/IndicadorPlazo';
 import { dinero } from '@/domain/formato';
 import { ALTO_VALOR, ETAPAS, NIVELES } from '@/domain/parametros';
+import { ORDEN_ATAJOS, ORDEN_INICIAL } from '@/domain/reglas';
 import { tipoDe, tipologias } from '@/domain/tipologias';
 import { useCatalogos, useListaOperaciones } from '@/hooks/usePagos';
 import { usePaneles } from '@/providers/PanelesProvider';
 import { useTiempoReal } from '@/providers/TiempoRealProvider';
-import type { Etapa, Filtros, OperacionVista, Orden } from '@/types/pagos';
+import type { Etapa, Filtros, OperacionVista, Orden, OrdenColumna } from '@/types/pagos';
 import { AccionJefatura } from './AccionJefatura';
 import './TablaOperaciones.css';
 
@@ -44,11 +46,15 @@ interface Props {
 /** Todas las operaciones, con filtros, orden y páginas. El servidor filtra y pagina. */
 export function TablaOperaciones({ filtros, alFiltrar }: Props) {
   const { negocios, usuarios, nombreDe } = useCatalogos();
-  const { verOperacion } = usePaneles();
+  const { verOperacion, fijarRecorrido } = usePaneles();
   const { reciente } = useTiempoReal();
   const esAncha = Grid.useBreakpoint().lg;
   const titulo = useRef<HTMLHeadingElement>(null);
-  const [orden, setOrden] = useState<Orden>('urgencia');
+  // Las flechas de los encabezados y el selector «Ordenar por» manejan el mismo orden
+  const [orden, setOrden] = useState<OrdenColumna>(ORDEN_INICIAL);
+  const atajo = (Object.keys(ORDEN_ATAJOS) as Orden[]).find(
+    (k) => ORDEN_ATAJOS[k].col === orden.col && ORDEN_ATAJOS[k].dir === orden.dir,
+  );
   const [porPagina, setPorPagina] = useState(10);
   // La página pertenece a un filtro: si este cambia, se vuelve a la primera
   const clave = JSON.stringify([filtros, orden]);
@@ -63,7 +69,11 @@ export function TablaOperaciones({ filtros, alFiltrar }: Props) {
     pagina: actual,
     porPagina,
   });
-  const { filas = [], total = 0, universo = 0 } = data ?? {};
+  const { filas = [], total = 0, universo = 0, ids } = data ?? {};
+  // Anterior y Siguiente del detalle recorren todas las que coinciden, en este orden
+  useEffect(() => {
+    if (ids) fijarRecorrido(ids);
+  }, [ids, fijarRecorrido]);
   const paginas = Math.max(1, Math.ceil(total / porPagina));
   const maximo = Math.max(1, ...filas.map((o) => o.valor));
 
@@ -78,13 +88,13 @@ export function TablaOperaciones({ filtros, alFiltrar }: Props) {
   const columnas: TableColumnsType<OperacionVista> = [
     {
       title: 'Plazo',
-      key: 'plazo',
+      ...columnaOrdenable('plazo', orden, 'Plazo'),
       width: 190,
       render: (_, o) => <IndicadorPlazo operacion={o} barra />,
     },
     {
       title: 'Operación',
-      key: 'id',
+      ...columnaOrdenable('operacion', orden, 'Operación'),
       render: (_, o) => (
         <>
           <Button type="link" onClick={() => verOperacion(o.id)}>
@@ -97,7 +107,7 @@ export function TablaOperaciones({ filtros, alFiltrar }: Props) {
     },
     {
       title: 'Proveedor',
-      key: 'proveedor',
+      ...columnaOrdenable('proveedor', orden, 'Proveedor'),
       render: (_, o) => (
         <>
           {o.proveedorNombre}
@@ -105,11 +115,19 @@ export function TablaOperaciones({ filtros, alFiltrar }: Props) {
         </>
       ),
     },
-    { title: 'Etapa', key: 'etapa', render: (_, o) => <EtiquetaEtapa etapa={o.etapa} /> },
-    { title: 'Responsable', dataIndex: 'responsable' },
+    {
+      title: 'Etapa',
+      ...columnaOrdenable('etapa', orden, 'Etapa'),
+      render: (_, o) => <EtiquetaEtapa etapa={o.etapa} />,
+    },
+    {
+      title: 'Responsable',
+      dataIndex: 'responsable',
+      ...columnaOrdenable('responsable', orden, 'Responsable'),
+    },
     {
       title: 'Valor neto',
-      key: 'valor',
+      ...columnaOrdenable('valor', orden, 'Valor neto'),
       align: 'right',
       render: (_, o) => (
         <>
@@ -209,14 +227,17 @@ export function TablaOperaciones({ filtros, alFiltrar }: Props) {
         )}
         <label className="tabla-operaciones__filtro">
           Ordenar por
-          <Select<Orden>
-            value={orden}
-            onChange={setOrden}
+          <Select<Orden | 'columna'>
+            value={atajo ?? 'columna'}
+            onChange={(v) => v !== 'columna' && setOrden(ORDEN_ATAJOS[v])}
             popupMatchSelectWidth={false}
             options={[
               { value: 'urgencia', label: 'Urgencia' },
               { value: 'valor', label: 'Mayor valor' },
               { value: 'recientes', label: 'Más recientes' },
+              ...(atajo
+                ? []
+                : [{ value: 'columna', label: 'Columna del encabezado', disabled: true }]),
             ]}
           />
         </label>
@@ -234,6 +255,7 @@ export function TablaOperaciones({ filtros, alFiltrar }: Props) {
           dataSource={filas}
           loading={isPending}
           pagination={false}
+          onChange={(_p, _f, s) => setOrden(ordenDesde(s))}
           rowClassName={claseFila}
           locale={{
             emptyText: (

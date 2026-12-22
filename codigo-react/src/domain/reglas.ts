@@ -2,6 +2,10 @@
 import type {
   Borrador,
   Catalogos,
+  Cierre,
+  ColumnaOrden,
+  OrdenColumna,
+  Orden,
   Etapa,
   Liquidacion,
   Nivel,
@@ -26,6 +30,53 @@ export const esTareaDe = (o: Operacion, u: UsuarioId) =>
   (o.asig === u && estaAbierta(o)) || (o.etapa === 'autorizacion' && firmaPendiente(o, u));
 export const porUrgencia = (a: OperacionVista, b: OperacionVista) =>
   b.plazo.nivel - a.plazo.nivel || b.valor - a.valor;
+/* ---- Orden por columnas (flechas de los encabezados) ---- */
+const ORDEN_ETAPAS: Etapa[] = [
+  'registro',
+  'devuelta',
+  'complemento',
+  'autorizacion',
+  'pagar',
+  'pagada',
+  'rechazada',
+];
+const COMPARAR: Record<ColumnaOrden, (a: OperacionVista, b: OperacionVista) => number> = {
+  // Plazo ascendente = lo más urgente primero; las cerradas al final
+  plazo: (a, b) =>
+    Number(estaAbierta(b)) - Number(estaAbierta(a)) ||
+    (estaAbierta(a) ? porUrgencia(a, b) : b.id.localeCompare(a.id)),
+  operacion: (a, b) => a.id.localeCompare(b.id),
+  proveedor: (a, b) => a.proveedorNombre.localeCompare(b.proveedorNombre, 'es'),
+  etapa: (a, b) => ORDEN_ETAPAS.indexOf(a.etapa) - ORDEN_ETAPAS.indexOf(b.etapa),
+  responsable: (a, b) => a.responsable.localeCompare(b.responsable, 'es'),
+  valor: (a, b) => a.valor - b.valor,
+};
+export const ORDEN_INICIAL: OrdenColumna = { col: 'plazo', dir: 'asc' };
+/** Los atajos de «Ordenar por» equivalen a una columna y un sentido. */
+export const ORDEN_ATAJOS: Record<Orden, OrdenColumna> = {
+  urgencia: ORDEN_INICIAL,
+  valor: { col: 'valor', dir: 'desc' },
+  recientes: { col: 'operacion', dir: 'desc' },
+};
+export function ordenarPor<T extends OperacionVista>(l: T[], { col, dir }: OrdenColumna): T[] {
+  const s = dir === 'desc' ? -1 : 1;
+  return [...l].sort((a, b) => s * COMPARAR[col](a, b) || COMPARAR.plazo(a, b));
+}
+
+/**
+ * Qué puede cerrar la persona de una vez desde su bandeja: autorizar si espera su firma,
+ * confirmar el pago si es de tesorería, o enviar a la siguiente etapa si los datos están
+ * completos. Lo demás se abre una a una. El motivo del retraso se pide en el bloque.
+ */
+export function cierreDe(o: OperacionVista, u: UsuarioId, puedePagar: boolean): Cierre | null {
+  if (o.etapa === 'autorizacion' && firmaPendiente(o, u)) return 'autorizar';
+  if (o.asig !== u || !estaAbierta(o)) return null;
+  if (o.etapa === 'pagar') return puedePagar ? 'pagar' : null;
+  return ['registro', 'complemento', 'devuelta'].includes(o.etapa) && o.listaParaEnviar
+    ? 'enviar'
+    : null;
+}
+
 /** Paso de formulario en el que está la operación, incluso si fue devuelta. */
 export const pasoDe = (o: Operacion): Paso =>
   o.etapa === 'devuelta' ? (o.paso ?? 'registro') : (o.etapa as Paso);

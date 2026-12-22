@@ -16,6 +16,7 @@ const S = {
   config: { q: '', id: 'tiempos', busca: '', borrador: null, tipos: null },
   gerencia: { mes: HOY.slice(0, 7), vista: 'grafica' },
   orden: 'urgencia', corte: 'negocio', hist: { q: '', u: '' },
+  band: { ...BANDEJA_VACIA }, ordenCol: { bandeja: { col: 'plazo', dir: 'asc' }, ops: { col: 'plazo', dir: 'asc' } }, recorrido: [],
   borrador: null, errores: {}, sucio: false,
   vivo: { conectado: navigator.onLine, sinc: Date.now(), noticia: '', hasta: 0, eventos: 0, ultima: '', recien: '', callado: false }
 };
@@ -36,7 +37,7 @@ function sembrar() {
   Object.assign(S.filtros, FILTROS_VACIOS);
   SEMILLAS.forEach(([negocio, proveedor, desc, base, etapa, asig, min, x], i) => {
     const p = PROVEEDORES[proveedor], n = NEGOCIOS[negocio], listo = etapa !== 'registro';
-    const conInstruccion = ['autorizacion', 'pagar', 'pagada', 'rechazada'].includes(etapa) || x.paso;
+    const conInstruccion = ['autorizacion', 'pagar', 'pagada', 'rechazada'].includes(etapa) || x.paso || x.precargada;
     const ini = S.ahora - min, emision = sumarDias(HOY, -4);
     const o = {
       id: 'PAG-' + String(++S.seq).padStart(6, '0'), negocio, proveedor, etapa, asig, ini, paso: x.paso || null,
@@ -57,7 +58,8 @@ function sembrar() {
     const t0 = ini - (listo ? (conInstruccion ? 64 : 26) : 0);
     anotar(o, 'sistema', 'Solicitud recibida', 'Factura enviada por el proveedor', t0);
     if (listo) { anotar(o, x.reg, 'Registró la factura', '', t0 + 26); anotar(o, 'sistema', 'Validó la solicitud', 'Datos completos', t0 + 26); consultarProveedor(o, t0 + 26); }
-    if (conInstruccion) anotar(o, x.com || asig, 'Completó la instrucción de pago', 'Enviada a autorización', t0 + 52);
+    if (x.precargada) anotar(o, 'sistema', 'Precargó la instrucción de pago', 'Desde el portal de proveedores. Falta revisarla y enviarla', t0 + 52);
+    else if (conInstruccion) anotar(o, x.com || asig, 'Completó la instrucción de pago', 'Enviada a autorización', t0 + 52);
     if (x.motivo) anotar(o, x.por, etapa === 'rechazada' ? 'Rechazó' : 'Pidió corrección', x.motivo, ini);
     if (etapa === 'autorizacion') (x.firmas || []).forEach(u => { const f = o.firmas.find(f => f.u === u); f.h = ini + 22; anotar(o, u, 'Autorizó', `Firma 1 de ${o.firmas.length}`, f.h); });
     if (['pagar', 'pagada'].includes(etapa)) o.firmas.forEach((f, k) => { f.h = ini - 8 + k * 8; anotar(o, f.u, 'Autorizó', `Firma ${k + 1} de ${o.firmas.length}`, f.h); });
@@ -503,17 +505,18 @@ function barraFiltros() {
     ${sel('asig', 'Responsable', Object.keys(USUARIOS).map(u => [u, nombre(u)]))}
     ${sel('negocio', 'Negocio', Object.entries(NEGOCIOS).map(([k, n]) => [k, n.nombre]))}
     ${sel('clase', 'Tipo de operación', Object.entries(S.tipologias).map(([k, t]) => [k, t.nombre]))}
-    <label class="filtro">Ordenar por<select id="f-orden" data-orden><option value="urgencia">Urgencia</option><option value="valor" ${S.orden === 'valor' ? 'selected' : ''}>Mayor valor</option><option value="recientes" ${S.orden === 'recientes' ? 'selected' : ''}>Más recientes</option></select></label>
+    <label class="filtro">Ordenar por<select id="f-orden" data-orden><option value="urgencia">Urgencia</option><option value="valor" ${S.orden === 'valor' ? 'selected' : ''}>Mayor valor</option><option value="recientes" ${S.orden === 'recientes' ? 'selected' : ''}>Más recientes</option>${S.orden === 'columna' ? '<option value="columna" selected disabled>Columna del encabezado</option>' : ''}</select></label>
     ${Object.values(f).some(Boolean) ? boton('Quitar filtros', 'limpiar', '', 'texto', 'x') : ''}</div>`;
 }
 function filtradas() {
   const f = S.filtros, q = f.q.trim().toLowerCase();
-  return [...S.ops, ...S.archivo].filter(o => {
+  const l = [...S.ops, ...S.archivo].filter(o => {
     const p = PROVEEDORES[o.proveedor];
     return (!f.etapa || o.etapa === f.etapa) && (!f.dia || (f.dia === 'antes') === !!o.dia) && (!f.asig || tareas(f.asig).includes(o)) && (!f.nivel || abierta(o) && (f.nivel === '2+' ? nivel(o).n >= 2 : nivel(o).n === +f.nivel)) &&
       (!f.negocio || o.negocio === f.negocio) && (!f.tipo || p.tipo === f.tipo && abierta(o)) && (!f.clase || o.tipo === f.clase) &&
       (!q || `${o.id} ${p.nombre} ${p.id} ${o.prefijo}-${o.numero} ${o.lineas[0].desc}`.toLowerCase().includes(q));
-  }).sort(S.orden === 'valor' ? (a, b) => valor(b) - valor(a) : S.orden === 'recientes' ? (a, b) => b.id.localeCompare(a.id) : (a, b) => abierta(b) - abierta(a) || (abierta(a) ? porUrgencia(a, b) : b.id.localeCompare(a.id)));
+  });
+  return ordenarPor(l, 'ops');
 }
 /** Números visibles: todos si son pocos; si no, primera, última y las vecinas de la actual. */
 function numeros(n, total) {
@@ -530,16 +533,17 @@ function paginado(total) {
 }
 function tablaOps() {
   const todas = filtradas(), universo = S.ops.length + S.archivo.length, max = Math.max(1, ...S.ops.map(valor));
+  S.recorrido = todas.map(o => o.id); // Anterior y Siguiente siguen este orden
   // Al cambiar un filtro o el orden se vuelve a la primera página
-  const clave = JSON.stringify([S.filtros, S.orden, S.usuario]);
+  const clave = JSON.stringify([S.filtros, S.ordenCol.ops, S.usuario]);
   if (clave !== S.pag.clave) Object.assign(S.pag, { clave, n: 1 });
   S.pag.n = Math.max(1, Math.min(S.pag.n, Math.ceil(todas.length / S.pag.por)));
   const l = todas.slice((S.pag.n - 1) * S.pag.por, S.pag.n * S.pag.por);
   queueMicrotask(() => { const c = $('#conteo'); const t = todas.length === universo ? `${universo} operaciones` : `${todas.length} de ${universo} operaciones`; if (c && c.textContent !== t) c.textContent = t; });
   if (!l.length) return vacio('Ninguna operación coincide', 'Quite un filtro o busque con otro dato.');
   const td = (t, h, c = '') => `<td role="cell" data-col="${t}" class="${c}">${h}</td>`;
-  return `<div class="tabla-marco"><table class="tabla" role="table"><caption class="solo-lector">Operaciones de pago, ordenadas por ${S.orden}</caption>
-  <thead role="rowgroup"><tr role="row">${['Plazo', 'Operación', 'Proveedor', 'Etapa', 'Responsable', 'Valor neto', 'Acciones'].map((t, i) => `<th role="columnheader" scope="col" class="${i === 5 ? 'der' : ''}">${t}</th>`).join('')}</tr></thead>
+  return `<div class="tabla-marco"><table class="tabla" role="table"><caption class="solo-lector">Operaciones de pago. Use las flechas de los encabezados para ordenar.</caption>
+  <thead role="rowgroup"><tr role="row">${[['plazo', 'Plazo'], ['operacion', 'Operación'], ['proveedor', 'Proveedor'], ['etapa', 'Etapa'], ['responsable', 'Responsable'], ['valor', 'Valor neto', 'der'], ['', 'Acciones']].map(([c, t, k]) => encabezado('ops', c, t, k)).join('')}</tr></thead>
   <tbody role="rowgroup">${l.map(o => { const p = PROVEEDORES[o.proveedor], v = valor(o), n = nivel(o); return `<tr role="row" class="${n.fin ? '' : 'fila--' + NIVELES[n.n].clave} ${S.vivo.recien === o.id ? 'recien' : ''}">
     ${td('Plazo', plazo(o))}${td('Operación', `<button type="button" class="enlace" data-act="ver" data-id="${o.id}">${o.id}</button><small>${esc(o.lineas[0].desc)}</small><small class="tipo-op">${esc(tipoDe(o).nombre)}</small>`)}
     ${td('Proveedor', `${esc(p.nombre)}<small>${esc(NEGOCIOS[o.negocio].nombre)}</small>`)}${td('Etapa', chipEtapa(o))}${td('Responsable', abierta(o) ? responsable(o) : o.etapa === 'pagada' ? nombre(o.asig) : 'Cerrada')}
@@ -557,8 +561,8 @@ function vistaBandeja() {
   return portada(`${saludo}, ${nom}`, textoCierre(), puede('registrar') ? boton('Nueva operación', 'nueva', '', 'claro', 'mas') : '', 'portada--bandeja') + `
   <section aria-label="Resumen de su bandeja"><ul class="kpis">${datos.map(([t, ops, i, k]) => `<li class="kpi kpi--${ops.length ? k : 'cero'}"><span class="kpi__icono">${ico(i)}</span>
     <p class="kpi__dato"><strong>${ops.length}</strong> ${t}</p><p class="kpi__valor">${ops.length ? millones(ops.reduce((s, o) => s + valor(o), 0)) : 'Ninguna'}</p>${ico(i, 'kpi__fondo')}</li>`).join('')}</ul></section>
-  <section class="panel" aria-labelledby="t-cola"><header class="panel__cabeza"><h2 id="t-cola">Lo siguiente en su cola</h2><p>${plural(l.length, 'operación', 'operaciones')}</p></header>
-  ${l.length ? tablaBandeja(l) : vacio('Su bandeja está al día', 'Le avisaremos cuando reciba una operación.')}</section>`;
+  <section class="panel" aria-labelledby="t-cola"><header class="panel__cabeza"><h2 id="t-cola">Lo siguiente en su cola</h2><p>Filtre, agrupe y cierre varias a la vez</p></header>
+  <div id="cola">${l.length ? tablaBandeja(l) : vacio('Su bandeja está al día', 'Le avisaremos cuando reciba una operación.')}</div></section>`;
 }
 /** Acción homologada por perfil: quien registra o complementa edita, quien autoriza revisa y solo tesorería paga. */
 function accionBandeja(o) {
@@ -566,20 +570,6 @@ function accionBandeja(o) {
   if (o.etapa === 'pagar') return boton('Pagar', 'trabajar', o.id, 'primario boton--chico', 'billete', `aria-label="Confirmar el pago de ${o.id}"`);
   return boton('Editar', 'trabajar', o.id, 'primario boton--chico', 'editar', `aria-label="Editar ${o.id}"`);
 }
-function tablaBandeja(l) {
-  const td = (t, h, c = '') => `<td role="cell" data-col="${t}" class="${c}">${h}</td>`;
-  const masiva = l.filter(o => o.etapa === 'autorizacion' && firmaPendiente(o, S.usuario));
-  S.elegidas = S.elegidas.filter(id => masiva.some(o => o.id === id));
-  return `${masiva.length > 1 ? `<div class="masiva"><label class="masiva__todas"><input type="checkbox" data-elegir-todas ${S.elegidas.length === masiva.length ? 'checked' : ''}>Elegir todas las que esperan su firma</label>${boton(`Autorizar seleccionadas (${S.elegidas.length})`, 'autorizar-masivo', '', 'primario boton--chico', 'check', S.elegidas.length ? '' : 'disabled')}</div>` : ''}
-  <div class="tabla-marco"><table class="tabla tabla--bandeja" role="table"><caption class="solo-lector">Operaciones a su cargo, de la más urgente a la menos urgente</caption>
-  <thead role="rowgroup"><tr role="row">${masiva.length > 1 ? '<th role="columnheader" scope="col"><span class="solo-lector">Elegir</span></th>' : ''}${['Plazo', 'Operación', 'Proveedor', 'Etapa', 'Valor neto', 'Acciones'].map((t, i) => `<th role="columnheader" scope="col" class="${i === 4 ? 'der' : ''}">${t}</th>`).join('')}</tr></thead>
-  <tbody role="rowgroup">${l.map(o => { const p = PROVEEDORES[o.proveedor], n = nivel(o); return `<tr role="row" class="fila--${NIVELES[n.n].clave} ${S.vivo.recien === o.id ? 'recien' : ''}">
-    ${masiva.length > 1 ? td('Elegir', masiva.includes(o) ? `<input type="checkbox" data-elegir="${o.id}" ${S.elegidas.includes(o.id) ? 'checked' : ''} aria-label="Elegir ${o.id}">` : '') : ''}
-    ${td('Plazo', plazo(o))}${td('Operación', `<button type="button" class="enlace" data-act="ver" data-id="${o.id}">${o.id}</button><small>${esc(o.lineas[0].desc)}</small><small class="tipo-op">${esc(tipoDe(o).nombre)}</small>${debeJustificar(o) ? `<p class="cola__motivo cola__motivo--vencida">${ico('comentario')}Vencida: explique el motivo al continuar</p>` : ''}${o.listas.resultado === 'posible' ? `<p class="cola__motivo cola__motivo--listas">${ico('escudo')}Posible coincidencia en listas cautelares</p>` : ''}${o.etapa === 'devuelta' ? `<p class="cola__motivo">${ico('devolver')}${esc(o.motivo)}</p>` : ''}`)}
-    ${td('Proveedor', `${esc(p.nombre)}<small>${esc(NEGOCIOS[o.negocio].nombre)}</small>`)}${td('Etapa', chipEtapa(o))}
-    ${td('Valor neto', `<span class="cifra">${dinero(valor(o))}</span>`, 'der')}${td('Acciones', accionBandeja(o))}</tr>`; }).join('')}</tbody></table></div>`;
-}
-
 /* ---- Histórico ---- */
 function filasHistorico() {
   const { q, u } = S.hist, b = q.trim().toLowerCase();
@@ -857,7 +847,7 @@ function verOperacion(id) {
   const p = PROVEEDORES[o.proveedor], v = nivel(o);
   Object.assign(dlg.dataset, { op: id, pest, nivel: v.fin ? 'fin' : NIVELES[v.n].clave });
   mostrar(dlg, cabezaDlg(esc(p.nombre), `${o.id} · ${esc(o.lineas[0].desc)}`, `<p class="dialogo__valor">${dinero(valor(o))}</p>`) + `
-    <div class="dialogo__estado">${chipEtapa(o)}${plazo(o, false)}</div>
+    <div class="dialogo__estado">${chipEtapa(o)}${plazo(o, false)}${recorridoDe(id)}</div>
     <div class="pestanas" role="tablist" aria-label="Detalle de la operación">${Object.entries(PESTANAS).map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="tab-panel" aria-selected="${k === pest}" tabindex="${k === pest ? 0 : -1}" data-act="pestana" data-id="${k}">${t}${k === 'correos' ? ` (${o.correos.length})` : ''}</button>`).join('')}</div>
     <div class="dialogo__cuerpo" id="tab-panel" role="tabpanel" aria-labelledby="tab-${pest}" tabindex="0">${cuerpoPestana(o, pest)}</div>
     <footer class="dialogo__pie" id="dlg-pie">${pieDetalle(o)}</footer>`);
@@ -1022,7 +1012,7 @@ function iniciar(u) {
   sembrar(); $('#acceso').hidden = true; $('#app').hidden = false; pintarTodo(); entrar();
 }
 const ACCIONES = {
-  ...ACCIONES_GERENCIA, ...ACCIONES_CONFIGURACION, ...ACCIONES_REPORTE, ...ACCIONES_LISTAS, ...ACCIONES_TIPOLOGIAS, ...ACCIONES_SEGUIMIENTO, ...ACCIONES_REGISTROS,
+  ...ACCIONES_GERENCIA, ...ACCIONES_CONFIGURACION, ...ACCIONES_REPORTE, ...ACCIONES_LISTAS, ...ACCIONES_TIPOLOGIAS, ...ACCIONES_SEGUIMIENTO, ...ACCIONES_REGISTROS, ...ACCIONES_BANDEJA,
   'menu-usuario': () => menuUsuario(!S.menuUsuario),
   ir, ver: id => verOperacion(id), trabajar, nueva, recordar, decidir, xml: leerXml, pestana: cambiarPestana,
   volver: tipo => { $('#dlg-pie').innerHTML = pieDetalle(op(dlg.dataset.op)); $(`#dlg-pie [data-id="${tipo}"]`)?.focus(); },
@@ -1066,17 +1056,20 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   if (e.target.id === 'form-acceso') return; // lo atiende acceso.js
   e.preventDefault();
-  ({ 'form-op': enviarFormulario, 'form-decision': () => confirmarDecision(e.target), 'form-reasignar': () => confirmarReasignar(e.target), 'form-tiempos': () => guardarTiempos(e.target), 'form-listas': () => resolverListas(e.target), 'form-tipologias': () => guardarTipologias(e.target), 'form-seguimiento': () => confirmarSeguimiento(e.target), 'form-masivo': () => confirmarMasivo(), 'form-registro': () => guardarRegistro(e.target) })[e.target.id]?.();
+  ({ 'form-op': enviarFormulario, 'form-decision': () => confirmarDecision(e.target), 'form-reasignar': () => confirmarReasignar(e.target), 'form-tiempos': () => guardarTiempos(e.target), 'form-listas': () => resolverListas(e.target), 'form-tipologias': () => guardarTipologias(e.target), 'form-seguimiento': () => confirmarSeguimiento(e.target), 'form-masivo': () => confirmarCierre(), 'form-registro': () => guardarRegistro(e.target) })[e.target.id]?.();
 });
 document.addEventListener('input', e => {
   const t = e.target, d = S.borrador;
   if (t.dataset.listas) { revision[t.dataset.listas] = t.value; if (t.type === 'radio') { revision.error = ''; pintarListas(); } return; }
-  if (t.dataset.elegir) { S.elegidas = t.checked ? [...S.elegidas, t.dataset.elegir] : S.elegidas.filter(x => x !== t.dataset.elegir); return pintarTodo(); }
-  if ('elegirTodas' in t.dataset) { S.elegidas = t.checked ? tareas(S.usuario).filter(o => o.etapa === 'autorizacion' && firmaPendiente(o, S.usuario)).map(o => o.id) : []; return pintarTodo(); }
+  if (t.dataset.elegir) { elegir([t.dataset.elegir], t.checked); return pintarTodo(); }
+  if ('elegirTodas' in t.dataset) { elegir(cerrablesDe(visiblesBandeja()), t.checked); return pintarTodo(); }
+  if ('elegirGrupo' in t.dataset) { elegir(cerrablesDe(visiblesBandeja().filter(o => CLAVE_GRUPO[S.band.agrupar](o)[0] === t.dataset.elegirGrupo)), t.checked); return pintarTodo(); }
+  if (t.dataset.band === 'q') { S.band.q = t.value; return pintar($('#cola'), tablaBandeja(tareas(S.usuario))); }
+  if (t.dataset.band) { S.band[t.dataset.band] = t.value; return pintarTodo(); }
   if (t.dataset.seguimiento) return pintarSeguimiento(t.value);
   if (t.dataset.filtro === 'q') { S.filtros.q = t.value; pintar($('#resultados'), tablaOps()); }
   else if (t.dataset.filtro) { S.filtros[t.dataset.filtro] = t.value; pintarTodo(); }
-  else if ('orden' in t.dataset) { S.orden = t.value; pintarTodo(); }
+  else if ('orden' in t.dataset) elegirAtajoOrden(t.value);
   else if ('porpagina' in t.dataset) { Object.assign(S.pag, { por: +t.value, n: 1 }); pintar($('#resultados'), tablaOps()); }
   else if ('mes' in t.dataset) { S.gerencia.mes = t.value; pintarTodo(); }
   else if (t.dataset.config === 'q') { S.config.q = t.value; pintar($('#lista-configuracion'), listaConfiguracion()); }

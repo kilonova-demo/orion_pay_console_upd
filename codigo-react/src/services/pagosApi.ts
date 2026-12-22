@@ -100,6 +100,9 @@ export const pagosApi = {
     ),
   autorizarVarias: (p: { ids: string[]; usuario: UsuarioId; retraso?: string }) =>
     responderEn(ESCRITURA, () => servidor.autorizarVarias(p.ids, p.usuario, p.retraso)),
+  /** Cierre en bloque: autoriza, envía o paga cada una según el perfil. */
+  cerrarVarias: (p: { ids: string[]; usuario: UsuarioId; retraso?: string }) =>
+    responderEn(ESCRITURA, () => servidor.cerrarVarias(p.ids, p.usuario, p.retraso)),
   comentar: (p: {
     id: string;
     usuario: UsuarioId;

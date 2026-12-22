@@ -16,6 +16,7 @@ import {
 } from '@/domain/tipologias';
 import {
   calcularPlazo,
+  cierreDe,
   debeJustificar,
   esTareaDe,
   estaAbierta,
@@ -23,15 +24,16 @@ import {
   firmasFaltantes,
   liquidar,
   nivelSla,
+  ordenarPor,
   pasoDe,
   plazoDe,
-  porUrgencia,
   sugerirInstruccion,
   sugerirMedio,
   validar,
   type Errores,
 } from '@/domain/reglas';
 import type {
+  Cierre,
   Alerta,
   Aviso,
   Borrador,
@@ -169,7 +171,14 @@ function aVista(o: Registro): OperacionVista {
     proveedorNombre: proveedor.nombre,
     proveedorTipo: proveedor.tipo,
     negocioNombre: negocio.nombre,
+    listaParaEnviar: listaParaEnviar(o),
   };
+}
+/** Sus datos ya pasan la validación del paso: puede enviarse en un cierre en bloque. */
+function listaParaEnviar(o: Registro) {
+  if (!['registro', 'complemento', 'devuelta'].includes(o.etapa)) return false;
+  const errores = validar(o, catalogos, obtenerSaldos(o.id));
+  return !Object.keys(errores).some((k) => k !== 'justificacion');
 }
 /** Ejecuta una acción y entrega los avisos que produjo. */
 function conAvisos(accion: () => void): Resultado {
@@ -209,7 +218,7 @@ function sembrar(
   const n = NEGOCIOS[negocio];
   const listo = etapa !== 'registro';
   const conInstruccion =
-    ['autorizacion', 'pagar', 'pagada', 'rechazada'].includes(etapa) || !!x.paso;
+    ['autorizacion', 'pagar', 'pagada', 'rechazada'].includes(etapa) || !!x.paso || !!x.precargada;
   const ini = ahora - min;
   const emision = sumarDias(HOY, -4);
   const o: Registro = {
@@ -283,7 +292,15 @@ function sembrar(
     consultarProveedor(o, t0 + 26);
   }
   const complemento = x.com ?? asig;
-  if (conInstruccion && complemento)
+  if (x.precargada)
+    anotar(
+      o,
+      'sistema',
+      'Precargó la instrucción de pago',
+      'Desde el portal de proveedores. Falta revisarla y enviarla',
+      t0 + 52,
+    );
+  else if (conInstruccion && complemento)
     anotar(o, complemento, 'Completó la instrucción de pago', 'Enviada a autorización', t0 + 52);
   if (x.motivo && x.por)
     anotar(o, x.por, etapa === 'rechazada' ? 'Rechazó' : 'Pidió corrección', x.motivo, ini);
@@ -697,19 +714,12 @@ export function listarOperaciones({
         .includes(q)
     );
   });
-  const recientes = (a: OperacionVista, b: OperacionVista) => b.id.localeCompare(a.id);
-  filas.sort((a, b) => {
-    if (orden === 'valor') return b.valor - a.valor;
-    if (orden === 'recientes') return recientes(a, b);
-    return (
-      Number(estaAbierta(b)) - Number(estaAbierta(a)) ||
-      (estaAbierta(a) ? porUrgencia(a, b) : recientes(a, b))
-    );
-  });
+  const ordenadas = ordenarPor(filas, orden);
   return {
-    filas: filas.slice((pagina - 1) * porPagina, pagina * porPagina),
-    total: filas.length,
+    filas: ordenadas.slice((pagina - 1) * porPagina, pagina * porPagina),
+    total: ordenadas.length,
     universo: todas.length,
+    ids: ordenadas.map((o) => o.id),
   };
 }
 
@@ -995,6 +1005,46 @@ export const autorizarVarias = (ids: string[], yo: UsuarioId, retraso?: string) 
       'exito',
       plural(l.length, 'operación autorizada', 'operaciones autorizadas'),
       'Las que ya tienen todas sus firmas pasaron a tesorería.',
+    );
+  });
+
+const HECHOS: Record<Cierre, [string, string]> = {
+  autorizar: ['autorizada', 'autorizadas'],
+  enviar: ['enviada', 'enviadas'],
+  pagar: ['pagada', 'pagadas'],
+};
+/**
+ * Cierre en bloque desde la bandeja (22-dic-2026): cada operación se cierra con la acción que
+ * le toca a la persona. Las que todavía piden datos se quedan; las vencidas piden el motivo.
+ */
+export const cerrarVarias = (ids: string[], yo: UsuarioId, retraso?: string) =>
+  conAvisos(() => {
+    const puedePagar = catalogos.usuarios[yo].permisos.includes('pagar');
+    const l = ids
+      .map(buscar)
+      .map((o) => ({ o, c: cierreDe(aVista(o), yo, puedePagar) }))
+      .filter((x): x is { o: Registro; c: Cierre } => x.c !== null);
+    if (l.some(({ o }) => vencidaSinExplicar(o)) && (retraso ?? '').trim().length < 10)
+      throw new ErrorValidacion({
+        retraso: 'Explique por qué se vencieron, con al menos 10 caracteres.',
+      });
+    const cuenta: Partial<Record<Cierre, number>> = {};
+    const lote = `LOTE-${String(ahora).padStart(4, '0')}`;
+    l.forEach(({ o, c }, i) => {
+      justificar(o, yo, retraso);
+      if (c === 'autorizar') autorizar(o, yo, 'Cierre en bloque');
+      else if (c === 'pagar') pagar(o, yo, `${lote}-${i + 1}`, HOY);
+      else if (pasoDe(o) === 'registro') enviarRegistro(o, yo);
+      else enviarComplemento(o, yo);
+      cuenta[c] = (cuenta[c] ?? 0) + 1;
+    });
+    avisos = []; // un solo aviso, no uno por operación
+    avisar(
+      'exito',
+      plural(l.length, 'operación cerrada', 'operaciones cerradas'),
+      `${Object.entries(cuenta)
+        .map(([k, n]) => `${n} ${HECHOS[k as Cierre][n === 1 ? 0 : 1]}`)
+        .join(', ')}.`,
     );
   });
 
