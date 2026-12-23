@@ -1,13 +1,13 @@
 import { StarFilled, StarOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import type { Catalogo } from '@/domain/configuracion';
+import type { Pantalla } from '@/domain/configuracion';
 import { useAvisos } from '@/hooks/useAvisos';
+import { useLimitesInicio } from '@/hooks/usePagos';
 import { usePreferencias } from '@/providers/PreferenciasProvider';
-import { useLimitesInicio } from './useLimitesInicio';
 import './BotonFavorito.css';
 
 /** Marca o quita un catálogo de los accesos directos, sin pasar del máximo configurado. */
-export function BotonFavorito({ catalogo: c }: { catalogo: Catalogo }) {
+export function BotonFavorito({ catalogo: c }: { catalogo: Pantalla }) {
   const { favoritos, alternarFavorito } = usePreferencias();
   const maximo = useLimitesInicio().favoritos;
   const avisar = useAvisos();
@@ -17,7 +17,7 @@ export function BotonFavorito({ catalogo: c }: { catalogo: Catalogo }) {
       avisar({
         tipo: 'advertencia',
         titulo: 'Llegó al máximo de favoritos',
-        msg: `Puede marcar hasta ${maximo}. Quite uno o cambie el límite en Configuración de inicio.`,
+        msg: `Puede marcar hasta ${maximo}. Quite uno o cambie el límite en Parámetros generales.`,
       });
       return;
     }

@@ -13,7 +13,7 @@ const S = {
   filtros: { q: '', etapa: '', asig: '', nivel: '', negocio: '', tipo: '', clase: '', dia: '' },
   archivo: [], pag: { n: 1, por: 10, clave: '' }, menuFijo: false, favoritosCerrados: false, elegidas: [],
   tiempos: structuredClone(TIEMPOS_INICIALES), tipologias: structuredClone(TIPOLOGIAS_INICIALES),
-  config: { q: '', id: 'tiempos', busca: '', borrador: null, tipos: null },
+  config: { q: '', tipo: 'general', id: 'tiempos', tabla: '', padre: null, hija: '', vistas: {}, borrador: null, tipos: null, par: { q: '', solo: false, cerrados: [] }, fest: { modo: 'lista', anio: HOY.slice(0, 4), pais: 'Colombia' }, msgEn: false, msgClave: '', msgTexto: '', msgError: '', vin: null },
   gerencia: { mes: HOY.slice(0, 7), vista: 'grafica' },
   orden: 'urgencia', corte: 'negocio', hist: { q: '', u: '' },
   band: { ...BANDEJA_VACIA }, ordenCol: { bandeja: { col: 'plazo', dir: 'asc' }, ops: { col: 'plazo', dir: 'asc' } }, recorrido: [],
@@ -1029,7 +1029,7 @@ function iniciar(u) {
   sembrar(); $('#acceso').hidden = true; $('#app').hidden = false; pintarTodo(); entrar();
 }
 const ACCIONES = {
-  ...ACCIONES_GERENCIA, ...ACCIONES_CONFIGURACION, ...ACCIONES_REPORTE, ...ACCIONES_LISTAS, ...ACCIONES_TIPOLOGIAS, ...ACCIONES_SEGUIMIENTO, ...ACCIONES_REGISTROS, ...ACCIONES_BANDEJA,
+  ...ACCIONES_GERENCIA, ...ACCIONES_CONFIGURACION, ...ACCIONES_ESPECIALES, ...ACCIONES_REPORTE, ...ACCIONES_LISTAS, ...ACCIONES_TIPOLOGIAS, ...ACCIONES_SEGUIMIENTO, ...ACCIONES_REGISTROS, ...ACCIONES_BANDEJA,
   'menu-usuario': () => menuUsuario(!S.menuUsuario),
   ir, ver: id => verOperacion(id), trabajar, nueva, recordar, decidir, xml: leerXml, pestana: cambiarPestana,
   volver: tipo => { $('#dlg-pie').innerHTML = pieDetalle(op(dlg.dataset.op)); $(`#dlg-pie [data-id="${tipo}"]`)?.focus(); },
@@ -1086,10 +1086,11 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   if (e.target.id === 'form-acceso') return; // lo atiende acceso.js
   e.preventDefault();
-  ({ 'form-op': enviarFormulario, 'form-decision': () => confirmarDecision(e.target), 'form-reasignar': () => confirmarReasignar(e.target), 'form-tiempos': () => guardarTiempos(e.target), 'form-listas': () => resolverListas(e.target), 'form-tipologias': () => guardarTipologias(e.target), 'form-seguimiento': () => confirmarSeguimiento(e.target), 'form-masivo': () => confirmarCierre(), 'form-registro': () => guardarRegistro(e.target) })[e.target.id]?.();
+  ({ 'form-op': enviarFormulario, 'form-decision': () => confirmarDecision(e.target), 'form-reasignar': () => confirmarReasignar(e.target), 'form-tiempos': () => guardarTiempos(e.target), 'form-listas': () => resolverListas(e.target), 'form-tipologias': () => guardarTipologias(e.target), 'form-seguimiento': () => confirmarSeguimiento(e.target), 'form-masivo': () => confirmarCierre(), ...FORMULARIOS_REGISTROS, ...FORMULARIOS_ESPECIALES })[e.target.id]?.();
 });
 document.addEventListener('input', e => {
   const t = e.target, d = S.borrador;
+  if (entradaConfiguracion(t)) return;
   if (t.dataset.listas) { revision[t.dataset.listas] = t.value; if (t.type === 'radio') { revision.error = ''; pintarListas(); } return; }
   if (t.dataset.elegir) { elegir([t.dataset.elegir], t.checked); return pintarTodo(); }
   if ('elegirTodas' in t.dataset) { elegir(cerrablesDe(visiblesBandeja()), t.checked); return pintarTodo(); }
@@ -1103,8 +1104,6 @@ document.addEventListener('input', e => {
   else if ('orden' in t.dataset) elegirAtajoOrden(t.value);
   else if ('porpagina' in t.dataset) { Object.assign(S.pag, { por: +t.value, n: 1 }); pintar($('#resultados'), tablaOps()); }
   else if ('mes' in t.dataset) { S.gerencia.mes = t.value; pintarTodo(); }
-  else if (t.dataset.config === 'q') { S.config.q = t.value; pintar($('#lista-configuracion'), listaConfiguracion()); }
-  else if (t.dataset.config === 'busca') { S.config.busca = t.value; pintar($('#filas-catalogo'), filasCatalogo()); }
   else if (t.closest('#form-tiempos')) leerTiempos(t.form);
   else if (t.dataset.hist) { S.hist[t.dataset.hist] = t.value; pintar($('#movimientos'), filasHistorico()); }
   else if (t.id === 'demo-usuario') { if (S.vista === 'operacion') guardarAlSalir(); S.usuario = t.value; S.borrador = null; S.vista = vistaInicial(); Object.assign(S.filtros, FILTROS_VACIOS); pintarTodo(); window.scrollTo(0, 0); }
@@ -1141,7 +1140,7 @@ $('#riel-marca').addEventListener('click', () => { S.menuFijo = !S.menuFijo; des
 // Pestañas con flechas, como recomienda el patrón ARIA
 document.addEventListener('keydown', e => {
   if (e.target.getAttribute?.('role') !== 'tab') return;
-  const l = $$('[role="tab"]', dlg), i = l.indexOf(e.target), n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: l.length - 1 }[e.key];
+  const l = $$('[role="tab"]', e.target.closest('[role="tablist"]') || dlg), i = l.indexOf(e.target), n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: l.length - 1 }[e.key];
   if (n !== undefined) { e.preventDefault(); l[(n + l.length) % l.length].click(); }
 });
 // Un minuto real es un minuto simulado

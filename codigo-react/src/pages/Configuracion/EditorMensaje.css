@@ -1,0 +1,32 @@
+.editor-mensaje {
+  margin-top: var(--orion-e4);
+}
+.editor-mensaje h3 {
+  margin: var(--orion-e5) 0 var(--orion-e3);
+}
+.editor-mensaje__variables {
+  display: grid;
+  gap: var(--orion-e2);
+}
+.editor-mensaje__variables li {
+  display: flex;
+  align-items: center;
+  gap: var(--orion-e4);
+  padding: var(--orion-e2) var(--orion-e3);
+  border-radius: var(--orion-radio-s);
+  background: var(--orion-panel2);
+}
+.editor-mensaje__variables small {
+  display: block;
+  color: var(--orion-tinta2);
+}
+.editor-mensaje__variables .ant-btn {
+  margin-left: auto;
+}
+.editor-mensaje__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--orion-e3);
+  margin-top: var(--orion-e5);
+}

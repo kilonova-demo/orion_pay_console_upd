@@ -1,0 +1,44 @@
+.festivos__modo.ant-segmented {
+  margin-bottom: var(--orion-e4);
+}
+.festivos__anio {
+  display: flex;
+  align-items: center;
+  gap: var(--orion-e2);
+  min-height: 2.5rem;
+}
+.festivos__calendario {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: var(--orion-e5);
+}
+.festivos__calendario h3 {
+  margin-bottom: var(--orion-e2);
+}
+.festivos__calendario ol {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.125rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.festivos__calendario li {
+  display: grid;
+  place-items: center;
+  min-height: 2rem;
+}
+.festivos__suave {
+  color: var(--orion-tinta2);
+}
+.festivos__calendario button {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--orion-azul-solido);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

@@ -1,93 +1,204 @@
 import {
+  CheckOutlined,
+  CopyOutlined,
   DeleteOutlined,
   EditOutlined,
+  EyeOutlined,
+  InfoCircleOutlined,
+  PlayCircleOutlined,
   PlusOutlined,
   SearchOutlined,
-  WarningOutlined,
 } from '@ant-design/icons';
 import {
   Alert,
   App,
+  AutoComplete,
   Button,
-  Descriptions,
-  Form,
+  Checkbox,
   Input,
-  Modal,
+  Select,
+  Skeleton,
   Switch,
   Table,
-  Timeline,
   Tooltip,
   type TableColumnsType,
 } from 'antd';
-import { useState } from 'react';
-import type { Catalogo, RegistroCatalogo } from '@/domain/configuracion';
-import { hora, llano } from '@/domain/formato';
+import { useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { EstadoVacio } from '@/components/EstadoVacio/EstadoVacio';
+import '@/components/OrdenTabla/filaPlazo.css';
 import {
-  useCambiarEstadoRegistro,
-  useCatalogos,
-  useEliminarRegistro,
-  useGuardarRegistro,
-  useRegistros,
-} from '@/hooks/usePagos';
+  CFG_NOMBRES_FLUJO,
+  CFG_TABLAS,
+  type Campo,
+  type ClavePrueba,
+  type Registro,
+  type Vista,
+} from '@/domain/configuracion';
+import { useCambiarEnLinea, useConfiguracion, useCopiarLunes } from '@/hooks/usePagos';
 import { useUsuario } from '@/providers/SesionProvider';
-import { ErrorValidacion } from '@/services/pagosApi';
+import {
+  DialogoEditar,
+  DialogoEliminar,
+  DialogoMotivo,
+  DialogoPrueba,
+  DialogoVer,
+} from './DialogosRegistro';
+import { EstadoFlujo } from './FichaRegistro';
+import { AvisoPendiente } from './Pendiente';
+import { useEstadoRegistro } from './useEstadoRegistro';
+import './TablaRegistros.css';
 
 type Dialogo =
-  { tipo: 'ver' | 'editar' | 'eliminar'; registro: RegistroCatalogo } | { tipo: 'nuevo' } | null;
+  | { tipo: 'ver' | 'editar' | 'eliminar'; n: number }
+  | { tipo: 'probar'; n: number; cual: ClavePrueba }
+  | { tipo: 'nuevo' }
+  | null;
+
+/** Búsqueda, filtros y orden de cada tabla: se conservan al ir a un detalle y volver. */
+const VISTAS = new Map<string, Vista>();
+
+interface Props {
+  tabla: string;
+  padre?: number | null;
+  /** Texto con el que se abre la búsqueda. */
+  buscado?: string;
+  /** Registro que se abre al entrar. */
+  abierto?: number;
+}
 
 /**
- * Tabla de configuración con las acciones homologadas (Iniciativas parte 2, 21-dic-2026):
- * Ver (lupa), Editar (lápiz) y Eliminar (papelera, con confirmación). Lo que ya se usó no se
- * borra: se deshabilita con el interruptor, que se guarda al instante y queda en el historial.
+ * Tabla de configuración. Todas usan las mismas piezas: búsqueda con sugerencias, filtros,
+ * orden por columna y las acciones Ver, Editar y Eliminar. Lo que no se permite se muestra
+ * apagado y explica por qué. Lo que está en uso no se borra: se deshabilita.
  */
-export function TablaRegistros({ catalogo, nota }: { catalogo: Catalogo; nota: string }) {
-  const { data, isPending } = useRegistros(catalogo.id);
+export function TablaRegistros({ tabla: id, padre = null, buscado, abierto }: Props) {
+  const cfg = useConfiguracion();
   const usuario = useUsuario();
+  const navegar = useNavigate();
   const { notification } = App.useApp();
-  const estado = useCambiarEstadoRegistro();
-  const [q, setQ] = useState('');
-  const [dialogo, setDialogo] = useState<Dialogo>(null);
-  const columnas = data?.columnas ?? [];
-  const titulo = (r: RegistroCatalogo) => r.valores[0] || `Registro ${r.n}`;
-  const filas = (data?.registros ?? []).filter((r) =>
-    llano(r.valores.join(' ')).includes(llano(q.trim())),
-  );
+  const enLinea = useCambiarEnLinea();
+  const copiar = useCopiarLunes();
+  const [dialogo, setDialogo] = useState<Dialogo>(abierto ? { tipo: 'ver', n: abierto } : null);
+  const estado = useEstadoRegistro(() => setDialogo(null));
+  const clave = `${id}:${padre ?? ''}`;
+  const [guardada, setGuardada] = useState<Partial<Vista>>(() => ({
+    ...VISTAS.get(clave),
+    ...(buscado === undefined ? {} : { q: buscado, pag: 1 }),
+  }));
+  if (!cfg) return <Skeleton active />;
 
-  const cambiarEstado = (r: RegistroCatalogo, activo: boolean) =>
-    estado.mutate(
-      { catalogo: catalogo.id, n: r.n, activo, usuario: usuario.id },
-      {
-        onSuccess: () => {
-          setDialogo(null);
-          notification.success({
-            message: activo ? 'Registro activo' : 'Registro deshabilitado',
-            description: `«${titulo(r)}» ${activo ? 'vuelve a aparecer' : 'ya no aparece'} en las listas. El cambio se guardó al instante.`,
-          });
-        },
-      },
-    );
+  const t = CFG_TABLAS[id];
+  const v: Vista = { ...cfg.vistaInicial(id), ...guardada };
+  const cambiar = (x: Partial<Vista>) => {
+    const nueva = { ...v, pag: 1, ...x };
+    VISTAS.set(clave, nueva);
+    setGuardada(nueva);
+  };
+  const filas = cfg.listar(id, v, padre);
+  const sinNuevo = cfg.sinNuevo(id, padre);
+  const elegido = dialogo && 'n' in dialogo ? cfg.registro(id, dialogo.n) : undefined;
+  const hayFiltros = !!v.q || Object.values(v.filtros).some(Boolean);
+  const cerrar = () => setDialogo(null);
 
-  const tabla: TableColumnsType<RegistroCatalogo> = [
-    ...columnas.map((title, i) => ({
-      key: title,
-      title,
-      render: (_: unknown, r: RegistroCatalogo) => r.valores[i],
-    })),
-    {
-      title: 'Estado',
-      key: 'estado',
-      render: (_, r) => (
-        <span className="registros__estado">
-          <Switch
-            size="small"
-            checked={r.activo}
-            aria-label={`${titulo(r)}: ${r.activo ? 'activo' : 'inactivo'}`}
-            onChange={(v) => cambiarEstado(r, v)}
-          />
-          {r.activo ? 'Activo' : 'Inactivo'}
+  const celda = (c: Campo, r: Registro): ReactNode => {
+    const texto = cfg.texto(id, c, r);
+    if (c.enLinea)
+      return (
+        <Switch
+          size="small"
+          checked={!!r.v[c.k]}
+          aria-label={`${cfg.titulo(id, r)}, ${c.t}`}
+          onChange={(valor) =>
+            enLinea.mutate(
+              { tabla: id, n: r.n, campo: c.k, valor, usuario: usuario.id },
+              {
+                onSuccess: () =>
+                  notification.success({
+                    message: 'Cambio guardado',
+                    description: `«${cfg.titulo(id, r)}» se actualizó al instante.`,
+                  }),
+                onError: (e) =>
+                  notification.warning({
+                    message: 'No se guardó el cambio',
+                    description: e.message,
+                  }),
+              },
+            )
+          }
+        />
+      );
+    if (c.tipo === 'si')
+      return r.v[c.k] ? (
+        <span className="registros__si">
+          <CheckOutlined /> Sí
         </span>
-      ),
-    },
+      ) : (
+        <span className="texto-suave">No</span>
+      );
+    if (c.tipo === 'estado') return <EstadoFlujo estado={String(r.v[c.k])} />;
+    if (c.sub)
+      return (
+        <>
+          {texto}
+          <small className="registros__sub">{String(r.v[c.sub])}</small>
+        </>
+      );
+    return texto;
+  };
+  const orden = (k: string, nombre: string) => ({
+    key: k,
+    title: nombre,
+    sorter: true,
+    sortDirections: ['ascend' as const, 'descend' as const, 'ascend' as const],
+    sortOrder: v.col === k ? (v.dir === 'asc' ? ('ascend' as const) : ('descend' as const)) : null,
+    showSorterTooltip: { title: `Ordenar por ${nombre.toLowerCase()}` },
+  });
+  const accion = (
+    dice: string,
+    icono: ReactNode,
+    r: Registro,
+    hacer: () => void,
+    motivo = '',
+    peligro = false,
+  ) => (
+    <Tooltip title={motivo || dice}>
+      <Button
+        type="text"
+        shape="circle"
+        danger={peligro && !motivo}
+        icon={icono}
+        className={motivo ? 'apagado' : undefined}
+        aria-disabled={!!motivo}
+        aria-label={`${dice} ${cfg.titulo(id, r)}${motivo ? `. ${motivo}` : ''}`}
+        onClick={() => !motivo && hacer()}
+      />
+    </Tooltip>
+  );
+  const columnas: TableColumnsType<Registro> = [
+    ...cfg.columnas(id, padre).map((c) => ({
+      ...orden(c.k, c.t),
+      className: ['numero', 'decimal'].includes(c.tipo) ? 'registros__cifra' : undefined,
+      render: (_: unknown, r: Registro) => celda(c, r),
+    })),
+    ...(t.estado
+      ? [
+          {
+            ...orden('activo', 'Estado'),
+            render: (_: unknown, r: Registro) => (
+              <span className="registros__estado">
+                <Switch
+                  size="small"
+                  checked={r.activo}
+                  aria-label={`${cfg.titulo(id, r)}: ${r.activo ? 'activo' : 'inactivo'}`}
+                  onChange={() => estado.cambiarActivo(id, r)}
+                />
+                {r.activo ? 'Activo' : 'Inactivo'}
+              </span>
+            ),
+          },
+        ]
+      : []),
     {
       title: 'Acciones',
       key: 'acciones',
@@ -95,299 +206,232 @@ export function TablaRegistros({ catalogo, nota }: { catalogo: Catalogo; nota: s
       fixed: 'right',
       render: (_, r) => (
         <span className="registros__acciones">
-          <Tooltip title="Ver">
-            <Button
-              type="text"
-              shape="circle"
-              icon={<SearchOutlined />}
-              aria-label={`Ver ${titulo(r)}`}
-              onClick={() => setDialogo({ tipo: 'ver', registro: r })}
-            />
-          </Tooltip>
-          <Tooltip title="Editar">
-            <Button
-              type="text"
-              shape="circle"
-              icon={<EditOutlined />}
-              aria-label={`Editar ${titulo(r)}`}
-              onClick={() => setDialogo({ tipo: 'editar', registro: r })}
-            />
-          </Tooltip>
-          <Tooltip title="Eliminar">
-            <Button
-              type="text"
-              shape="circle"
-              danger
-              icon={<DeleteOutlined />}
-              aria-label={`Eliminar ${titulo(r)}`}
-              onClick={() => setDialogo({ tipo: 'eliminar', registro: r })}
-            />
-          </Tooltip>
+          {t.extra?.map(([cual, dice]) => (
+            <span key={cual}>
+              {accion(
+                dice,
+                cual === 'vista-direccion' ? <EyeOutlined /> : <PlayCircleOutlined />,
+                r,
+                () => setDialogo({ tipo: 'probar', n: r.n, cual }),
+              )}
+            </span>
+          ))}
+          {accion('Ver', <SearchOutlined />, r, () =>
+            t.hijos ? navegar(`/configuracion/${id}/${r.n}`) : setDialogo({ tipo: 'ver', n: r.n }),
+          )}
+          {accion(
+            'Editar',
+            <EditOutlined />,
+            r,
+            () => setDialogo({ tipo: 'editar', n: r.n }),
+            cfg.sinEditar(id),
+          )}
+          {accion(
+            'Eliminar',
+            <DeleteOutlined />,
+            r,
+            () => setDialogo({ tipo: 'eliminar', n: r.n }),
+            cfg.sinEliminar(id, r),
+            true,
+          )}
         </span>
       ),
     },
   ];
+  const nota = sinNuevo || t.irA?.[2];
 
   return (
     <>
-      <div className="catalogo__barra">
-        <Input
-          allowClear
-          className="catalogo__buscar"
-          prefix={<SearchOutlined />}
-          aria-label={`Buscar en ${catalogo.nombre}`}
-          placeholder="Buscar en la lista"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
+      <AvisoPendiente texto={t.pend} />
+      {t.aviso && (
+        <Alert
+          className="registros__aviso"
+          type="info"
+          showIcon
+          icon={<InfoCircleOutlined />}
+          message={t.aviso}
         />
-        <p>{nota}</p>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => setDialogo({ tipo: 'nuevo' })}
+      )}
+      <div className="registros__barra">
+        <AutoComplete
+          className="registros__buscar"
+          value={v.q}
+          onChange={(q: string) => cambiar({ q: q ?? '' })}
+          options={cfg.sugerencias(id, v.q, padre, v).map((x) => ({
+            value: x.texto,
+            label: (
+              <span className="sugerencia">
+                {x.texto}
+                <small>{x.detalle}</small>
+              </span>
+            ),
+          }))}
         >
-          Nuevo registro
-        </Button>
+          <Input
+            allowClear
+            prefix={<SearchOutlined />}
+            aria-label={`Buscar en ${t.nombre}`}
+            placeholder="Buscar en la lista"
+          />
+        </AutoComplete>
+        {t.selector && (
+          <label className="registros__filtro">
+            {t.campos.find((c) => c.k === t.selector)?.t}
+            <Select
+              showSearch
+              value={v.selector}
+              options={CFG_NOMBRES_FLUJO.map((x) => ({ value: x, label: x }))}
+              onChange={(selector) => cambiar({ selector, filtros: {} })}
+            />
+          </label>
+        )}
+        {cfg.filtros(id).map(([k, nombre]) => (
+          <label key={k} className="registros__filtro">
+            {nombre}
+            <Select
+              showSearch
+              value={v.filtros[k] ?? ''}
+              options={[
+                { value: '', label: 'Todos' },
+                ...cfg.opcionesFiltro(id, k, padre).map((x) => ({ value: x, label: x })),
+              ]}
+              onChange={(x) => cambiar({ filtros: { ...v.filtros, [k]: x } })}
+            />
+          </label>
+        ))}
+        {t.casillas?.map(([k, nombre]) => (
+          <Checkbox
+            key={k}
+            checked={!!v.casillas[k]}
+            onChange={(e) => cambiar({ casillas: { ...v.casillas, [k]: e.target.checked } })}
+          >
+            {nombre}
+          </Checkbox>
+        ))}
+        <span className="registros__botones">
+          <Button
+            type="link"
+            onClick={() => cambiar({ q: '', filtros: {}, casillas: cfg.vistaInicial(id).casillas })}
+          >
+            Limpiar
+          </Button>
+          {t.copiar && padre !== null && (
+            <Button
+              icon={<CopyOutlined />}
+              loading={copiar.isPending}
+              onClick={() =>
+                copiar.mutate(
+                  { padre, usuario: usuario.id },
+                  {
+                    onSuccess: () =>
+                      notification.success({
+                        message: 'Horario copiado',
+                        description: 'Martes a viernes quedaron con las franjas del lunes.',
+                      }),
+                    onError: (e) =>
+                      notification.warning({
+                        message: 'El lunes no tiene franjas',
+                        description: e.message,
+                      }),
+                  },
+                )
+              }
+            >
+              {t.copiar}
+            </Button>
+          )}
+          {t.nuevo && !sinNuevo && (
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() =>
+                t.irA ? navegar(`/configuracion/${t.irA[0]}`) : setDialogo({ tipo: 'nuevo' })
+              }
+            >
+              {t.nuevo}
+            </Button>
+          )}
+        </span>
       </div>
-      <Table<RegistroCatalogo>
-        loading={isPending}
+      {nota && <p className="texto-suave registros__nota">{nota}</p>}
+      <Table<Registro>
         rowKey="n"
         dataSource={filas}
-        pagination={false}
+        columns={columnas}
         scroll={{ x: 'max-content' }}
-        columns={tabla}
-        rowClassName={(r) => (r.activo ? '' : 'registros__fila--inactiva')}
+        rowClassName={(r) => (t.estado && !r.activo ? 'registros__fila--inactiva' : '')}
+        onChange={(pag, _, s, { action }) => {
+          const x = Array.isArray(s) ? s[0] : s;
+          if (action === 'sort')
+            cambiar({ col: String(x.columnKey), dir: x.order === 'descend' ? 'desc' : 'asc' });
+          else
+            cambiar({
+              pag: pag.pageSize === v.por ? (pag.current ?? 1) : 1,
+              por: pag.pageSize ?? v.por,
+            });
+        }}
+        pagination={{
+          current: v.pag,
+          pageSize: v.por,
+          showSizeChanger: true,
+          pageSizeOptions: [10, 20, 30, 40, 50, 100],
+          showTotal: (total, [a, b]) => `${a}–${b} de ${total} registros`,
+        }}
+        locale={{
+          emptyText: hayFiltros ? (
+            <EstadoVacio
+              titulo="Sin resultados"
+              detalle="Pruebe con otra palabra o quite un filtro."
+            />
+          ) : (
+            <EstadoVacio
+              titulo="Todavía no hay registros"
+              detalle={
+                t.nuevo && !sinNuevo
+                  ? `Use «${t.nuevo}» para agregar el primero.`
+                  : 'Aparecerán aquí cuando existan.'
+              }
+            />
+          ),
+        }}
       />
-      {dialogo?.tipo === 'ver' && (
-        <VerRegistro
-          catalogo={catalogo}
-          columnas={columnas}
-          registro={dialogo.registro}
-          alEditar={() => setDialogo({ tipo: 'editar', registro: dialogo.registro })}
-          alCerrar={() => setDialogo(null)}
+      {dialogo?.tipo === 'ver' && elegido && (
+        <DialogoVer
+          tabla={id}
+          registro={elegido}
+          alCerrar={cerrar}
+          alEditar={() => setDialogo({ tipo: 'editar', n: elegido.n })}
+          alMover={(x) => estado.transitar(id, elegido, x)}
         />
       )}
-      {(dialogo?.tipo === 'editar' || dialogo?.tipo === 'nuevo') && (
-        <EditarRegistro
-          catalogo={catalogo}
-          columnas={columnas}
-          registro={dialogo.tipo === 'editar' ? dialogo.registro : null}
-          alCerrar={() => setDialogo(null)}
+      {(dialogo?.tipo === 'nuevo' || (dialogo?.tipo === 'editar' && elegido)) && (
+        <DialogoEditar
+          tabla={id}
+          registro={elegido ?? null}
+          padre={padre}
+          selector={v.selector}
+          alCerrar={cerrar}
+          alGuardar={(r, nuevo) => nuevo && cambiar({ pag: cfg.paginaDe(id, v, padre, r.n) })}
         />
       )}
-      {dialogo?.tipo === 'eliminar' && (
-        <EliminarRegistro
-          catalogo={catalogo}
-          registro={dialogo.registro}
-          titulo={titulo(dialogo.registro)}
-          deshabilitando={estado.isPending}
-          alDeshabilitar={() => cambiarEstado(dialogo.registro, false)}
-          alCerrar={() => setDialogo(null)}
+      {dialogo?.tipo === 'eliminar' && elegido && (
+        <DialogoEliminar
+          tabla={id}
+          registro={elegido}
+          alCerrar={cerrar}
+          alDeshabilitar={() => estado.cambiarActivo(id, elegido)}
+        />
+      )}
+      {dialogo?.tipo === 'probar' && elegido && (
+        <DialogoPrueba tabla={id} registro={elegido} cual={dialogo.cual} alCerrar={cerrar} />
+      )}
+      {estado.motivo && (
+        <DialogoMotivo
+          pedido={estado.motivo}
+          ocupado={estado.ocupado}
+          alCerrar={estado.cancelarMotivo}
         />
       )}
     </>
-  );
-}
-
-function VerRegistro({
-  catalogo,
-  columnas,
-  registro: r,
-  alEditar,
-  alCerrar,
-}: {
-  catalogo: Catalogo;
-  columnas: string[];
-  registro: RegistroCatalogo;
-  alEditar: () => void;
-  alCerrar: () => void;
-}) {
-  const { nombreDe } = useCatalogos();
-  return (
-    <Modal
-      open
-      title={r.valores[0]}
-      onCancel={alCerrar}
-      footer={[
-        <Button key="cerrar" onClick={alCerrar}>
-          Cerrar
-        </Button>,
-        <Button key="editar" type="primary" icon={<EditOutlined />} onClick={alEditar}>
-          Editar
-        </Button>,
-      ]}
-    >
-      <p className="texto-suave">
-        {catalogo.nombre} · {r.activo ? 'Activo' : 'Inactivo'}
-        {r.usado ? ' · En uso' : ''}
-      </p>
-      <Descriptions
-        column={1}
-        size="small"
-        items={columnas.map((c, i) => ({ key: c, label: c, children: r.valores[i] }))}
-      />
-      <h3 className="registros__subtitulo">Historial de cambios</h3>
-      <Timeline
-        items={[...r.hist].reverse().map((h, i) => ({
-          key: i,
-          color: h.u === 'sistema' ? 'gray' : 'blue',
-          children: (
-            <>
-              <strong>{h.a}</strong> · {hora(h.h)}
-              <small className="registros__quien">{nombreDe(h.u)}</small>
-              {h.d && <p>{h.d}</p>}
-            </>
-          ),
-        }))}
-      />
-    </Modal>
-  );
-}
-
-function EditarRegistro({
-  catalogo,
-  columnas,
-  registro: r,
-  alCerrar,
-}: {
-  catalogo: Catalogo;
-  columnas: string[];
-  registro: RegistroCatalogo | null;
-  alCerrar: () => void;
-}) {
-  const usuario = useUsuario();
-  const { notification } = App.useApp();
-  const guardar = useGuardarRegistro();
-  const [form] = Form.useForm<Record<string, string>>();
-  const iniciales = Object.fromEntries(columnas.map((_, i) => [`c${i}`, r?.valores[i] ?? '']));
-
-  const enviar = (v: Record<string, string>) =>
-    guardar.mutate(
-      {
-        catalogo: catalogo.id,
-        n: r?.n ?? null,
-        valores: columnas.map((_, i) => v[`c${i}`] ?? ''),
-        usuario: usuario.id,
-      },
-      {
-        onSuccess: (cambios) => {
-          alCerrar();
-          if (!r)
-            return notification.success({
-              message: 'Registro creado',
-              description: `«${v.c0.trim()}» ya aparece en la lista.`,
-            });
-          if (!cambios.length)
-            return notification.info({
-              message: 'Sin cambios',
-              description: 'El registro quedó igual.',
-            });
-          return notification.success({
-            message: 'Cambios guardados',
-            description: `${cambios.length === 1 ? 'Cambió' : 'Cambiaron'} ${cambios.join(', ').toLowerCase()}.`,
-          });
-        },
-        onError: (e) => {
-          if (e instanceof ErrorValidacion)
-            form.setFields(Object.entries(e.errores).map(([name, m]) => ({ name, errors: [m] })));
-        },
-      },
-    );
-
-  return (
-    <Modal
-      open
-      title={r ? `Editar ${r.valores[0]}` : 'Nuevo registro'}
-      onCancel={alCerrar}
-      okText={r ? 'Guardar cambios' : 'Crear registro'}
-      cancelText="Descartar"
-      okButtonProps={{ htmlType: 'submit', form: 'form-registro', loading: guardar.isPending }}
-      destroyOnHidden
-    >
-      <p className="texto-suave">{catalogo.nombre}</p>
-      <Form
-        id="form-registro"
-        form={form}
-        layout="vertical"
-        requiredMark={false}
-        initialValues={iniciales}
-        onFinish={enviar}
-        className="registros__campos"
-      >
-        {columnas.map((c, i) => (
-          <Form.Item key={c} name={`c${i}`} label={c}>
-            <Input maxLength={120} autoFocus={i === 0} />
-          </Form.Item>
-        ))}
-      </Form>
-    </Modal>
-  );
-}
-
-function EliminarRegistro({
-  catalogo,
-  registro: r,
-  titulo,
-  deshabilitando,
-  alDeshabilitar,
-  alCerrar,
-}: {
-  catalogo: Catalogo;
-  registro: RegistroCatalogo;
-  titulo: string;
-  deshabilitando: boolean;
-  alDeshabilitar: () => void;
-  alCerrar: () => void;
-}) {
-  const { notification } = App.useApp();
-  const eliminar = useEliminarRegistro();
-  if (r.usado)
-    return (
-      <Modal
-        open
-        title={`No se puede eliminar ${titulo}`}
-        onCancel={alCerrar}
-        cancelText="Cancelar"
-        okText="Deshabilitar"
-        okButtonProps={{ hidden: !r.activo, loading: deshabilitando }}
-        onOk={alDeshabilitar}
-      >
-        <Alert
-          type="warning"
-          showIcon
-          icon={<WarningOutlined />}
-          message="Este registro ya se usó"
-          description="Hay operaciones que lo usan y deben conservarlo para su trazabilidad. Puede deshabilitarlo: deja de aparecer en las listas, pero sigue en el historial."
-        />
-      </Modal>
-    );
-  return (
-    <Modal
-      open
-      title={`¿Eliminar ${titulo}?`}
-      onCancel={alCerrar}
-      cancelText="Cancelar"
-      okText="Eliminar"
-      okButtonProps={{ danger: true, icon: <DeleteOutlined />, loading: eliminar.isPending }}
-      onOk={() =>
-        eliminar.mutate(
-          { catalogo: catalogo.id, n: r.n },
-          {
-            onSuccess: () => {
-              alCerrar();
-              notification.success({
-                message: 'Registro eliminado',
-                description: `«${titulo}» ya no está en la lista.`,
-              });
-            },
-          },
-        )
-      }
-    >
-      <p>
-        Se eliminará <strong>{titulo}</strong> de {catalogo.nombre.toLowerCase()}. Esta acción no se
-        puede deshacer.
-      </p>
-    </Modal>
   );
 }

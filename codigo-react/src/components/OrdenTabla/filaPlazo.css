@@ -37,3 +37,11 @@
 .ant-table-thead .ant-table-column-title {
   flex: none;
 }
+/* La flecha activa usa el azul de texto para que se distinga también en tema oscuro */
+.ant-table-thead .ant-table-column-sorter-up.active,
+.ant-table-thead .ant-table-column-sorter-down.active {
+  color: var(--orion-acento-texto);
+}
+.ant-pagination .ant-pagination-item-active a {
+  color: var(--orion-acento-texto);
+}

@@ -2,7 +2,7 @@ import { StarOutlined } from '@ant-design/icons';
 import { Layout, Menu } from 'antd';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CATALOGOS } from '@/domain/configuracion';
+import { CFG_PANTALLAS } from '@/domain/configuracion';
 import { usePreferencias } from '@/providers/PreferenciasProvider';
 import { useUsuario } from '@/providers/SesionProvider';
 import { seccionActiva, useSecciones } from './navegacion';
@@ -24,7 +24,7 @@ export function MenuLateral({ fijo, alFijar }: Props) {
   const navegar = useNavigate();
   const { puede } = useUsuario();
   const { favoritos } = usePreferencias();
-  const accesos = puede('configurar') ? CATALOGOS.filter((c) => favoritos.includes(c.id)) : [];
+  const accesos = puede('configurar') ? CFG_PANTALLAS.filter((c) => favoritos.includes(c.id)) : [];
   const abierto = fijo || asomado;
 
   return (

@@ -1215,7 +1215,7 @@ time { font-variant-numeric: tabular-nums; color: var(--tinta-2); white-space: n
   .tabla--bandeja td[data-col="Acciones"] { grid-column: 1 / -1; text-align: left; }
   .tabla--bandeja td[data-col="Acciones"] .boton { width: 100%; }
 }
-.en-definicion { display: inline-block; margin-left: var(--e-2); padding: 0 var(--e-2); border-radius: 1rem; background: var(--advertencia-suave); color: var(--advertencia); font-size: .6875rem; font-weight: 600; vertical-align: middle; }
+.en-definicion { display: inline-block; margin-left: var(--e-2); padding: 0 var(--e-2); border-radius: 1rem; background: var(--violeta-suave); color: var(--violeta); font-size: .6875rem; font-weight: 600; vertical-align: middle; }
 
 /* ==================== 25. Registros de configuración ==================== */
 /* Acciones homologadas en todas las tablas: Ver, Editar y Eliminar (Iniciativas parte 2) */
@@ -1276,7 +1276,7 @@ th[aria-sort] { padding: 0; }
 .orden__flechas i { width: 0; height: 0; border: .25rem solid transparent; opacity: .35; }
 .orden__flechas i:first-child { border-bottom-color: currentColor; border-top-width: 0; }
 .orden__flechas i:last-child { border-top-color: currentColor; border-bottom-width: 0; }
-.orden--asc .orden__flechas i:first-child, .orden--desc .orden__flechas i:last-child { opacity: 1; color: var(--acento); }
+.orden--asc .orden__flechas i:first-child, .orden--desc .orden__flechas i:last-child { opacity: 1; color: var(--acento-texto); }
 
 /* Anterior y Siguiente en el detalle */
 .dialogo__recorrido { display: inline-flex; align-items: center; gap: var(--e-2); margin-left: auto; font-size: .8125rem; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
@@ -1301,3 +1301,133 @@ th[aria-sort] { padding: 0; }
 .alertas-cero p { max-width: 20rem; color: var(--tinta-2); font-size: .8125rem; }
 @keyframes alertas-cero { from { scale: .4; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .alertas-cero__numero { animation: none; } }
+
+/* ==========================================================================
+   30. Configuración por tipos, tablas con filtros y autocompletado (23-dic-2026)
+   ========================================================================== */
+.configuracion__buscar { width: min(28rem, 100%); }
+.configuracion__atajos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: var(--e-5); }
+.configuracion__atajos .configuracion__accesos { grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: var(--e-2); }
+.configuracion__atajos .configuracion__ir { padding: var(--e-2) 0; }
+.configuracion__recientes .configuracion__accesos li { background: var(--panel-2); }
+.configuracion__tipos { padding-block: var(--e-2) var(--e-4); }
+.configuracion__tipos .pestanas button { padding: var(--e-3) var(--e-4); font-size: 1rem; }
+.configuracion__tipo { grid-column: 1 / -1; margin-top: var(--e-2); }
+.configuracion__ir .en-definicion { margin-left: 0; }
+.pestanas--pagina { margin-bottom: var(--e-4); padding: 0; }
+.panel > .mensaje, .pestana-cfg > .mensaje { margin-bottom: var(--e-4); }
+.mensaje--pendiente { background: var(--violeta-suave); color: var(--violeta); }
+.mensaje--exito { background: var(--exito-suave); color: var(--exito); }
+.migas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); color: var(--tinta-2); font-size: .8125rem; }
+
+.autocompletar { position: relative; color: var(--tinta); }
+.autocompletar__lista { position: absolute; z-index: 12; top: calc(100% + .25rem); left: 0; right: 0; min-width: min(18rem, 80vw); max-height: 20rem; overflow-y: auto; padding: var(--e-1); border: .0625rem solid var(--borde); border-radius: var(--radio-m); background: var(--panel); box-shadow: var(--sombra-alta); }
+.autocompletar__lista [role="option"] { padding: var(--e-2) var(--e-3); border-radius: var(--radio-s); cursor: pointer; }
+.autocompletar__lista [role="option"] :is(span, small) { display: block; overflow-wrap: anywhere; }
+.autocompletar__lista [role="option"]:hover, .autocompletar__lista [aria-selected="true"] { background: var(--acento-suave); }
+.autocompletar__grupo { padding: var(--e-2) var(--e-3) var(--e-1); color: var(--tinta-2); font-size: .75rem; font-weight: 600; }
+
+.catalogo__barra { justify-content: flex-start; align-items: flex-end; gap: var(--e-3) var(--e-4); }
+.catalogo__barra .autocompletar { width: min(18rem, 100%); }
+.catalogo__barra .filtro { display: grid; gap: var(--e-1); width: min(12rem, 100%); }
+.catalogo__barra > .casilla, .catalogo__barra > p { min-height: 2.75rem; display: inline-flex; align-items: center; }
+.catalogo__barra .boton { margin-left: 0; }
+.catalogo__botones { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-left: auto; }
+.catalogo__nota { margin-bottom: var(--e-3); color: var(--tinta-2); }
+.casilla { display: inline-flex; align-items: center; gap: var(--e-2); }
+.casilla small { display: block; }
+.tabla-catalogo.tabla-catalogo th:has(.orden) { padding: 0; }
+.tabla-catalogo td { min-width: 5rem; max-width: 24rem; }
+.tabla-catalogo .cifra { white-space: nowrap; }
+.tabla-catalogo .acciones-registro { position: sticky; right: 0; background: var(--panel); box-shadow: -.5rem 0 .5rem -.5rem rgb(27 33 80 / .18); }
+.tabla-catalogo thead .acciones-registro { background: var(--acento-suave); }
+.celda-sub { display: block; }
+.si-cfg { display: inline-flex; align-items: center; gap: var(--e-1); }
+.si-cfg .ico { color: var(--exito); }
+[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.acciones-registro .boton-icono[aria-disabled="true"], .acciones-registro .boton-icono[aria-disabled="true"]:hover { background: none; color: var(--tinta-2); }
+.estado-cfg { display: inline-block; padding: 0 var(--e-2); border-radius: 1rem; background: var(--panel-2); color: var(--tinta-2); font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.estado-cfg--activo { background: var(--exito-suave); color: var(--exito); }
+.estado-cfg--pendiente { background: var(--acento-suave); color: var(--acento-texto); }
+
+.campos-registro { align-items: start; }
+.campos-registro__seccion, .campo--ancho { grid-column: 1 / -1; }
+.campos-registro .campos-registro__seccion { margin: var(--e-2) 0 0; }
+.campo--si { align-self: center; }
+.campo legend { font-size: .8125rem; font-weight: 500; }
+.prueba__nota { margin-bottom: var(--e-4); }
+#prueba-resultado { margin-top: var(--e-4); }
+#prueba-resultado .mensaje { margin-bottom: 0; }
+.asistente-dir { margin-top: var(--e-2); padding: var(--e-3); border-radius: var(--radio-m); background: var(--panel-2); }
+.asistente-dir summary { display: flex; align-items: center; gap: var(--e-2); font-weight: 600; color: var(--acento-texto); }
+.asistente-dir .campos-registro { margin-top: var(--e-3); grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); }
+.asistente-dir__vista { margin: var(--e-3) 0; }
+.campo:has(.asistente-dir) { grid-column: 1 / -1; }
+.detalle-cfg { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-3); }
+.detalle-cfg h2 { font-size: 1.25rem; }
+.detalle-cfg__acciones { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.pestana-cfg h3 { margin: var(--e-5) 0 var(--e-3); }
+
+/* Parámetros */
+.acordeon + .acordeon { margin-top: var(--e-3); }
+.acordeon { border: .0625rem solid var(--borde); border-radius: var(--radio-m); overflow: hidden; }
+.pestana-cfg .acordeon h3 { margin: 0; }
+.acordeon h3 button { display: flex; align-items: center; gap: var(--e-3); width: 100%; min-height: 3rem; padding: var(--e-2) var(--e-4); border: 0; background: var(--panel-2); font-weight: 600; text-align: left; }
+.acordeon h3 small { margin-left: auto; font-weight: 400; }
+.acordeon h3 .ico { transition: rotate .15s; }
+.acordeon [aria-expanded="true"] .ico { rotate: 90deg; }
+.acordeon li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(6rem, 14rem) auto; align-items: center; gap: var(--e-4); padding: var(--e-3) var(--e-4); border-top: .0625rem solid var(--borde); }
+.acordeon li strong { font-weight: 500; }
+.acordeon li p { color: var(--tinta-2); font-size: .8125rem; }
+.acordeon li small { display: flex; align-items: center; gap: var(--e-1); margin-top: var(--e-1); }
+.parametro__valor { font-weight: 600; overflow-wrap: anywhere; }
+.editor-mensaje__datos { margin: var(--e-4) 0; }
+.variables { display: grid; gap: var(--e-2); }
+.variables li { display: flex; align-items: center; gap: var(--e-4); padding: var(--e-2) var(--e-3); border-radius: var(--radio-s); background: var(--panel-2); }
+.variables small { display: block; }
+.variables .boton { margin-left: auto; }
+
+/* Festivos en calendario */
+.selector-cfg { margin-bottom: var(--e-4); }
+.selector-cfg button { min-height: 2.25rem; padding: 0 var(--e-4); }
+.anio { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: var(--e-5); }
+.pestana-cfg .anio__mes h3 { margin: 0 0 var(--e-2); }
+.anio__mes ol { display: grid; grid-template-columns: repeat(7, 1fr); gap: .125rem; text-align: center; font-variant-numeric: tabular-nums; }
+.anio__mes li { display: grid; place-items: center; min-height: 2rem; }
+.anio__mes button { width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: #2f55e0; color: #fff; font-weight: 600; }
+.anio__nombre, .anio__fin { color: var(--tinta-2); }
+.anio__paso { display: flex; align-items: center; gap: var(--e-2); min-height: 2.75rem; font-size: 1.0625rem; }
+
+/* Vincular tercero */
+.pasos-cfg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e-3); margin-bottom: var(--e-5); }
+.pasos-cfg li { display: flex; align-items: center; gap: var(--e-2); padding-bottom: var(--e-3); border-bottom: .1875rem solid var(--borde); color: var(--tinta-2); font-weight: 500; }
+.pasos-cfg li > span { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border-radius: 50%; background: var(--panel-2); font-size: .8125rem; }
+.pasos-cfg .hecho { border-color: var(--acento); }
+.pasos-cfg [aria-current] { border-color: var(--acento); color: var(--tinta); font-weight: 600; }
+.pasos-cfg [aria-current] > span { background: #2f55e0; color: #fff; }
+.pestana-cfg h2 + p { margin-top: var(--e-1); }
+.pestana-cfg :is(h2, h2 + p) + :is(.campos-registro, .datos, .vincular__lineas) { margin-top: var(--e-4); }
+.vincular__hallado { margin-top: var(--e-5); }
+.vincular__lineas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--e-4); margin-bottom: var(--e-4); }
+.vincular__lineas fieldset { display: grid; align-content: start; gap: var(--e-3); padding: var(--e-4); border: .0625rem solid var(--borde); border-radius: var(--radio-m); }
+.vincular__lineas legend { float: left; width: 100%; font-weight: 600; }
+.vincular__datos { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: var(--e-6); align-items: start; }
+.vincular__datos section + section { margin-top: var(--e-6); }
+.vincular__datos aside { position: sticky; top: 7rem; padding: var(--e-4); border-radius: var(--radio-m); background: var(--panel-2); }
+.requisitos { display: grid; gap: var(--e-3); margin: var(--e-3) 0; }
+.requisitos li { display: flex; gap: var(--e-2); color: var(--tinta-2); }
+.requisitos .hecho .ico { color: var(--exito); }
+.requisitos small { display: block; }
+.requisitos .en-definicion { margin-left: 0; }
+.vincular__lista { display: grid; gap: var(--e-2); margin: var(--e-3) 0; }
+.vincular__lista li { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: var(--e-1) var(--e-3); border-radius: var(--radio-s); background: var(--acento-suave); }
+.vincular__fin { display: grid; justify-items: center; gap: var(--e-2); padding: var(--e-6) var(--e-4); text-align: center; }
+.vincular__fin > .ico { font-size: 2.5rem; color: var(--exito); }
+@media (max-width: 60rem) { .vincular__datos { grid-template-columns: minmax(0, 1fr); } .vincular__datos aside { position: static; } }
+@media (max-width: 48rem) {
+  .acordeon li { grid-template-columns: minmax(0, 1fr) auto; } .acordeon li > div { grid-column: 1 / -1; }
+  .pasos-cfg li:not([aria-current]) { font-size: 0; } .pasos-cfg { grid-template-columns: auto auto auto 1fr; }
+  .tabla-catalogo .acciones-registro { position: static; box-shadow: none; }
+  .tabla-catalogo td:first-child { white-space: nowrap; }
+  .catalogo__botones { margin-left: 0; width: 100%; } .catalogo__botones .boton { flex: 1; }
+}

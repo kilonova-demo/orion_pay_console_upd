@@ -1,0 +1,18 @@
+.detalle-registro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--orion-e3);
+}
+.detalle-registro h2 {
+  font-size: 1.25rem;
+}
+.detalle-registro__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--orion-e2);
+}
+.detalle-registro + .ant-tabs .ant-tabs-content-holder {
+  padding-top: var(--orion-e4);
+}

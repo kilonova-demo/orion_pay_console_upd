@@ -16,6 +16,7 @@ import * as configuracion from './mock/configuracion';
 import { MESES, obtenerResumen } from './mock/gerencia';
 import * as servidor from './mock/servidor';
 
+export type { Configuracion } from './mock/configuracion';
 export { ErrorValidacion } from './mock/servidor';
 
 /** Imita la espera de la red. */
@@ -49,36 +50,27 @@ export const pagosApi = {
 
   obtenerMeses: () => responderEn(LECTURA, () => MESES),
   obtenerResumen: (mes: string) => responderEn(LECTURA, () => obtenerResumen(mes)),
-  obtenerTabla: (catalogo: string) =>
-    responderEn(LECTURA, () => configuracion.obtenerTabla(catalogo)),
-  listarRegistros: (catalogo: string) =>
-    responderEn(LECTURA, () => configuracion.listarRegistros(catalogo)),
-  guardarRegistro: (p: {
-    catalogo: string;
-    n: number | null;
-    valores: string[];
-    usuario: UsuarioId;
-  }) =>
-    responderEn(ESCRITURA, () =>
-      configuracion.guardarRegistro(p.catalogo, p.n, p.valores, p.usuario, servidor.horaActual()),
-    ),
-  eliminarRegistro: (p: { catalogo: string; n: number }) =>
-    responderEn(ESCRITURA, () => configuracion.eliminarRegistro(p.catalogo, p.n)),
-  cambiarEstadoRegistro: (p: {
-    catalogo: string;
-    n: number;
-    activo: boolean;
-    usuario: UsuarioId;
-  }) =>
-    responderEn(ESCRITURA, () =>
-      configuracion.cambiarEstadoRegistro(
-        p.catalogo,
-        p.n,
-        p.activo,
-        p.usuario,
-        servidor.horaActual(),
-      ),
-    ),
+  leerConfiguracion: () => responderEn(LECTURA, configuracion.leer),
+  guardarRegistro: (p: Parameters<typeof configuracion.guardar>[0]) =>
+    responderEn(ESCRITURA, () => configuracion.guardar(p)),
+  eliminarRegistro: (p: Parameters<typeof configuracion.eliminar>[0]) =>
+    responderEn(ESCRITURA, () => configuracion.eliminar(p)),
+  cambiarActivo: (p: Parameters<typeof configuracion.cambiarActivo>[0]) =>
+    responderEn(ESCRITURA, () => configuracion.cambiarActivo(p)),
+  cambiarEnLinea: (p: Parameters<typeof configuracion.cambiarEnLinea>[0]) =>
+    responderEn(ESCRITURA, () => configuracion.cambiarEnLinea(p)),
+  transitarRegistro: (p: Parameters<typeof configuracion.transitar>[0]) =>
+    responderEn(ESCRITURA, () => configuracion.transitar(p)),
+  copiarLunes: (p: Parameters<typeof configuracion.copiarLunes>[0]) =>
+    responderEn(ESCRITURA, () => configuracion.copiarLunes(p)),
+  guardarParametro: (p: Parameters<typeof configuracion.guardarParametro>[0]) =>
+    responderEn(ESCRITURA, () => configuracion.guardarParametro(p)),
+  guardarMensaje: (p: Parameters<typeof configuracion.guardarMensaje>[0]) =>
+    responderEn(ESCRITURA, () => configuracion.guardarMensaje(p)),
+  probarRegla: (p: Parameters<typeof configuracion.probar>[0]) =>
+    responderEn(ESCRITURA, () => configuracion.probar(p)),
+  guardarVinculacion: (p: Parameters<typeof configuracion.guardarVinculacion>[0]) =>
+    responderEn(ESCRITURA, () => configuracion.guardarVinculacion(p)),
 
   guardarTiempos: (tiempos: Tiempos, usuario: UsuarioId) =>
     responderEn(ESCRITURA, () => servidor.guardarTiempos(tiempos, usuario)),

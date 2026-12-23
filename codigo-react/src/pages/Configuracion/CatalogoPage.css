@@ -1,46 +1,17 @@
-.catalogo__barra {
-  display: flex;
+.catalogo__migas {
+  display: inline-flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--orion-e2) var(--orion-e4);
-  margin-bottom: var(--orion-e4);
-  color: var(--orion-tinta2);
-}
-.catalogo__buscar.ant-input-affix-wrapper {
-  width: min(20rem, 100%);
-}
-.catalogo__barra > .ant-btn {
-  margin-left: auto;
-}
-
-/* Acciones homologadas: Ver, Editar y Eliminar (Iniciativas parte 2) */
-.registros__acciones {
-  display: inline-flex;
-  gap: var(--orion-e1);
-  color: var(--orion-acento-texto);
-}
-.registros__estado {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--orion-e2);
-  white-space: nowrap;
-}
-.registros__fila--inactiva td:not(:nth-last-child(-n + 2)) {
-  color: var(--orion-tinta2);
-  text-decoration: line-through;
-}
-.registros__subtitulo {
-  margin: var(--orion-e5) 0 var(--orion-e3);
-}
-.registros__quien {
-  display: block;
-  color: var(--orion-tinta2);
-}
-.registros__campos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  align-items: baseline;
   gap: 0 var(--orion-e4);
+  padding-block: var(--orion-e3);
+  white-space: normal;
+}
+.catalogo__migas small {
+  color: var(--orion-tinta2);
+  font-weight: 400;
+}
+.catalogo__aviso.ant-alert {
+  margin-bottom: var(--orion-e4);
 }
 
 /* Tipos de operación */

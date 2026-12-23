@@ -1,0 +1,41 @@
+.ficha-registro .ant-descriptions-item-label {
+  color: var(--orion-tinta2);
+  font-size: 0.75rem;
+}
+.ficha-registro .ant-descriptions-item-content {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ficha-registro__titulo {
+  margin: var(--orion-e5) 0 var(--orion-e4);
+}
+.ficha-registro__quien {
+  display: block;
+  color: var(--orion-tinta2);
+}
+.estado-flujo {
+  display: inline-block;
+  padding: 0 var(--orion-e2);
+  border-radius: 1rem;
+  background: var(--orion-panel2);
+  color: var(--orion-tinta2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.estado-flujo--activo {
+  background: var(--orion-exito-suave);
+  color: var(--orion-exito);
+}
+.estado-flujo--pendiente {
+  background: var(--orion-acento-suave);
+  color: var(--orion-acento-texto);
+}
+/* Acción que no se permite: sigue enfocable y explica por qué */
+.apagado.ant-btn {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ficha-registro .ant-descriptions-item-content {
+  padding-bottom: var(--orion-e3);
+}

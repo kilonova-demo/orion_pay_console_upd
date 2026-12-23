@@ -1,0 +1,30 @@
+.parametros li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(6rem, 14rem) auto;
+  align-items: center;
+  gap: var(--orion-e4);
+  padding: var(--orion-e3) 0;
+}
+.parametros li + li {
+  border-top: 0.0625rem solid var(--orion-borde);
+}
+.parametros li p,
+.parametros li small {
+  color: var(--orion-tinta2);
+  font-size: 0.8125rem;
+}
+.parametros li strong {
+  font-weight: 500;
+}
+.parametros__valor {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 48rem) {
+  .parametros li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .parametros li > div {
+    grid-column: 1 / -1;
+  }
+}

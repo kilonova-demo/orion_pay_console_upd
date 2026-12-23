@@ -1,6 +1,3 @@
-.configuracion__buscar.ant-input-affix-wrapper {
-  width: min(24rem, 100%);
-}
 .configuracion {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
@@ -11,7 +8,7 @@
   border: 0;
   margin-bottom: calc(-1 * var(--orion-e5));
 }
-.configuracion__favoritos {
+.configuracion__ancho {
   grid-column: 1 / -1;
 }
 .configuracion li {
@@ -50,20 +47,7 @@
   background: var(--orion-acento-suave);
 }
 
-/* Catálogos de flujo que siguen en definición con negocio */
-.en-definicion {
-  margin-left: var(--orion-e2);
-  padding: 0 var(--orion-e2);
-  border-radius: 1rem;
-  background: var(--orion-advertencia-suave);
-  color: var(--orion-advertencia);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  vertical-align: middle;
-}
-
-/* Favoritos y recientes muestran su límite (Configuración de inicio) */
-.configuracion__favoritos h2 small {
+.configuracion h2 small {
   margin-left: var(--orion-e2);
   color: var(--orion-tinta2);
   font-size: 0.8125rem;
@@ -71,4 +55,25 @@
 }
 .configuracion__recientes .configuracion__accesos li {
   background: var(--orion-panel2);
+}
+.configuracion__atajos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+  gap: var(--orion-e5);
+}
+.configuracion__atajos .configuracion__accesos {
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  gap: var(--orion-e2);
+}
+.configuracion__atajos .configuracion__accesos a {
+  padding: var(--orion-e2) 0;
+}
+.configuracion__tipos > .ant-card-body {
+  padding-block: var(--orion-e2) var(--orion-e4);
+}
+.configuracion__hallados {
+  display: contents;
+}
+.configuracion__tipo {
+  grid-column: 1 / -1;
 }

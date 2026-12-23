@@ -1,0 +1,49 @@
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  align-items: start;
+  gap: 0 var(--orion-e4);
+}
+.campos__ancho,
+.campos__seccion {
+  grid-column: 1 / -1;
+}
+.campos__seccion {
+  margin: var(--orion-e2) 0 var(--orion-e3);
+}
+.campos__opcional {
+  margin-left: var(--orion-e1);
+  color: var(--orion-tinta2);
+  font-weight: 400;
+}
+.campos__pendiente {
+  display: block;
+}
+.campos .ant-input-number,
+.campos .ant-picker {
+  width: 100%;
+}
+.campos .ant-form-item:has(> .ant-row .ant-checkbox-wrapper:only-child) {
+  margin-block: 1.75rem var(--orion-e4);
+}
+.campos__ancho .ant-form-item {
+  margin-block-start: 0;
+}
+.asistente-direccion {
+  margin-bottom: var(--orion-e4);
+  padding: var(--orion-e3);
+  border-radius: var(--orion-radio-m);
+  background: var(--orion-panel2);
+}
+.asistente-direccion summary {
+  color: var(--orion-acento-texto);
+  font-weight: 600;
+  cursor: pointer;
+}
+.asistente-direccion .campos {
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  margin-top: var(--orion-e3);
+}
+.asistente-direccion__vista {
+  margin-bottom: var(--orion-e3);
+}

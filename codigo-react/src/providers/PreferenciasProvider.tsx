@@ -9,7 +9,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { FAVORITOS_INICIALES, RECIENTES_INICIALES } from '@/domain/configuracion';
+import { FAVORITOS_INICIALES, RECIENTES_INICIALES, vigentes } from '@/domain/configuracion';
 import { aplicarIdioma, idiomaInicial, type Idioma } from '@/i18n/idioma';
 import { crearTemaAntd } from '@/theme/antdTheme';
 import { aplicarTokens, type Tema } from '@/theme/tokens';
@@ -61,12 +61,12 @@ export function PreferenciasProvider({ children }: PropsWithChildren) {
   const [idioma, setIdioma] = useState<Idioma>(() => idiomaInicial(almacen.leer('orion-idioma')));
   const [asistente, setAsistente] = useState(() => almacen.leer('orion-asistente') !== 'no');
 
-  const [favoritos, setFavoritos] = useState(
-    () => almacen.leer('orion-favoritos')?.split(',').filter(Boolean) ?? FAVORITOS_INICIALES,
+  const [favoritos, setFavoritos] = useState(() =>
+    vigentes(almacen.leer('orion-favoritos')?.split(',') ?? FAVORITOS_INICIALES),
   );
 
-  const [recientes, setRecientes] = useState(
-    () => almacen.leer('orion-recientes')?.split(',').filter(Boolean) ?? RECIENTES_INICIALES,
+  const [recientes, setRecientes] = useState(() =>
+    vigentes(almacen.leer('orion-recientes')?.split(',') ?? RECIENTES_INICIALES),
   );
 
   useLayoutEffect(() => aplicarTokens(tema), [tema]);
@@ -103,13 +103,13 @@ export function PreferenciasProvider({ children }: PropsWithChildren) {
           ? favoritos.filter((f) => f !== id)
           : [...favoritos, id];
         setFavoritos(lista);
-        almacen.guardar('orion-favoritos', lista.join(','));
+        almacen.guardar('orion-favoritos', JSON.stringify(lista));
       },
       recientes,
       anotarReciente: (id, maximo) => {
         setRecientes((antes) => {
           const lista = [id, ...antes.filter((r) => r !== id)].slice(0, maximo);
-          almacen.guardar('orion-recientes', lista.join(','));
+          almacen.guardar('orion-recientes', JSON.stringify(lista));
           return lista;
         });
       },

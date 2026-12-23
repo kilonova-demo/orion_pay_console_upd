@@ -1,0 +1,122 @@
+/** Tipos de logica.js, que se copia de la versión HTML con herramientas/sincronizar.cjs. */
+import type {
+  Campo,
+  Captura,
+  ClavePrueba,
+  Contexto,
+  Errores,
+  Impacto,
+  Opcion,
+  Pantalla,
+  Parametro,
+  Registro,
+  Requisito,
+  ResultadoPrueba,
+  ResultadoVinculacion,
+  RolPosible,
+  Sugerencia,
+  Transicion,
+  Valores,
+  Vista,
+} from './tipos';
+type Padre = number | null;
+export const CFG_FINANCIERA: Campo[];
+export const CFG_DIRECCION_TERCERO: Campo[];
+export const CFG_CONTACTO_TERCERO: Campo[];
+export function cfgPlano(s: unknown): string;
+export function cfgTocan(q: string, texto: string): boolean;
+export function cfgPantalla(id: string | undefined): Pantalla | undefined;
+export function cfgRegistros(id: string): Registro[];
+export function cfgRegistro(id: string, n: number): Registro | undefined;
+export function cfgColumnas(id: string, p?: Padre): Campo[];
+export function cfgCampos(id: string, p?: Padre): Campo[];
+export function cfgAplica(c: Campo, v: Valores): boolean;
+export function cfgTitulo(id: string, r: Registro): string;
+export function cfgTexto(id: string, c: Campo, r: Registro): string;
+export function cfgVistaInicial(id: string): Vista;
+export function cfgListar(id: string, vista: Vista, p?: Padre): Registro[];
+export function cfgFiltros(id: string): [string, string][];
+export function cfgOpcionesFiltro(id: string, k: string, p?: Padre): string[];
+export function cfgSugerencias(
+  id: string,
+  q: string,
+  p: Padre,
+  vista: Vista,
+): { texto: string; detalle: string }[];
+export function cfgCamposForm(id: string, v: Valores, p?: Padre): Campo[];
+export function cfgObligatorio(c: Campo, v: Valores): boolean;
+export function cfgOpciones(c: Campo, v: Valores): Opcion[];
+export function cfgNuevo(id: string, x?: { p?: Padre; selector?: string }): Valores;
+export function cfgCompletar(id: string, v: Valores, p?: Padre): Valores;
+export function cfgErrorCampo(c: Campo, x: unknown): string;
+export function cfgErrorContacto(v: Valores): string;
+export function cfgValidar(id: string, v: Valores, n?: number | null, p?: Padre): Errores;
+export function cfgGuardar(
+  id: string,
+  n: number | null,
+  v: Valores,
+  ctx: Contexto,
+  p?: Padre,
+): { errores?: Errores; registro?: Registro; cambios?: string[]; nuevo?: boolean };
+export function cfgEnUso(id: string, r: Registro): boolean;
+export function cfgSinNuevo(id: string, p: Padre): string;
+export function cfgSinEliminar(id: string, r: Registro): string;
+export function cfgSinEditar(id: string): string;
+export function cfgPaginaDe(id: string, vista: Vista, p: Padre, n: number): number;
+export function cfgEliminar(id: string, n: number): boolean;
+export function cfgCambiarActivo(
+  id: string,
+  n: number,
+  activo: boolean,
+  ctx: Contexto,
+  motivo?: string,
+): Registro;
+export function cfgCambiarEnLinea(
+  id: string,
+  n: number,
+  k: string,
+  valor: boolean,
+  ctx: Contexto,
+): string;
+export function cfgTransiciones(id: string, r: Registro, u: string): Transicion[];
+export function cfgTransitar(
+  id: string,
+  n: number,
+  hacia: string,
+  ctx: Contexto,
+  motivo?: string,
+): boolean;
+export function cfgCopiarLunes(p: number, ctx: Contexto): number;
+export function cfgParametro(id: string): Parametro;
+export function cfgTextoParametro(x: Parametro): string;
+export function cfgBloqueo(x: Parametro): string;
+export function cfgGuardarParametro(
+  id: string,
+  valor: string | number | boolean,
+  motivo: string,
+  ctx: Contexto,
+): { errores?: Errores; cambio?: boolean };
+export function cfgVariables(
+  r: Registro,
+): { k: string; que: string; ejemplo: string; obligatoria: boolean }[];
+export function cfgEjemploMensaje(r: Registro, texto: string): string;
+export function cfgGuardarMensaje(n: number, en: boolean, texto: string, ctx: Contexto): string;
+export function cfgProbar(cual: ClavePrueba, v: Valores, n: number): ResultadoPrueba;
+export function cfgArmarDireccion(d: Valores): string;
+export function cfgOpcionesAsistente(categoria: string): string[];
+export function cfgBuscarTercero(v: Valores): Registro | undefined;
+export function cfgNivel(codigo: unknown): Valores;
+export function cfgRolesDe(n: number): Registro[];
+export function cfgRolesPosibles(n: number): RolPosible[];
+export function cfgImpacto(n: number, roles: number[]): Impacto;
+export function cfgCiudadesDe(pais: unknown): Opcion[];
+export function cfgAtributosDe(roles: number[]): Campo[];
+export function cfgCapturaVacia(): Captura;
+export function cfgRequisitos(n: number, roles: number[], cap: Captura): Requisito[];
+export function cfgGuardarVinculacion(
+  n: number,
+  roles: number[],
+  cap: Captura,
+  ctx: Contexto,
+): ResultadoVinculacion;
+export function cfgBuscarTodo(q: string, max?: number): Sugerencia[];

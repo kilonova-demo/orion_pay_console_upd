@@ -1,0 +1,11 @@
+.buscador-configuracion.ant-select {
+  width: min(28rem, 100%);
+}
+.sugerencia small {
+  display: block;
+  color: var(--orion-tinta2);
+  overflow-wrap: anywhere;
+}
+.ant-select-item-option-content:has(.sugerencia) {
+  white-space: normal;
+}

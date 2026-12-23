@@ -50,7 +50,7 @@ Acceso directo por perfil: `?perfil=psalazar` (gerencia), `emoreno` (jefe), `mca
 
 ## Dónde ajustar
 - Cliente (nombre, NIT, logo): `src/domain/cliente.ts` y `public/img/cliente_simbolo.svg`.
-- Catálogos, grupos y favoritos iniciales: `src/domain/configuracion.ts`. El menú, la búsqueda y las páginas los toman de ahí.
+- Pantallas, tablas, campos y reglas de Configuración: `src/domain/configuracion/`. `datos.js` y `logica.js` son copias generadas de la versión HTML; los favoritos iniciales están en `index.ts`.
 - Listas cautelares: textos en `src/domain/listas.ts` y coincidencias de ejemplo (`COINCIDENCIAS`) en `src/services/mock/semillas.ts`. El caso es PAG-000145, perfil Marcela Castro.
 - Plazos, alertas, festivos y cierre bancario iniciales: `src/domain/parametros.ts`. Jefatura los cambia en Configuración, Tiempos y alertas.
 - Cuentas contables: `src/domain/contabilidad.ts`. Son un ejemplo; contabilidad debe confirmarlas.

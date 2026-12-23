@@ -1,6 +1,6 @@
 # ORION · Pago a proveedores (consola actualizada)
 
-Maqueta funcional de ORION para el módulo de pago a proveedores, por Kilonova Soft. Versión del 22 de diciembre de 2026.
+Maqueta funcional de ORION para el módulo de pago a proveedores, por Kilonova Soft. Versión del 23 de diciembre de 2026.
 
 ## Qué hay en el repositorio
 
@@ -26,18 +26,23 @@ Para ver directo una propuesta de entrada, agregue `?intro=corporativa`, `?intro
 
 ## Novedades de esta versión
 
+- Configuración completa en una sola entrada del menú, agrupada en General, Por proceso y Terceros: 31 pantallas.
+- Todas las tablas de configuración tienen Ver, Editar y Eliminar, flechas de orden, filtros, búsqueda con sugerencias y formulario de alta.
+- Un buscador encuentra cualquier configuración, parámetro o registro.
+- Parámetros con bitácora, editor de mensajes, calendario de festivos, canales con aprobación y asistente para vincular terceros.
+- Lo que falta por definir lleva la etiqueta «Pendiente de definición».
 - Tres propuestas de animación de entrada y acceso con usuario y contraseña.
 - Nueva operación por tipo: el formulario pide solo lo que necesita cada tipo.
 - Firmas según el monto. Solo tesorería confirma el pago.
 - Comentarios y prórrogas en cualquier momento, y motivo obligatorio cuando la operación está vencida.
 - Columna Acciones homologada en las bandejas. El Histórico solo permite consultar.
-- Configuración: Tipos de operación editable, propuestas de flujo marcadas «En definición» y tablas con Ver, Editar y Eliminar.
+- Tipos de operación editable.
 - Menú del usuario con tema oscuro, pausa de animaciones, inglés, asistente Orión y cierre de sesión.
 - Bandeja con filtros (proveedor, negocio, tipo, etapa, alerta), agrupación con totales y cierre en bloque: una a una, por grupo o todas.
 - Bandeja en tarjetas (vista inicial) o en tabla, con 10 operaciones por página. Se recuerda la última vista elegida.
 - Al ordenar se resalta solo el encabezado de la columna y el degradado de urgencia recorre la fila sin cortes.
 - Flechas de orden en los encabezados de las tablas y botones Anterior y Siguiente en el detalle, en el mismo orden de la tabla.
-- Configuración: favoritos y recientes, y la tabla «Configuración de inicio» (máximo de favoritos, máximo de recientes y horario de acceso).
+- Configuración con favoritos y recientes. Sus límites se cambian en Parámetros generales.
 - Alertas con filtros Nuevas, Leídas y Todas, más filtro por nivel. «Limpiar todas» deja el contador en cero; las leídas siguen consultables.
 - Entrada corporativa con una foto de torres de oficinas de fondo y tres puntos breves, y entrada Modular con los conectores detrás de los módulos. En la versión React, los indicadores cuentan al aparecer.
 

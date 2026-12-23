@@ -26,8 +26,7 @@ export const claves = {
   saldos: (excepto: string) => ['pagos', 'saldos', excepto] as const,
   meses: ['gerencia', 'meses'] as const,
   resumen: (mes: string) => ['gerencia', 'resumen', mes] as const,
-  tabla: (id: string) => ['configuracion', id] as const,
-  registros: (id: string) => ['configuracion', 'registros', id] as const,
+  configuracion: ['configuracion'] as const,
   sincronizacion: (u: UsuarioId) => ['sincronizacion', u] as const,
 };
 
@@ -79,22 +78,40 @@ export const useResumenMensual = (mes: string) =>
     queryFn: () => pagosApi.obtenerResumen(mes),
     placeholderData: keepPreviousData,
   });
-export const useTablaCatalogo = (id: string) =>
-  useQuery({ queryKey: claves.tabla(id), queryFn: () => pagosApi.obtenerTabla(id) });
-export const useRegistros = (id: string) =>
-  useQuery({ queryKey: claves.registros(id), queryFn: () => pagosApi.listarRegistros(id) });
+/** Lecturas de configuración. Es undefined hasta que llegan los catálogos. */
+export const useConfiguracion = () =>
+  useQuery({
+    queryKey: claves.configuracion,
+    queryFn: pagosApi.leerConfiguracion,
+    staleTime: Infinity,
+  }).data;
 
-/** Cambios de una tabla de configuración: al terminar refrescan esa tabla. */
-function useCambioRegistro<V extends { catalogo: string }, R>(mutationFn: (v: V) => Promise<R>) {
+/** Máximo de favoritos y de recientes, según Parámetros generales. */
+export function useLimitesInicio() {
+  const cfg = useConfiguracion();
+  const valor = (id: string, porDefecto: number) => Number(cfg?.parametro(id).valor ?? porDefecto);
+  return { favoritos: valor('favoritos', 10), recientes: valor('recientes', 5) };
+}
+
+/** Cambios de configuración: al terminar se vuelven a leer los catálogos. */
+function useCambioConfiguracion<V, R>(mutationFn: (v: V) => Promise<R>) {
   const cliente = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: (_, v) => cliente.invalidateQueries({ queryKey: claves.registros(v.catalogo) }),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: claves.configuracion }),
   });
 }
-export const useGuardarRegistro = () => useCambioRegistro(pagosApi.guardarRegistro);
-export const useEliminarRegistro = () => useCambioRegistro(pagosApi.eliminarRegistro);
-export const useCambiarEstadoRegistro = () => useCambioRegistro(pagosApi.cambiarEstadoRegistro);
+export const useGuardarRegistro = () => useCambioConfiguracion(pagosApi.guardarRegistro);
+export const useEliminarRegistro = () => useCambioConfiguracion(pagosApi.eliminarRegistro);
+export const useCambiarActivo = () => useCambioConfiguracion(pagosApi.cambiarActivo);
+export const useCambiarEnLinea = () => useCambioConfiguracion(pagosApi.cambiarEnLinea);
+export const useTransitarRegistro = () => useCambioConfiguracion(pagosApi.transitarRegistro);
+export const useCopiarLunes = () => useCambioConfiguracion(pagosApi.copiarLunes);
+export const useGuardarParametro = () => useCambioConfiguracion(pagosApi.guardarParametro);
+export const useGuardarMensaje = () => useCambioConfiguracion(pagosApi.guardarMensaje);
+export const useGuardarVinculacion = () => useCambioConfiguracion(pagosApi.guardarVinculacion);
+/** Las pruebas no guardan nada. */
+export const useProbarRegla = () => useMutation({ mutationFn: pagosApi.probarRegla });
 
 /** Acción que, al terminar, muestra sus avisos y refresca los datos. */
 function useAccion<V>(mutationFn: (variables: V) => Promise<Resultado>) {

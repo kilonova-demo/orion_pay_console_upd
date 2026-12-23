@@ -30,7 +30,7 @@ export const router = createHashRouter(
         { path: 'bandeja', element: <BandejaPage /> },
         { path: 'historico', element: <HistoricoPage /> },
         { path: 'configuracion', element: <ConfiguracionPage /> },
-        { path: 'configuracion/:id', element: <CatalogoPage /> },
+        { path: 'configuracion/:id/:n?', element: <CatalogoPage /> },
         { path: 'operaciones/nueva', element: <OperacionPage key="nueva" /> },
         { path: 'operaciones/:id', element: <OperacionPage key="existente" /> },
         { path: '*', element: <Inicio /> },

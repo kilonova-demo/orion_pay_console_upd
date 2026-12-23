@@ -1,0 +1,22 @@
+.en-definicion {
+  display: inline-block;
+  padding: 0 var(--orion-e2);
+  border-radius: 1rem;
+  background: var(--orion-violeta-suave);
+  color: var(--orion-violeta);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.aviso-pendiente {
+  display: flex;
+  gap: var(--orion-e3);
+  margin-bottom: var(--orion-e4);
+  padding: var(--orion-e4);
+  border-radius: var(--orion-radio-m);
+  background: var(--orion-violeta-suave);
+  color: var(--orion-violeta);
+}
+.aviso-pendiente p {
+  color: var(--orion-tinta);
+}
