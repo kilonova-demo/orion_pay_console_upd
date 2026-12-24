@@ -1,19 +1,21 @@
 import { Skeleton } from 'antd';
 import { useState } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { Pagina } from '@/components/Pagina/Pagina';
 import { SIN_CONSULTAR } from '@/domain/listas';
 import { HOY } from '@/domain/parametros';
 import { debeJustificar, estaAbierta, pasoDe, sugerirInstruccion } from '@/domain/reglas';
+import { tipologias } from '@/domain/tipologias';
 import { useCatalogos, useOperacion } from '@/hooks/usePagos';
 import { useUsuario } from '@/providers/SesionProvider';
 import type { Borrador, OperacionVista, UsuarioId } from '@/types/pagos';
 import { FormularioOperacion } from './FormularioOperacion';
 
-function operacionNueva(asig: UsuarioId): Borrador {
+/** Desde Transacciones llega con el tipo ya elegido. */
+function operacionNueva(asig: UsuarioId, tipo: string | null): Borrador {
   return {
     id: '',
-    tipo: '',
+    tipo: tipo && tipo in tipologias() ? tipo : '',
     negocio: '',
     proveedor: '',
     etapa: 'registro',
@@ -61,6 +63,7 @@ function operacionNueva(asig: UsuarioId): Borrador {
 /** Formulario del paso en el que está la operación: registro, complemento o pago. */
 export function OperacionPage() {
   const { id } = useParams();
+  const [parametros] = useSearchParams();
   const usuario = useUsuario();
   const catalogos = useCatalogos();
   // Quien abrió el formulario: cambiar de perfil no lo cierra antes de guardar
@@ -69,7 +72,10 @@ export function OperacionPage() {
 
   if (!id) {
     return usuario.puede('registrar') || responsable !== usuario.id ? (
-      <FormularioOperacion inicial={operacionNueva(responsable)} responsable={responsable} />
+      <FormularioOperacion
+        inicial={operacionNueva(responsable, parametros.get('tipo'))}
+        responsable={responsable}
+      />
     ) : (
       <Navigate to="/bandeja" replace />
     );

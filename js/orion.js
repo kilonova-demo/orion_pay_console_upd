@@ -90,7 +90,7 @@
     if (hay('advertencia', 'por vencer', 'pronto')) return listado(abiertas().filter(x => nivel(x).n === 2), 'operación en advertencia', 'operaciones en advertencia', 'No hay operaciones en advertencia.');
     if (hay('primero', 'urgent', 'atender', 'prioridad', 'pendiente', 'que hago')) {
       const x = abiertas()[0];
-      return x ? `<p>Empiece por <strong>${esc(PROVEEDORES[x.proveedor].nombre)}</strong>, ${dinero(valor(x))}: ${nivel(x).txt.toLowerCase()}.</p>${ver(x)}` : '<p>Nada por ahora: su bandeja está al día.</p>';
+      return x ? `<p>Empiece por <strong>${esc(PROVEEDORES[x.proveedor].nombre)}</strong>, ${dinero(valor(x))}: ${nivel(x).txt.toLowerCase()}.</p>${ver(x)}` : '<p>Nada por ahora: no tiene tareas pendientes.</p>';
     }
     if (hay('devuel', 'correc', 'corregir')) return listado(S.ops.filter(x => x.etapa === 'devuelta').sort(porUrgencia), 'operación devuelta', 'operaciones devueltas', 'No hay operaciones devueltas.');
     if (hay('firma', 'autoriz', 'aprob')) return listado(S.ops.filter(x => x.etapa === 'autorizacion').sort(porUrgencia), 'operación espera firma', 'operaciones esperan firma', 'No hay operaciones esperando firma.');

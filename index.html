@@ -58,12 +58,17 @@
   <symbol id="i-prorroga" viewBox="0 0 24 24"><circle cx="11" cy="13" r="7.500"/><path d="M11 9v4l2.500 1.500M9 2.500h4M19 3.500v5M16.500 6h5"/></symbol>
   <symbol id="i-idioma" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.500 2.500 3.700 5.500 3.700 9S14.500 18.500 12 21c-2.500-2.500-3.700-5.500-3.700-9S9.500 5.500 12 3z"/></symbol>
   <symbol id="i-asistente" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><circle cx="8.500" cy="14.500" r="1.200"/><circle cx="12" cy="12" r="1.500"/><circle cx="15.500" cy="9.500" r="1.200"/></symbol>
+  <symbol id="i-intercambio" viewBox="0 0 24 24"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></symbol>
+  <symbol id="i-consulta" viewBox="0 0 24 24"><path d="M12 20H5V4h11v5M8.500 8.500h4M8.500 12h2"/><circle cx="16" cy="15" r="3.500"/><path d="M18.500 17.500L21 20"/></symbol>
+  <symbol id="i-carrito" viewBox="0 0 24 24"><path d="M3 4h3l2.500 11h9.500l2-8H7"/><circle cx="10" cy="19" r="1.500"/><circle cx="17" cy="19" r="1.500"/></symbol>
+  <symbol id="i-calculadora" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.500 7h7M8.500 11.500v.1M12 11.500v.1M15.500 11.500v.1M8.500 15v.1M12 15v.1M15.500 15v2.500M8.500 18v.1M12 18v.1"/></symbol>
+  <symbol id="i-filtro" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
   <symbol id="i-capas" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
 </svg>
 
 <!-- ===== Acceso =====
-     Tres propuestas de entrada para elegir con el cliente: corporativa, modular y recorrido.
-     Se cambian con el selector de abajo o con index.html?intro=modular -->
+     La entrada es la corporativa, elegida el 23-dic-2026. Las otras dos propuestas se conservan
+     y solo se ven con index.html?intro=modular o ?intro=recorrido -->
 <section class="acceso" id="acceso" data-intro="corporativa" aria-labelledby="acceso-titulo">
   <div class="acceso__marca">
     <svg class="orbita" viewBox="0 0 800 800" aria-hidden="true" focusable="false">
@@ -76,12 +81,17 @@
     <!-- Propuesta A · Corporativa: sobria, pone primero a la entidad y la confianza -->
     <article class="intro intro--corporativa" aria-labelledby="intro-a">
       <p class="intro__cliente"><img src="img/cliente_simbolo.svg" alt="" width="56" height="56"><span><strong>Fiduciaria</strong><span>Gestión patrimonial</span></span></p>
-      <h2 id="intro-a">Pagos a proveedores con control de punta a punta</h2>
-      <p class="intro__bajada">Cada operación con su responsable, su plazo y su soporte.</p>
+      <h2 id="intro-a">Todos sus procesos, en un solo lugar</h2>
+      <p class="intro__bajada">Registre, apruebe y consulte desde una plataforma que se conecta con sus aplicaciones.</p>
       <ul class="intro__confianza">
-        <li><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg><strong>Autorizaciones por monto</strong></li>
-        <li><svg class="ico" aria-hidden="true"><use href="#i-historial"/></svg><strong>Trazabilidad completa</strong></li>
-        <li><svg class="ico" aria-hidden="true"><use href="#i-reloj"/></svg><strong>Tiempos de servicio</strong></li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-grafica"/></svg><strong>Escalable</strong></li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-ojo"/></svg><strong>Visibilidad</strong></li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg><strong>Control</strong></li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg><strong>Automatización</strong></li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><strong>Cumplimiento regulatorio</strong></li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-intercambio"/></svg><strong>Integración empresarial</strong></li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-capas"/></svg><strong>Enfoque en procesos</strong></li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-candado"/></svg><strong>Confiabilidad</strong></li>
       </ul>
     </article>
 
@@ -116,13 +126,6 @@
       <h2 id="intro-c">Cada pago, de punta a punta y a tiempo</h2>
       <p class="intro__bajada">Registro, complemento, autorización y pago: cada paso con su responsable y su alerta.</p>
     </article>
-
-    <div class="intro__elegir" role="group" aria-label="Propuesta de entrada">
-      <span>Propuesta de entrada</span>
-      <button type="button" data-intro="corporativa" aria-pressed="true">Corporativa</button>
-      <button type="button" data-intro="modular" aria-pressed="false">Modular</button>
-      <button type="button" data-intro="recorrido" aria-pressed="false">Recorrido</button>
-    </div>
   </div>
 
   <div class="acceso__panel">
@@ -226,6 +229,8 @@
 <script src="js/tipologias.js"></script>
 <script src="js/seguimiento.js"></script>
 <script src="js/registros.js"></script>
+<script src="js/modulos-datos.js"></script>
+<script src="js/modulos.js"></script>
 <script src="js/configuracion-especial.js"></script>
 <script src="js/bandeja.js"></script>
 <script src="js/app.js"></script>

@@ -1,6 +1,6 @@
 /* ==========================================================================
    ORION · Configuración
-   Una sola entrada en el menú y tres tipos: General, Por proceso y Terceros.
+   Una sola entrada en el menú y tres tipos: General, Flujos y automatizaciones, y Terceros.
    Las pantallas, sus tablas y sus campos están en configuracion-datos.js. Aquí
    van la vista principal, el buscador, los favoritos y Tiempos y alertas.
    ========================================================================== */

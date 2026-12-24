@@ -2,6 +2,7 @@
  * Única puerta de la interfaz hacia los datos. Hoy responde el servidor simulado;
  * para conectar el backend, cambie el cuerpo de cada función por su llamada HTTP.
  */
+import type { Resolucion } from '@/domain/modulos';
 import type {
   Borrador,
   ConsultaOperaciones,
@@ -45,6 +46,7 @@ export const pagosApi = {
   obtenerHistorico: (q: string, persona: UsuarioId) =>
     responderEn(LECTURA, () => servidor.obtenerHistorico(q, persona)),
   obtenerSaldos: (excepto: string) => responderEn(LECTURA, () => servidor.obtenerSaldos(excepto)),
+  obtenerConsulta: (id: string) => responderEn(LECTURA, () => servidor.obtenerConsulta(id)),
   sincronizar: (usuario: UsuarioId, conActividad: boolean) =>
     responderEn(LECTURA, () => servidor.sincronizar(usuario, conActividad)),
 
@@ -95,6 +97,9 @@ export const pagosApi = {
   /** Cierre en bloque: autoriza, envía o paga cada una según el perfil. */
   cerrarVarias: (p: { ids: string[]; usuario: UsuarioId; retraso?: string }) =>
     responderEn(ESCRITURA, () => servidor.cerrarVarias(p.ids, p.usuario, p.retraso)),
+  /** Tareas de Créditos, Compras y Contratos. */
+  resolverTarea: (p: { id: string; usuario: UsuarioId; como: Resolucion; nota: string }) =>
+    responderEn(ESCRITURA, () => servidor.resolverTarea(p.id, p.usuario, p.como, p.nota)),
   comentar: (p: {
     id: string;
     usuario: UsuarioId;

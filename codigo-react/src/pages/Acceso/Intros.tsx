@@ -1,16 +1,20 @@
 import {
+  AppstoreOutlined,
   BankOutlined,
+  CheckOutlined,
   ClockCircleOutlined,
   DollarOutlined,
+  EyeOutlined,
   FileTextOutlined,
-  HistoryOutlined,
   LineChartOutlined,
+  LockOutlined,
   PlusOutlined,
   SafetyCertificateOutlined,
+  SettingOutlined,
+  SwapOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
-import type { CSSProperties } from 'react';
-import { almacen } from '@/providers/PreferenciasProvider';
+import type { CSSProperties, ReactNode } from 'react';
 import './Intros.css';
 
 /**
@@ -21,36 +25,10 @@ import './Intros.css';
 export const INTROS = ['corporativa', 'modular', 'recorrido'] as const;
 export type Intro = (typeof INTROS)[number];
 
+/** La entrada es la corporativa (23-dic-2026). Las otras se conservan: ?intro=modular o recorrido. */
 export function introInicial(): Intro {
-  const k = new URLSearchParams(location.search).get('intro') ?? almacen.leer('orion-intro');
+  const k = new URLSearchParams(location.search).get('intro');
   return INTROS.find((i) => i === k) ?? 'corporativa';
-}
-
-const NOMBRES: Record<Intro, string> = {
-  corporativa: 'Corporativa',
-  modular: 'Modular',
-  recorrido: 'Recorrido',
-};
-
-export function ElegirIntro({ actual, alElegir }: { actual: Intro; alElegir: (k: Intro) => void }) {
-  return (
-    <div className="intro__elegir" role="group" aria-label="Propuesta de entrada">
-      <span>Propuesta de entrada</span>
-      {INTROS.map((k) => (
-        <button
-          key={k}
-          type="button"
-          aria-pressed={actual === k}
-          onClick={() => {
-            almacen.guardar('orion-intro', k);
-            alElegir(k);
-          }}
-        >
-          {NOMBRES[k]}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 export function IntroAcceso({ tipo }: { tipo: Intro }) {
@@ -59,6 +37,16 @@ export function IntroAcceso({ tipo }: { tipo: Intro }) {
   return <Corporativa />;
 }
 
+const CONCEPTOS: [string, ReactNode][] = [
+  ['Escalable', <LineChartOutlined />],
+  ['Visibilidad', <EyeOutlined />],
+  ['Control', <SafetyCertificateOutlined />],
+  ['Automatización', <SettingOutlined />],
+  ['Cumplimiento regulatorio', <CheckOutlined />],
+  ['Integración empresarial', <SwapOutlined />],
+  ['Enfoque en procesos', <AppstoreOutlined />],
+  ['Confiabilidad', <LockOutlined />],
+];
 /** A · Corporativa: sobria, pone primero a la entidad y la confianza. */
 const Corporativa = () => (
   <article className="intro intro--corporativa" aria-labelledby="intro-a">
@@ -69,21 +57,17 @@ const Corporativa = () => (
         <span>Gestión patrimonial</span>
       </span>
     </p>
-    <h2 id="intro-a">Pagos a proveedores con control de punta a punta</h2>
-    <p className="intro__bajada">Cada operación con su responsable, su plazo y su soporte.</p>
+    <h2 id="intro-a">Todos sus procesos, en un solo lugar</h2>
+    <p className="intro__bajada">
+      Registre, apruebe y consulte desde una plataforma que se conecta con sus aplicaciones.
+    </p>
     <ul className="intro__confianza">
-      <li>
-        <SafetyCertificateOutlined />
-        <strong>Autorizaciones por monto</strong>
-      </li>
-      <li>
-        <HistoryOutlined />
-        <strong>Trazabilidad completa</strong>
-      </li>
-      <li>
-        <ClockCircleOutlined />
-        <strong>Tiempos de servicio</strong>
-      </li>
+      {CONCEPTOS.map(([nombre, icono]) => (
+        <li key={nombre}>
+          {icono}
+          <strong>{nombre}</strong>
+        </li>
+      ))}
     </ul>
   </article>
 );

@@ -1,5 +1,6 @@
 /** Consultas y acciones de pagos. Todo acceso a datos pasa por TanStack Query. */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Resolucion } from '@/domain/modulos';
 import { pagosApi } from '@/services/pagosApi';
 import type {
   Borrador,
@@ -24,6 +25,7 @@ export const claves = {
   alertas: (u: UsuarioId) => ['pagos', 'alertas', u] as const,
   historico: (q: string, persona: UsuarioId) => ['pagos', 'historico', q, persona] as const,
   saldos: (excepto: string) => ['pagos', 'saldos', excepto] as const,
+  consulta: (id: string) => ['pagos', 'consulta', id] as const,
   meses: ['gerencia', 'meses'] as const,
   resumen: (mes: string) => ['gerencia', 'resumen', mes] as const,
   configuracion: ['configuracion'] as const,
@@ -69,6 +71,9 @@ export const useHistorico = (q: string, persona: UsuarioId) =>
   });
 export const useSaldos = (excepto: string) =>
   useQuery({ queryKey: claves.saldos(excepto), queryFn: () => pagosApi.obtenerSaldos(excepto) });
+
+export const useConsulta = (id: string) =>
+  useQuery({ queryKey: claves.consulta(id), queryFn: () => pagosApi.obtenerConsulta(id) });
 
 export const useMeses = () =>
   useQuery({ queryKey: claves.meses, queryFn: pagosApi.obtenerMeses, staleTime: Infinity });
@@ -152,6 +157,10 @@ export const useAutorizarVarias = () =>
 export const useCerrarVarias = () =>
   useAccion((p: { ids: string[]; usuario: UsuarioId; retraso?: string }) =>
     pagosApi.cerrarVarias(p),
+  );
+export const useResolverTarea = () =>
+  useAccion((p: { id: string; usuario: UsuarioId; como: Resolucion; nota: string }) =>
+    pagosApi.resolverTarea(p),
   );
 export const useComentar = () =>
   useAccion(

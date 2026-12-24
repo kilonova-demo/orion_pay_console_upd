@@ -22,20 +22,24 @@ Use cualquiera de los usuarios de la demostración, con la contraseña `Orion202
 | laura.gomez | Autorizadora de pagos |
 | julian.rios | Tesorero |
 
-Para ver directo una propuesta de entrada, agregue `?intro=corporativa`, `?intro=modular` o `?intro=recorrido` a la dirección. Para abrir la maqueta en inglés, agregue `?lang=en`.
+La entrada es la corporativa. Para ver las otras dos propuestas, agregue `?intro=modular` o `?intro=recorrido` a la dirección. Para abrir la maqueta en inglés, agregue `?lang=en`.
 
 ## Novedades de esta versión
 
-- Configuración completa en una sola entrada del menú, agrupada en General, Por proceso y Terceros: 31 pantallas.
+- Mis tareas reemplaza a la bandeja: tipos a la izquierda (Créditos, Pagos, Compras y Contratos), lista al lado, selección a la derecha y detalle en ventana.
+- Transacciones y Consultas: todas las opciones a la vista, en cuadrícula y por grupos.
+- El tipo de operación se elige en una lista desplegable.
+- Entrada corporativa con ocho conceptos.
+- Configuración completa en una sola entrada del menú, agrupada en General, Flujos y automatizaciones, y Terceros: 35 pantallas.
 - Todas las tablas de configuración tienen Ver, Editar y Eliminar, flechas de orden, filtros, búsqueda con sugerencias y formulario de alta.
 - Un buscador encuentra cualquier configuración, parámetro o registro.
 - Parámetros con bitácora, editor de mensajes, calendario de festivos, canales con aprobación y asistente para vincular terceros.
 - Lo que falta por definir lleva la etiqueta «Pendiente de definición».
-- Tres propuestas de animación de entrada y acceso con usuario y contraseña.
+- Acceso con usuario y contraseña.
 - Nueva operación por tipo: el formulario pide solo lo que necesita cada tipo.
 - Firmas según el monto. Solo tesorería confirma el pago.
 - Comentarios y prórrogas en cualquier momento, y motivo obligatorio cuando la operación está vencida.
-- Columna Acciones homologada en las bandejas. El Histórico solo permite consultar.
+- Columna Acciones homologada en las listas. El Histórico está en Consultas y solo permite consultar.
 - Tipos de operación editable.
 - Menú del usuario con tema oscuro, pausa de animaciones, inglés, asistente Orión y cierre de sesión.
 - Bandeja con filtros (proveedor, negocio, tipo, etapa, alerta), agrupación con totales y cierre en bloque: una a una, por grupo o todas.

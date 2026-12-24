@@ -1,5 +1,5 @@
 /**
- * Configuración: una sola entrada en el menú y tres tipos (General, Por proceso y Terceros).
+ * Configuración: una sola entrada en el menú y tres tipos (General, Flujos y automatizaciones, y Terceros).
  * Las pantallas, sus tablas y sus campos se definen en datos.js, que comparten las dos versiones.
  */
 import { CFG_PANTALLAS } from './datos';

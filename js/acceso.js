@@ -15,14 +15,10 @@ const usuarioDe = u => llano(USUARIOS[u].nombre).replace(' ', '.');
 const INTROS = ['corporativa', 'modular', 'recorrido'];
 function elegirIntro(k) {
   if (!INTROS.includes(k)) k = INTROS[0];
-  const acceso = $('#acceso');
-  acceso.dataset.intro = k;
-  $$('.intro__elegir [data-intro]').forEach(b => b.setAttribute('aria-pressed', b.dataset.intro === k));
+  $('#acceso').dataset.intro = k;
   $$('.intro').forEach(a => a.hidden = !a.classList.contains('intro--' + k));
-  try { localStorage.setItem('orion-intro', k); } catch { /* sin almacenamiento */ }
 }
-$('.intro__elegir').addEventListener('click', e => { const b = e.target.closest('[data-intro]'); if (b) elegirIntro(b.dataset.intro); });
-elegirIntro(new URLSearchParams(location.search).get('intro') || (() => { try { return localStorage.getItem('orion-intro'); } catch { return null; } })());
+elegirIntro(new URLSearchParams(location.search).get('intro'));
 
 /* ---------- 2. Inicio de sesión ---------- */
 const acceso = { intentos: 0, hasta: 0, reloj: 0 };

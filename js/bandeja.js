@@ -1,12 +1,13 @@
 /* ==========================================================================
-   ORION · Bandeja de trabajo, orden por columnas y recorrido del detalle
+   ORION · Lista de Mis tareas, orden por columnas y recorrido del detalle
    Pedido del 22-dic-2026. El alcance son muchas transacciones, así que:
    - Cada persona filtra su bandeja por proveedor, negocio, tipo, etapa o alerta,
      y puede agruparla para tratar juntas las de un mismo proveedor.
    - Cierre en bloque: elige muchas (una a una, por grupo o todas) y las cierra
      de una vez. Autorizar, enviar a la siguiente etapa o confirmar el pago, según
      su perfil. Lo que todavía pide datos se abre una a una.
-   - Se ve en tarjetas (por defecto) o en tabla, con 10 operaciones por página.
+   - Se ve como lista (por defecto) o en tabla, con 10 tareas por página.
+   - La casilla va a la derecha y la acción en bloque aparece abajo al elegir.
    - Las tablas se ordenan con las flechas de cada encabezado.
    - El detalle tiene Anterior y Siguiente, en el orden en que se ve la tabla.
    ========================================================================== */
@@ -20,7 +21,7 @@ const COMPARAR = {
   // Plazo ascendente = lo más urgente primero; las cerradas al final
   plazo: (a, b) => abierta(b) - abierta(a) || (abierta(a) ? porUrgencia(a, b) : b.id.localeCompare(a.id)),
   operacion: (a, b) => a.id.localeCompare(b.id),
-  proveedor: (a, b) => PROVEEDORES[a.proveedor].nombre.localeCompare(PROVEEDORES[b.proveedor].nombre, 'es'),
+  proveedor: (a, b) => terceroDe(a).localeCompare(terceroDe(b), 'es'),
   etapa: (a, b) => ORDEN_ETAPAS.indexOf(a.etapa) - ORDEN_ETAPAS.indexOf(b.etapa),
   responsable: (a, b) => (a.asig ? nombre(a.asig) : '').localeCompare(b.asig ? nombre(b.asig) : '', 'es'),
   valor: (a, b) => valor(a) - valor(b)
@@ -54,30 +55,34 @@ function elegirAtajoOrden(v) {
 
 /* ---- Filtros y grupos de la bandeja ---- */
 const CLAVE_GRUPO = {
-  proveedor: o => [o.proveedor, PROVEEDORES[o.proveedor].nombre],
-  negocio: o => [o.negocio, NEGOCIOS[o.negocio].nombre],
-  tipo: o => [o.tipo, tipoDe(o).nombre],
-  etapa: o => [o.etapa, nombreEtapa(o.etapa)]
+  proveedor: o => [terceroDe(o), terceroDe(o)],
+  negocio: o => [negocioDe(o), negocioDe(o)],
+  tipo: o => [tipoTexto(o), tipoTexto(o)],
+  etapa: o => [etapaTexto(o), etapaTexto(o)]
 };
-const ALERTAS_BANDEJA = [['vencida', 'Vencidas'], ['3', NIVELES[3].nombre], ['2', NIVELES[2].nombre], ['1', NIVELES[1].nombre], ['0', NIVELES[0].nombre]];
 function filtrarBandeja(l) {
-  const b = S.band, q = llano(b.q.trim());
-  return l.filter(o => (!b.proveedor || o.proveedor === b.proveedor) && (!b.negocio || o.negocio === b.negocio) && (!b.tipo || o.tipo === b.tipo) && (!b.etapa || o.etapa === b.etapa)
-    && (!b.alerta || (b.alerta === 'vencida' ? debeJustificar(o) : nivel(o).n === +b.alerta))
-    && (!q || llano(`${o.id} ${PROVEEDORES[o.proveedor].nombre} ${PROVEEDORES[o.proveedor].id} ${o.prefijo}-${o.numero} ${o.lineas[0].desc}`).includes(q)));
+  const b = S.band, q = llano(b.q.trim()), niveles = MOD_VENCE.find(([k]) => k === b.alerta)?.[2];
+  return l.filter(o => ['proveedor', 'negocio', 'tipo', 'etapa'].every(k => !b[k] || CLAVE_GRUPO[k](o)[0] === b[k])
+    && (!niveles || !nivel(o).fin && niveles.includes(nivel(o).n))
+    && (!q || llano(`${o.id} ${terceroDe(o)} ${o.modulo ? '' : `${PROVEEDORES[o.proveedor].id} ${o.prefijo}-${o.numero}`} ${asuntoDe(o)}`).includes(q)));
 }
 const hayFiltrosBandeja = () => Object.entries(S.band).some(([k, v]) => k !== 'agrupar' && v);
+/** Siempre a la vista: buscar, ordenar y vencimiento. Los demás filtros se despliegan. */
 function filtrosBandeja(l) {
-  const b = S.band;
-  // Solo se ofrecen los valores que hay en la bandeja
+  const b = S.band, { col, dir } = S.ordenCol.bandeja, tabla = S.vistaBandeja === 'tabla';
+  // Solo se ofrecen los valores que hay en la lista
   const unicos = k => [...new Map(l.map(CLAVE_GRUPO[k])).entries()].sort((x, y) => x[1].localeCompare(y[1], 'es'));
   const sel = (k, t, pares, todos = 'Todos') => `<label class="filtro">${t}<select id="b-${k}" data-band="${k}"><option value="">${todos}</option>${pares.map(([v, n]) => `<option value="${esc(v)}" ${b[k] === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
-  return `<div class="filtros filtros--bandeja" role="search" aria-label="Filtrar su bandeja">
-    <label class="filtro filtro--buscar">Buscar<span class="buscar">${ico('buscar')}<input id="b-q" type="search" data-band="q" value="${esc(b.q)}" placeholder="Número, proveedor, NIT o factura"></span></label>
-    ${sel('proveedor', 'Proveedor', unicos('proveedor'))}${sel('negocio', 'Negocio', unicos('negocio'))}${sel('tipo', 'Tipo de operación', unicos('tipo'))}
-    ${sel('etapa', 'Etapa', unicos('etapa'), 'Todas')}${sel('alerta', 'Alerta', ALERTAS_BANDEJA, 'Todas')}
-    ${sel('agrupar', 'Agrupar por', [['proveedor', 'Proveedor'], ['negocio', 'Negocio'], ['tipo', 'Tipo de operación'], ['etapa', 'Etapa']], 'Sin agrupar')}
-    ${hayFiltrosBandeja() || b.agrupar ? boton('Quitar filtros', 'band-limpiar', '', 'texto', 'x') : ''}</div>`;
+  const atajo = Object.keys(ORDEN_ATAJOS).find(k => ORDEN_ATAJOS[k][0] === col && ORDEN_ATAJOS[k][1] === dir);
+  const activos = ['proveedor', 'negocio', 'tipo', 'etapa', 'agrupar'].filter(k => b[k]).length;
+  return `<div class="correo__barra" role="search" aria-label="Filtrar sus tareas">
+    <label class="correo__buscar"><span class="solo-lector">Buscar</span><span class="buscar">${ico('buscar')}<input id="b-q" type="search" data-band="q" value="${esc(b.q)}" placeholder="Número, tercero o asunto"></span></label>
+    ${tabla ? '' : `<label class="cola__orden">Ordenar por <select id="b-orden" data-band-orden>${[['urgencia', 'Urgencia'], ['valor', 'Mayor valor'], ['recientes', 'Más recientes'], ...(atajo ? [] : [['', 'Columna del encabezado']])].map(([k, t]) => `<option value="${k}" ${k === (atajo || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}
+    <button type="button" class="boton boton--suave boton--chico" data-act="mt-filtros" data-id="" aria-expanded="${S.mt.filtros}" aria-controls="correo-filtros">${ico('filtro')}${activos ? `Más filtros (${activos})` : 'Más filtros'}</button></div>
+    ${S.mt.filtros ? `<div class="filtros filtros--bandeja" id="correo-filtros">${sel('proveedor', 'Tercero', unicos('proveedor'))}${sel('negocio', 'Negocio', unicos('negocio'))}${sel('tipo', 'Tipo de operación', unicos('tipo'))}${sel('etapa', 'Etapa', unicos('etapa'), 'Todas')}
+    ${sel('agrupar', 'Agrupar por', [['proveedor', 'Tercero'], ['negocio', 'Negocio'], ['tipo', 'Tipo de operación'], ['etapa', 'Etapa']], 'Sin agrupar')}</div>` : ''}
+    <div class="correo__segunda">${S.mt.pest === 'hechas' ? '' : atajosVence(l)}${hayFiltrosBandeja() || b.agrupar ? boton('Quitar filtros', 'band-limpiar', '', 'texto boton--chico', 'x') : ''}
+      <div class="selector" role="group" aria-label="Ver las tareas como">${[['tarjetas', 'Lista'], ['tabla', 'Tabla']].map(([k, t]) => `<button type="button" data-act="band-vista" data-id="${k}" aria-pressed="${S.vistaBandeja === k}">${t}</button>`).join('')}</div></div>`;
 }
 
 /* ---- Cierre en bloque ---- */
@@ -90,87 +95,81 @@ const CIERRES = {
 const listaParaEnviar = o => !Object.keys(validar(clonar(o))).some(k => k !== 'justificacion');
 /** Qué puede cerrar la persona de una vez; null si hay que abrirla. */
 function cierreDe(o, u = S.usuario) {
+  if (o.modulo) return null; // los otros módulos se resuelven una a una
   if (o.etapa === 'autorizacion' && firmaPendiente(o, u)) return 'autorizar';
   if (o.asig !== u || !abierta(o)) return null;
   if (o.etapa === 'pagar') return puede('pagar') ? 'pagar' : null;
   return ['registro', 'complemento', 'devuelta'].includes(o.etapa) && listaParaEnviar(o) ? 'enviar' : null;
 }
-const visiblesBandeja = () => ordenarPor(filtrarBandeja(tareas(S.usuario)), 'bandeja');
-const cerrablesDe = l => l.filter(o => cierreDe(o)).map(o => o.id);
+const visiblesBandeja = () => ordenarPor(filtrarBandeja(tareasEnTipo()), 'bandeja');
+const cerrablesDe = l => S.mt.pest === 'mias' ? l.filter(o => cierreDe(o)).map(o => o.id) : [];
 function elegir(ids, si) { S.elegidas = si ? [...new Set([...S.elegidas, ...ids])] : S.elegidas.filter(x => !ids.includes(x)); }
 const casilla = (atrib, todas, algunas, dice) => `<input type="checkbox" ${atrib} ${todas ? 'checked' : ''} ${!todas && algunas ? 'data-mixta' : ''} aria-label="${dice}">`;
 
 /** Lo que pide atención en una operación: vencida, listas cautelares o el motivo de la devolución. */
-const motivosDe = o => `${debeJustificar(o) ? `<p class="cola__motivo cola__motivo--vencida">${ico('comentario')}Vencida: explique el motivo al continuar</p>` : ''}${o.listas.resultado === 'posible' ? `<p class="cola__motivo cola__motivo--listas">${ico('escudo')}Posible coincidencia en listas cautelares</p>` : ''}${o.etapa === 'devuelta' ? `<p class="cola__motivo">${ico('devolver')}<span>${esc(o.motivo)}</span></p>` : ''}`;
+const motivosDe = o => o.modulo ? '' : `${debeJustificar(o) ? `<p class="cola__motivo cola__motivo--vencida">${ico('comentario')}Vencida: explique el motivo al continuar</p>` : ''}${o.listas.resultado === 'posible' ? `<p class="cola__motivo cola__motivo--listas">${ico('escudo')}Posible coincidencia en listas cautelares</p>` : ''}${o.etapa === 'devuelta' ? `<p class="cola__motivo">${ico('devolver')}<span>${esc(o.motivo)}</span></p>` : ''}`;
+/** Va al final de la fila, a la derecha. Lo que pide datos no se elige: se abre. */
 function casillaDe(o) {
-  const c = cierreDe(o);
-  return c ? `<input type="checkbox" data-elegir="${o.id}" ${S.elegidas.includes(o.id) ? 'checked' : ''} aria-label="Elegir ${o.id} para ${CIERRES[c].verbo.toLowerCase()}">` : '<span class="sin-bloque" title="Ábrala para completar sus datos">—</span>';
+  const c = S.mt.pest === 'mias' && cierreDe(o);
+  return c ? `<label class="cola__casilla" title="Elegir"><input type="checkbox" data-elegir="${o.id}" ${S.elegidas.includes(o.id) ? 'checked' : ''} aria-label="Elegir ${o.id} para ${CIERRES[c].verbo.toLowerCase()}"></label>` : '<span class="cola__casilla" aria-hidden="true"></span>';
 }
-const claseFilaBandeja = o => `${S.vivo.recien === o.id ? 'recien' : ''} ${S.elegidas.includes(o.id) ? 'fila--elegida' : ''}`;
-
-/** Vista de tarjetas: una por renglón, con el degradado de su urgencia. */
+const claseFilaBandeja = o => `${S.vivo.recien === o.id ? 'recien' : ''} ${S.elegidas.includes(o.id) ? 'fila--elegida' : ''} ${o.vista || !abierta(o) ? '' : 'fila--nueva'}`;
+const chipTarea = o => o.modulo ? `<span class="etapa">${ico('doc')}${etapaTexto(o)}</span>` : chipEtapa(o);
+const aCargo = o => S.mt.pest === 'grupo' ? `<small class="cola__cargo">${ico('persona')}${esc(responsableDe(o))}</small>` : '';
+/** Un renglón de la lista. Toda la fila abre el detalle; la acción y la casilla quedan encima. */
 function tarjetaBandeja(o) {
-  const k = NIVELES[nivel(o).n];
-  return `<li class="cola__fila cola__fila--${k.clave} ${claseFilaBandeja(o)}">${casillaDe(o)}<span class="ficha ${k.clave === 'critica' && !o.vista ? 'late' : ''}">${ico(k.icono)}</span>
-    <div class="cola__dato"><strong>${esc(PROVEEDORES[o.proveedor].nombre)}</strong><small><button type="button" class="enlace" data-act="ver" data-id="${o.id}">${o.id}</button> · <span>${esc(o.lineas[0].desc)}</span></small>
-      <small><span>${esc(NEGOCIOS[o.negocio].nombre)}</span> · <span>${esc(tipoDe(o).nombre)}</span></small>${motivosDe(o)}${chipEtapa(o)}</div>
-    ${plazo(o, true, false)}<span class="cola__valor">${dinero(valor(o))}</span><div class="cola__accion">${accionBandeja(o)}</div></li>`;
+  const v = nivel(o), k = v.fin ? { clave: 'atiempo', icono: 'check' } : NIVELES[v.n];
+  return `<li class="cola__fila cola__fila--${k.clave} ${claseFilaBandeja(o)}"><i class="correo__punto correo__punto--${moduloDe(o)}" title="${MOD_MODULOS.find(m => m.id === moduloDe(o)).nombre}"></i>
+    <div class="cola__dato"><button type="button" class="cola__abrir" data-act="ver" data-id="${o.id}" aria-label="Abrir ${o.id}: ${esc(asuntoDe(o))}">${esc(asuntoDe(o))}</button><small>${esc(terceroDe(o))}</small>
+      <small><span>${o.id}</span> · <span>${esc(negocioDe(o))}</span> · <span>${esc(tipoTexto(o))}</span></small>${motivosDe(o)}<div class="cola__chips">${chipTarea(o)}${aCargo(o)}</div></div>
+    ${plazo(o, true, true)}<span class="cola__valor">${dinero(valor(o))}</span><div class="cola__accion">${accionBandeja(o)}</div>${casillaDe(o)}</li>`;
 }
 function filaBandeja(o) {
-  const td = (t, h, c = '') => `<td role="cell" data-col="${t}" class="${c}">${h}</td>`;
-  return `<tr role="row" class="fila--${NIVELES[nivel(o).n].clave} ${claseFilaBandeja(o)}">${td('Elegir', casillaDe(o))}${td('Plazo', plazo(o))}
-    ${td('Operación', `<button type="button" class="enlace" data-act="ver" data-id="${o.id}">${o.id}</button><small>${esc(o.lineas[0].desc)}</small><small class="tipo-op">${esc(tipoDe(o).nombre)}</small>${motivosDe(o)}`)}
-    ${td('Proveedor', `${esc(PROVEEDORES[o.proveedor].nombre)}<small>${esc(NEGOCIOS[o.negocio].nombre)}</small>`)}${td('Etapa', chipEtapa(o))}
-    ${td('Valor neto', `<span class="cifra">${dinero(valor(o))}</span>`, 'der')}${td('Acciones', accionBandeja(o))}</tr>`;
-}
-/** Conteo, orden (en la tabla lo dan los encabezados) y cambio de vista. */
-function barraBandeja(visibles, total) {
-  const v = S.vistaBandeja, { col, dir } = S.ordenCol.bandeja;
-  const atajo = Object.keys(ORDEN_ATAJOS).find(k => ORDEN_ATAJOS[k][0] === col && ORDEN_ATAJOS[k][1] === dir);
-  const orden = v === 'tarjetas' ? `<label class="cola__orden">Ordenar por <select id="b-orden" data-band-orden>${[['urgencia', 'Urgencia'], ['valor', 'Mayor valor'], ['recientes', 'Más recientes'], ...(atajo ? [] : [['', 'Columna del encabezado']])].map(([k, t]) => `<option value="${k}" ${k === (atajo || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : '';
-  return `<div class="cola__barra"><p class="texto-suave" role="status">${visibles === total ? plural(total, 'operación', 'operaciones') : `${visibles} de ${total} operaciones`}</p>${orden}
-    <div class="selector" role="group" aria-label="Ver la bandeja como">${[['tarjetas', 'Tarjetas'], ['tabla', 'Tabla']].map(([k, t]) => `<button type="button" data-act="band-vista" data-id="${k}" aria-pressed="${v === k}">${t}</button>`).join('')}</div></div>`;
+  const td = (t, h, c = '') => `<td role="cell" data-col="${t}" class="${c}">${h}</td>`, v = nivel(o);
+  return `<tr role="row" class="${v.fin ? '' : `fila--${NIVELES[v.n].clave}`} ${claseFilaBandeja(o)}">${td('Plazo', plazo(o))}
+    ${td('Operación', `<button type="button" class="enlace" data-act="ver" data-id="${o.id}">${o.id}</button><small>${esc(asuntoDe(o))}</small><small class="tipo-op">${esc(tipoTexto(o))}</small>${motivosDe(o)}`)}
+    ${td('Tercero', `${esc(terceroDe(o))}<small>${esc(negocioDe(o))}</small>`)}${td('Etapa', chipTarea(o) + aCargo(o))}
+    ${td('Valor neto', `<span class="cifra">${dinero(valor(o))}</span>`, 'der')}${td('Acciones', accionBandeja(o))}${td('Elegir', casillaDe(o))}</tr>`;
 }
 function tablaBandeja(todas) {
   const l = visiblesBandeja(), puedenCerrar = cerrablesDe(l), tarjetas = S.vistaBandeja === 'tarjetas';
   S.recorrido = l.map(o => o.id);
   S.elegidas = S.elegidas.filter(id => todas.some(o => o.id === id && cierreDe(o)));
   const filtros = filtrosBandeja(todas);
-  if (!l.length) return filtros + vacio('Ninguna operación coincide', 'Quite un filtro o busque con otro dato.');
-  const elegidas = S.elegidas.map(op), suma = elegidas.reduce((s, o) => s + valor(o), 0);
+  if (!l.length) return filtros + vacio('Ninguna tarea coincide', 'Quite un filtro o busque con otro dato.');
+  const suma = S.elegidas.map(op).reduce((s, o) => s + valor(o), 0);
   const marcadas = puedenCerrar.filter(id => S.elegidas.includes(id)).length;
-  const masiva = puedenCerrar.length ? `<div class="masiva" role="region" aria-label="Cierre en bloque">
-      <label class="masiva__todas">${casilla('data-elegir-todas', marcadas === puedenCerrar.length, marcadas > 0, 'Elegir todas')}Elegir las ${plural(puedenCerrar.length, 'que puede cerrar', 'que puede cerrar')}${hayFiltrosBandeja() ? ' con estos filtros' : ''}</label>
-      <p class="masiva__suma" aria-live="polite">${S.elegidas.length ? `${plural(S.elegidas.length, 'elegida', 'elegidas')} · ${dinero(suma)}` : 'Elija una a una, por grupo o todas'}</p>
-      ${boton(`Cerrar seleccionadas (${S.elegidas.length})`, 'cerrar-masivo', '', 'primario boton--chico', 'check', S.elegidas.length ? '' : 'disabled')}</div>`
-    : `<p class="masiva masiva--nota">${ico('info')}Estas operaciones todavía piden datos: ábralas una a una con Editar.</p>`;
+  const conteo = `<div class="cola__barra"><p class="texto-suave" role="status">${l.length === todas.length ? plural(todas.length, 'tarea', 'tareas') : `${l.length} de ${todas.length} tareas`}</p>${puedenCerrar.length ? `<label class="masiva__todas">Elegir las ${puedenCerrar.length} que puede cerrar${casilla('data-elegir-todas', marcadas === puedenCerrar.length, marcadas > 0, 'Elegir todas')}</label>` : ''}</div>`;
+  // Aparece al elegir y se queda abajo, a la vista, mientras se recorre la lista
+  const masiva = S.elegidas.length ? `<div class="masiva masiva--fija" role="region" aria-label="Cierre en bloque"><p class="masiva__suma" aria-live="polite"><strong>${plural(S.elegidas.length, 'elegida', 'elegidas')}</strong> · ${dinero(suma)}</p>
+      ${boton('Quitar selección', 'mt-ninguna', '', 'texto boton--chico')}${boton(`Cerrar seleccionadas (${S.elegidas.length})`, 'cerrar-masivo', '', 'primario boton--chico', 'check')}</div>` : '';
   // Agrupadas: cada grupo con su total y una casilla para elegirlo entero
   const grupos = new Map();
   if (S.band.agrupar) l.forEach(o => { const [k, t] = CLAVE_GRUPO[S.band.agrupar](o); (grupos.get(k) ?? grupos.set(k, { t, ops: [] }).get(k)).ops.push(o); });
   const enOrden = S.band.agrupar ? [...grupos.values()].flatMap(g => g.ops) : l;
   S.recorrido = enOrden.map(o => o.id); // Siguiente sigue el orden en pantalla
   // Máximo 10 por página. Al cambiar un filtro, el orden o la persona se vuelve a la primera
-  const pag = S.pagBandeja, clave = JSON.stringify([S.band, S.ordenCol.bandeja, S.usuario]);
+  const pag = S.pagBandeja, clave = JSON.stringify([S.band, S.mt.modulo, S.mt.pest, S.ordenCol.bandeja, S.usuario]);
   if (clave !== pag.clave) Object.assign(pag, { clave, n: 1 });
   pag.n = Math.max(1, Math.min(pag.n, Math.ceil(l.length / pag.por)));
   const pagina = enOrden.slice((pag.n - 1) * pag.por, pag.n * pag.por);
   const cabezaGrupo = (k, g) => {
     const ids = cerrablesDe(g.ops), si = ids.filter(id => S.elegidas.includes(id)).length;
-    return `<span class="grupo__titulo">${ids.length ? casilla(`data-elegir-grupo="${esc(k)}"`, si === ids.length, si > 0, `Elegir el grupo ${g.t}`) : ''}<strong>${esc(g.t)}</strong></span>
-        <span class="grupo__datos">${plural(g.ops.length, 'operación', 'operaciones')} · ${dinero(g.ops.reduce((s, o) => s + valor(o), 0))}${ids.length ? ` · ${plural(ids.length, 'lista', 'listas')} para cerrar` : ''}</span>`;
+    return `<span class="grupo__titulo"><strong>${esc(g.t)}</strong></span>
+        <span class="grupo__datos">${plural(g.ops.length, 'tarea', 'tareas')} · ${dinero(g.ops.reduce((s, o) => s + valor(o), 0))}${ids.length ? ` · ${plural(ids.length, 'lista', 'listas')} para cerrar` : ''}</span>${ids.length ? `<label class="cola__casilla">${casilla(`data-elegir-grupo="${esc(k)}"`, si === ids.length, si > 0, `Elegir el grupo ${g.t}`)}</label>` : ''}`;
   };
   const bloques = S.band.agrupar ? [...grupos].map(([k, g]) => [cabezaGrupo(k, g), g.ops.filter(o => pagina.includes(o))]).filter(([, ops]) => ops.length) : [['', pagina]];
   const cuerpo = tarjetas
     ? bloques.map(([cabeza, ops]) => `${cabeza ? `<div class="cola__grupo">${cabeza}</div>` : ''}<ul class="cola">${ops.map(tarjetaBandeja).join('')}</ul>`).join('')
-    : `<div class="tabla-marco"><table class="tabla tabla--bandeja" role="table"><caption class="solo-lector">Operaciones a su cargo. Use las flechas de los encabezados para ordenar.</caption>
-  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col"><span class="solo-lector">Elegir</span></th>${encabezado('bandeja', 'plazo', 'Plazo')}${encabezado('bandeja', 'operacion', 'Operación')}${encabezado('bandeja', 'proveedor', 'Proveedor')}${encabezado('bandeja', 'etapa', 'Etapa')}${encabezado('bandeja', 'valor', 'Valor neto', 'der')}${encabezado('bandeja', '', 'Acciones')}</tr></thead>
+    : `<div class="tabla-marco"><table class="tabla tabla--bandeja" role="table"><caption class="solo-lector">Tareas a su cargo. Use las flechas de los encabezados para ordenar.</caption>
+  <thead role="rowgroup"><tr role="row">${encabezado('bandeja', 'plazo', 'Plazo')}${encabezado('bandeja', 'operacion', 'Operación')}${encabezado('bandeja', 'proveedor', 'Tercero')}${encabezado('bandeja', 'etapa', 'Etapa')}${encabezado('bandeja', 'valor', 'Valor neto', 'der')}${encabezado('bandeja', '', 'Acciones')}<th role="columnheader" scope="col"><span class="solo-lector">Elegir</span></th></tr></thead>
   ${bloques.map(([cabeza, ops]) => `<tbody role="rowgroup" class="${cabeza ? 'grupo' : ''}">${cabeza ? `<tr role="row" class="grupo__cabeza"><th role="rowheader" scope="rowgroup" colspan="7">${cabeza}</th></tr>` : ''}${ops.map(filaBandeja).join('')}</tbody>`).join('')}</table></div>`;
   queueMicrotask(() => $$('[data-mixta]').forEach(c => { c.indeterminate = true; }));
-  return `${filtros}${masiva}${barraBandeja(l.length, todas.length)}${cuerpo}${l.length > pag.por ? paginado(l.length, pag, 'band-pagina', false) : ''}`;
+  return `${filtros}${conteo}${cuerpo}${l.length > pag.por ? paginado(l.length, pag, 'band-pagina', false, 'tareas') : ''}${masiva}`;
 }
 function irAPaginaBandeja(n) {
-  S.pagBandeja.n = +n; $('#cola').innerHTML = tablaBandeja(tareas(S.usuario));
-  $('#t-cola').scrollIntoView({ block: 'start' }); $('#t-cola').focus({ preventScroll: true });
+  S.pagBandeja.n = +n; $('#cola').innerHTML = colaTareas();
+  $('.correo__lista').scrollIntoView({ block: 'start' }); $('#t-cola').focus({ preventScroll: true });
   $('#voz-suave').textContent = `Página ${S.pagBandeja.n}`;
 }
 

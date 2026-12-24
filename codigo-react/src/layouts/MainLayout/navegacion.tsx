@@ -1,14 +1,15 @@
 import {
   AppstoreOutlined,
-  HistoryOutlined,
+  FileSearchOutlined,
   InboxOutlined,
   LineChartOutlined,
   SettingOutlined,
+  SwapOutlined,
 } from '@ant-design/icons';
 import type { ReactNode } from 'react';
 import { Numeral } from '@/components/Numeral/Numeral';
-import { esTareaDe } from '@/domain/reglas';
-import { useJornada } from '@/hooks/usePagos';
+import { repartirTareas } from '@/domain/modulos';
+import { useCatalogos, useJornada } from '@/hooks/usePagos';
 import { useUsuario } from '@/providers/SesionProvider';
 import type { Nivel } from '@/types/pagos';
 
@@ -22,12 +23,13 @@ export interface Seccion {
 export function useSecciones(): Seccion[] {
   const usuario = useUsuario();
   const { data } = useJornada();
-  const mias = data?.operaciones.filter((o) => esTareaDe(o, usuario.id)) ?? [];
+  const { usuarios } = useCatalogos();
+  const mias = data ? repartirTareas(data, usuarios, usuario.id).mias : [];
   const nivel = mias.reduce<Nivel>((n, o) => (o.plazo.nivel > n ? o.plazo.nivel : n), 0);
   const late = mias.some((o) => o.plazo.nivel === 3 && !o.vista);
   const bandeja: Seccion = {
     ruta: '/bandeja',
-    nombre: 'Mi bandeja',
+    nombre: 'Mis tareas',
     icono: (
       <Numeral cuenta={mias.length} nivel={nivel} late={late}>
         <InboxOutlined />
@@ -42,7 +44,8 @@ export function useSecciones(): Seccion[] {
     },
     usuario.esJefe && { ruta: '/tablero', nombre: 'Tablero', icono: <AppstoreOutlined /> },
     !usuario.esGerencia && bandeja,
-    { ruta: '/historico', nombre: 'Histórico', icono: <HistoryOutlined /> },
+    { ruta: '/transacciones', nombre: 'Transacciones', icono: <SwapOutlined /> },
+    { ruta: '/consultas', nombre: 'Consultas', icono: <FileSearchOutlined /> },
     usuario.puede('configurar') && {
       ruta: '/configuracion',
       nombre: 'Configuración',
@@ -52,8 +55,9 @@ export function useSecciones(): Seccion[] {
   return secciones.filter((s) => !!s);
 }
 
-/** Los formularios pertenecen a la bandeja y cada catálogo, a Configuración. */
+/** Los formularios pertenecen a Mis tareas; el histórico, a Consultas, y cada catálogo, a Configuración. */
 export function seccionActiva(ruta: string) {
   if (ruta.startsWith('/operaciones')) return '/bandeja';
+  if (ruta === '/historico' || ruta.startsWith('/consultas')) return '/consultas';
   return ruta.startsWith('/configuracion') ? '/configuracion' : ruta;
 }

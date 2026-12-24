@@ -3,12 +3,12 @@ import { duracion } from '@/domain/formato';
 export function CierreBancario({ ahora, cierre }: { ahora: number; cierre: number }) {
   const m = cierre - ahora;
   return m > 0 ? (
-    <p>
+    <span>
       Faltan <strong>{duracion(m)}</strong> para el cierre bancario
-    </p>
+    </span>
   ) : (
-    <p>
+    <span>
       El banco cerró hace <strong>{duracion(m)}</strong>
-    </p>
+    </span>
   );
 }

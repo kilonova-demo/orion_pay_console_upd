@@ -66,7 +66,7 @@ const Paneles = ({ grupos }: { grupos: ReturnType<typeof gruposDe> }) =>
 
 /**
  * Entrada única de Configuración. Arriba, favoritos y recientes; debajo, los tres tipos:
- * General, Por proceso y Terceros. Al buscar se ven los tres a la vez.
+ * General, Flujos y automatizaciones, y Terceros. Al buscar se ven los tres a la vez.
  */
 export function ConfiguracionPage() {
   const { puede, inicio } = useUsuario();

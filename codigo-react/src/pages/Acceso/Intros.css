@@ -20,41 +20,6 @@
   color: #dde4ff;
   text-wrap: balance;
 }
-.intro__elegir {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--orion-e2);
-  font-size: 0.75rem;
-  color: #c9d4ff;
-}
-.intro__elegir button {
-  min-height: 2rem;
-  padding: 0 var(--orion-e3);
-  border: 0.0625rem solid rgb(255 255 255 / 0.45);
-  border-radius: 2rem;
-  background: none;
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-.intro__elegir button:hover {
-  background: rgb(255 255 255 / 0.14);
-}
-.intro__elegir button:focus-visible {
-  outline: 0.125rem solid #fff;
-  outline-offset: 0.125rem;
-}
-.intro__elegir [aria-pressed='true'] {
-  border-color: #fff;
-  background: #fff;
-  color: #1b2f78;
-  font-weight: 600;
-}
-
 /* A · Corporativa */
 .acceso--corporativa .orbitas {
   opacity: 0.35;
@@ -99,6 +64,7 @@
 }
 .intro__confianza {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--orion-e2);
   width: 100%;
   margin-top: var(--orion-e3);

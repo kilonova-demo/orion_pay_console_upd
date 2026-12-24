@@ -1,5 +1,5 @@
 import { CloseOutlined, FileTextOutlined, PlusOutlined } from '@ant-design/icons';
-import { App, Button, Card, Col, Form, Input, InputNumber, Radio, Row, Select } from 'antd';
+import { App, Button, Card, Col, Form, Input, InputNumber, Row, Select } from 'antd';
 import { EstadoVacio } from '@/components/EstadoVacio/EstadoVacio';
 import { dinero } from '@/domain/formato';
 import { CONCEPTOS, HOY, TIPOS_DOC } from '@/domain/parametros';
@@ -79,29 +79,30 @@ export function SeccionRegistro({
     />
   );
 
-  // Paso 1: el tipo de operación decide qué secciones aparecen (sesión del 21 de diciembre)
+  // El tipo decide qué secciones aparecen. Es una lista porque los tipos pueden crecer
+  const tipo = tipologias()[d.tipo];
+  const pide = tipo?.secciones
+    .filter((s) => s !== 'autorizacion')
+    .map((s) => SECCIONES[s].nombre.toLowerCase())
+    .join(', ');
   const tipos = (
-    <Card title={<h2>Tipo de operación</h2>}>
+    <Card title={<h2>Qué va a registrar</h2>}>
       <Form.Item
         name="tipo"
         required
-        label={<span className="solo-lector">Tipo de operación</span>}
+        label="Tipo de operación"
+        getValueProps={vacioComoNada}
+        extra={
+          tipo &&
+          `${tipo.detalle}. Pide: ${pide || 'solo datos básicos'}; ${tipo.secciones.includes('autorizacion') ? 'firmas según monto' : 'sin autorización'}.`
+        }
       >
-        <Radio.Group className="tipos-operacion">
-          {Object.entries(tipologias()).map(([k, t]) => (
-            <Radio key={k} value={k} className="tipos-operacion__opcion">
-              <strong>{t.nombre}</strong>
-              <small>{t.detalle}</small>
-              <em>
-                {t.secciones
-                  .filter((s) => s !== 'autorizacion')
-                  .map((s) => SECCIONES[s].nombre)
-                  .join(' · ') || 'Solo datos básicos'}{' '}
-                · {t.secciones.includes('autorizacion') ? 'firmas según monto' : 'sin autorización'}
-              </em>
-            </Radio>
-          ))}
-        </Radio.Group>
+        <Select
+          showSearch
+          optionFilterProp="label"
+          placeholder="Seleccione"
+          options={opciones(tipologias())}
+        />
       </Form.Item>
     </Card>
   );

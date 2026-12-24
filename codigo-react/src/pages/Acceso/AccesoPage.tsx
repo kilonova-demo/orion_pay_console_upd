@@ -7,7 +7,7 @@ import { llano } from '@/domain/formato';
 import { useCatalogosQuery } from '@/hooks/usePagos';
 import { useSesion } from '@/providers/SesionProvider';
 import type { UsuarioId } from '@/types/pagos';
-import { ElegirIntro, IntroAcceso, introInicial } from './Intros';
+import { IntroAcceso, introInicial } from './Intros';
 import './AccesoPage.css';
 
 /** En la maqueta todos los usuarios usan esta contraseña. */
@@ -32,7 +32,7 @@ export function AccesoPage() {
   const { data } = useCatalogosQuery();
   const navegar = useNavigate();
   const [form] = Form.useForm<Valores>();
-  const [intro, setIntro] = useState(introInicial);
+  const [intro] = useState(introInicial);
   const [aviso, setAviso] = useState<Aviso>(null);
   const [mayusculas, setMayusculas] = useState(false);
   const [intentos, setIntentos] = useState(0);
@@ -93,7 +93,6 @@ export function AccesoPage() {
           height={140}
         />
         <IntroAcceso key={intro} tipo={intro} />
-        <ElegirIntro actual={intro} alElegir={setIntro} />
       </div>
       <Card className="acceso__panel" variant="borderless">
         <Form<Valores>

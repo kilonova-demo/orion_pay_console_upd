@@ -13,13 +13,13 @@ import type { UsuarioId } from '@/types/pagos';
  * operaciones de la tabla desde la que se abrió, en su orden, para Anterior y Siguiente.
  */
 export type Panel =
-  | { tipo: 'detalle'; id: string; recorrido?: string[] }
+  | { tipo: 'detalle' | 'tarea'; id: string; recorrido?: string[] }
   | { tipo: 'reasignar'; de: UsuarioId; ids: string[] }
   | { tipo: 'alertas' };
 
 interface Paneles {
   panel: Panel | null;
-  /** Con `recorrido`, el detalle ofrece Anterior y Siguiente en ese orden. */
+  /** Abre una operación de pago o una tarea de otro módulo. Con `recorrido`, el detalle ofrece Anterior y Siguiente en ese orden. */
   verOperacion: (id: string, recorrido?: string[]) => void;
   /** Con una operación la reasigna; con varias, reparte la carga de la persona. */
   abrirReasignar: (de: UsuarioId, ids: string[]) => void;
@@ -38,12 +38,12 @@ export function PanelesProvider({ children }: PropsWithChildren) {
       panel,
       verOperacion: (id, recorrido) =>
         setPanel((antes) => ({
-          tipo: 'detalle',
+          tipo: id.startsWith('PAG-') ? 'detalle' : 'tarea',
           id,
           // Al pasar a la siguiente se conserva el recorrido de la tabla
           recorrido:
             recorrido ??
-            (antes?.tipo === 'detalle' && antes.recorrido?.includes(id)
+            (antes && 'recorrido' in antes && antes.recorrido?.includes(id)
               ? antes.recorrido
               : ultimaTabla.current.includes(id)
                 ? ultimaTabla.current

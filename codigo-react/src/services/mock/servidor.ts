@@ -3,6 +3,14 @@
  * y esta carpeta deja de usarse; la interfaz no cambia.
  */
 import { dinero, duracion, esHabil, fecha, hora, plural, sumarDias } from '@/domain/formato';
+import {
+  modFilas,
+  modPlazo,
+  modResolver,
+  modSembrar,
+  type Resolucion,
+  type TareaModulo,
+} from '@/domain/modulos';
 import { RESULTADO_LISTAS, SIN_CONSULTAR } from '@/domain/listas';
 import { ETAPAS, HORA_INICIO, HOY, TIEMPOS_INICIALES } from '@/domain/parametros';
 import {
@@ -85,6 +93,7 @@ const PAUSA_ENTRE_EVENTOS = 15_000;
 let catalogos: Catalogos;
 let ops: Registro[];
 let archivo: Registro[];
+let tareas: TareaModulo[];
 let alertas: AlertaInterna[];
 let avisos: Aviso[];
 let ahora: number;
@@ -194,6 +203,7 @@ export function reiniciar(): Resultado {
   alertas = [];
   avisos = [];
   ahora = HORA_INICIO;
+  tareas = modSembrar(HORA_INICIO);
   secuencia = 130;
   egresos = 2210;
   avisoCierre = false;
@@ -682,8 +692,46 @@ export const obtenerJornada = (): Jornada => ({
   tiempos: structuredClone(tiempos),
   tipologias: structuredClone(tipologias()),
   operaciones: ops.map(aVista),
+  tareas: tareas.map((t) => ({
+    ...structuredClone(t),
+    plazo: modPlazo(t, ahora, tiempos, duracion),
+  })),
 });
 export const obtenerOperacion = (id: string) => aVista(buscar(id));
+/** Filas de una consulta, en el orden de sus columnas. */
+export function obtenerConsulta(id: string) {
+  const libres = obtenerSaldos('');
+  return modFilas(id, {
+    ops: [...ops, ...archivo].map((o) => {
+      const r = liquidar(o, proveedorDe(o));
+      return {
+        id: o.id,
+        proveedor: proveedorDe(o).nombre,
+        negocio: catalogos.negocios[o.negocio].nombre,
+        etapa: o.etapa,
+        etapaNombre: ETAPAS[o.etapa].singular,
+        responsable: responsableDe(o),
+        valor: r.neto,
+        egreso: o.pago?.egreso ?? '',
+        ref: o.pago?.ref ?? '',
+        base: r.base,
+        rf: r.retefuente,
+        riva: r.reteiva,
+        rica: r.reteica,
+      };
+    }),
+    cuentas: Object.values(catalogos.negocios).flatMap((n) =>
+      n.cuentas.map((c) => ({
+        negocio: n.nombre,
+        banco: c.banco,
+        cuenta: `${c.tipo} ${c.num}`,
+        saldo: c.saldo,
+        comprometido: c.saldo - libres[c.id],
+      })),
+    ),
+    tareas: tareas.map((t) => ({ ...t, responsable: nombre(t.asig) })),
+  });
+}
 export const todasLasOperaciones = () => [...ops, ...archivo].map(aVista);
 
 export function listarOperaciones({
@@ -850,7 +898,7 @@ function consolidar(d: Borrador, yo: UsuarioId): Registro {
 export const guardarOperacion = (d: Borrador, yo: UsuarioId) =>
   conAvisos(() => {
     const o = consolidar(d, yo);
-    avisar('exito', 'Avance guardado', `${o.id} está en su bandeja.`);
+    avisar('exito', 'Avance guardado', `${o.id} está en sus tareas.`);
   });
 
 export const enviarOperacion = (d: Borrador, yo: UsuarioId) =>
@@ -871,7 +919,7 @@ export const enviarOperacion = (d: Borrador, yo: UsuarioId) =>
       );
     if (doble) errores.numero = `Esta factura ya existe como ${doble.id}.`;
     if (Object.keys(errores).length) throw new ErrorValidacion(errores);
-    if (d.id && buscar(d.id).asig !== yo) throw new Error('Esta tarea ya no está en su bandeja.');
+    if (d.id && buscar(d.id).asig !== yo) throw new Error('Esta tarea ya no está a su cargo.');
     if (paso === 'pagar' && !catalogos.usuarios[yo].permisos.includes('pagar'))
       throw new Error('Solo tesorería confirma pagos.');
     const o = consolidar(d, yo);
@@ -1014,7 +1062,7 @@ const HECHOS: Record<Cierre, [string, string]> = {
   pagar: ['pagada', 'pagadas'],
 };
 /**
- * Cierre en bloque desde la bandeja (22-dic-2026): cada operación se cierra con la acción que
+ * Cierre en bloque desde Mis tareas (22-dic-2026): cada operación se cierra con la acción que
  * le toca a la persona. Las que todavía piden datos se quedan; las vencidas piden el motivo.
  */
 export const cerrarVarias = (ids: string[], yo: UsuarioId, retraso?: string) =>
@@ -1105,8 +1153,27 @@ export const guardarTipologias = (nuevas: Record<string, Tipologia>, yo: Usuario
     );
   });
 
+/** Aprueba o devuelve una tarea de Créditos, Compras o Contratos. */
+export const resolverTarea = (id: string, yo: UsuarioId, como: Resolucion, nota: string) =>
+  conAvisos(() => {
+    const t = tareas.find((x) => x.id === id);
+    if (!t) throw new Error(`No existe la tarea ${id}.`);
+    const error = modResolver(t, como, nota, yo, ahora);
+    if (error) throw new ErrorValidacion({ nota: error });
+    avisar(
+      'exito',
+      como === 'aprobar' ? 'Tarea finalizada' : 'Tarea devuelta',
+      `${id}. La encuentra en «Finalizadas».`,
+    );
+  });
+
 export const marcarVista = (id: string, yo: UsuarioId) =>
   conAvisos(() => {
+    const tarea = tareas.find((t) => t.id === id);
+    if (tarea) {
+      tarea.vista = true;
+      return;
+    }
     buscar(id).vista = true;
     alertas.forEach((a) => {
       if (a.op === id && (esJefe(yo) || a.para.includes(yo))) a.leida = true;
@@ -1187,7 +1254,7 @@ function simularActividad(yo: UsuarioId): { noticia: string; reciente: string } 
     if (esTareaDe(o, yo))
       avisar(
         'info',
-        'Llegó una operación a su bandeja',
+        'Le asignaron una operación',
         `${proveedorDe(o).nombre}, ${dinero(valorDe(o))}.`,
         o.id,
       );

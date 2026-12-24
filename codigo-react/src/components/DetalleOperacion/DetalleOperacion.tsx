@@ -27,10 +27,11 @@ export function DetalleOperacion() {
   const { panel, cerrar, verOperacion } = usePaneles();
   const { id: usuario } = useUsuario();
   const abierto = panel?.tipo === 'detalle';
+  const recorrido = abierto && 'recorrido' in panel ? panel.recorrido : undefined;
   // Conserva la última operación mientras el diálogo termina de cerrarse
   const [id, setId] = useState<string>();
   const [reporte, setReporte] = useState(false);
-  const idActual = abierto ? panel.id : id;
+  const idActual = abierto && 'id' in panel ? panel.id : id;
   const { data: o } = useOperacion(idActual);
   const { mutate: marcarVista } = useMarcarVista();
 
@@ -78,9 +79,7 @@ export function DetalleOperacion() {
             <div className="detalle-operacion__estado">
               <EtiquetaEtapa etapa={o.etapa} />
               <IndicadorPlazo operacion={o} />
-              {abierto && panel.recorrido && (
-                <Recorrido id={o.id} lista={panel.recorrido} alIr={verOperacion} />
-              )}
+              {recorrido && <Recorrido id={o.id} lista={recorrido} alIr={verOperacion} />}
             </div>
             <Tabs
               key={o.id}
@@ -120,7 +119,7 @@ export function DetalleOperacion() {
  * Anterior y Siguiente, en el orden de la tabla desde la que se abrió: se revisan varias sin
  * cerrar el diálogo y abrir el siguiente (pedido del 22-dic-2026).
  */
-function Recorrido({
+export function Recorrido({
   id,
   lista,
   alIr,
@@ -144,9 +143,7 @@ function Recorrido({
       >
         Anterior
       </Button>
-      <span>
-        {i + 1} de {lista.length}
-      </span>
+      <span>{`${i + 1} de ${lista.length}`}</span>
       <Button
         size="small"
         disabled={!siguiente}

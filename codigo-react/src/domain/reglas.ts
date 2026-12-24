@@ -28,7 +28,7 @@ export const firmaPendiente = (o: Operacion, u: UsuarioId) =>
 export const firmasFaltantes = (o: Operacion) => o.firmas.filter((f) => !f.h).map((f) => f.u);
 export const esTareaDe = (o: Operacion, u: UsuarioId) =>
   (o.asig === u && estaAbierta(o)) || (o.etapa === 'autorizacion' && firmaPendiente(o, u));
-export const porUrgencia = (a: OperacionVista, b: OperacionVista) =>
+export const porUrgencia = <T extends Pick<OperacionVista, 'plazo' | 'valor'>>(a: T, b: T) =>
   b.plazo.nivel - a.plazo.nivel || b.valor - a.valor;
 /* ---- Orden por columnas (flechas de los encabezados) ---- */
 const ORDEN_ETAPAS: Etapa[] = [
@@ -64,7 +64,7 @@ export function ordenarPor<T extends OperacionVista>(l: T[], { col, dir }: Orden
 }
 
 /**
- * Qué puede cerrar la persona de una vez desde su bandeja: autorizar si espera su firma,
+ * Qué puede cerrar la persona de una vez desde Mis tareas: autorizar si espera su firma,
  * confirmar el pago si es de tesorería, o enviar a la siguiente etapa si los datos están
  * completos. Lo demás se abre una a una. El motivo del retraso se pide en el bloque.
  */

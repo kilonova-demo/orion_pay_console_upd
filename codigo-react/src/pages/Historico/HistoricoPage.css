@@ -41,3 +41,10 @@
     justify-self: start;
   }
 }
+
+.historico__volver {
+  display: inline-block;
+  margin-bottom: var(--orion-e3);
+  color: var(--orion-acento-texto);
+  font-weight: 500;
+}

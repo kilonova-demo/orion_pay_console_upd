@@ -132,7 +132,7 @@ export function responder(pregunta: string, yo: UsuarioId): RespuestaAsistente {
     );
   if (hay('primero', 'urgent', 'atender', 'prioridad', 'pendiente', 'que hago')) {
     const x = abiertas[0];
-    if (!x) return { texto: 'Nada por ahora: su bandeja está al día.' };
+    if (!x) return { texto: 'Nada por ahora: no tiene tareas pendientes.' };
     return {
       texto: `Empiece por **${x.proveedorNombre}**, ${dinero(x.valor)}: ${x.plazo.texto.toLowerCase()}.`,
       accion: { tipo: 'ver', texto: `Ver ${x.id}`, id: x.id },

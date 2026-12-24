@@ -1,0 +1,15 @@
+.consulta__volver {
+  display: inline-block;
+  margin-bottom: var(--orion-e3);
+  color: var(--orion-acento-texto);
+  font-weight: 500;
+}
+.consulta__buscar.ant-input-affix-wrapper {
+  display: flex;
+  width: min(24rem, 100%);
+  margin-bottom: var(--orion-e3);
+}
+.consulta__valor {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

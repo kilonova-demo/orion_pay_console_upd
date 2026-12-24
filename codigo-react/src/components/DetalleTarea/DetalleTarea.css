@@ -1,0 +1,34 @@
+/* Usa la ventana de DetalleOperacion; aquí solo va lo propio de las tareas de otros módulos */
+.detalle-tarea {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--orion-e5);
+  min-height: 0;
+  padding: var(--orion-e4) var(--orion-e5);
+  overflow-y: auto;
+}
+.detalle-tarea .aviso-pendiente {
+  margin: 0;
+}
+.detalle-tarea__documentos {
+  display: grid;
+  gap: var(--orion-e2);
+}
+.detalle-tarea__nota {
+  display: grid;
+  gap: var(--orion-e1);
+  font-weight: 500;
+}
+.detalle-tarea__nota small {
+  color: var(--orion-tinta2);
+  font-weight: 400;
+}
+.detalle-tarea__pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--orion-e3);
+  padding: var(--orion-e4) var(--orion-e5);
+  border-top: 0.0625rem solid var(--orion-borde);
+}

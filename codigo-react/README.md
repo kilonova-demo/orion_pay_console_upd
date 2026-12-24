@@ -30,7 +30,7 @@ Acceso directo por perfil: `?perfil=psalazar` (gerencia), `emoreno` (jefe), `mca
 | --- | --- |
 | `src/app` | Proveedores raíz y rutas |
 | `src/layouts/MainLayout` | Barra superior, menú lateral, navegación móvil y barra de demostración |
-| `src/pages` | Acceso, Gerencia, Tablero, Bandeja, Histórico, Operación y Configuración |
+| `src/pages` | Acceso, Gerencia, Tablero, Bandeja (Mis tareas), Cuadrícula (Transacciones y Consultas), Consulta, Histórico, Operación y Configuración |
 | `src/components` | Piezas compartidas: etiquetas, plazos, detalle, comprobante contable, visor de reportes, alertas, Orión |
 | `src/hooks/usePagos.ts` | Todas las consultas y mutaciones |
 | `src/services/pagosApi.ts` | Única puerta a los datos |

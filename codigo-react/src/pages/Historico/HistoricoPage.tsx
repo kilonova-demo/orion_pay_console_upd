@@ -1,6 +1,7 @@
-import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, EyeOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Card, Input, Select, Skeleton } from 'antd';
 import { useDeferredValue, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { EstadoVacio } from '@/components/EstadoVacio/EstadoVacio';
 import { Pagina } from '@/components/Pagina/Pagina';
 import { hora, plural } from '@/domain/formato';
@@ -23,6 +24,9 @@ export function HistoricoPage() {
       variante="corta"
     >
       <Card>
+        <Link className="historico__volver" to="/consultas">
+          <ArrowLeftOutlined /> Consultas
+        </Link>
         <div className="historico__filtros" role="search" aria-label="Filtrar el histórico">
           <label>
             Buscar
@@ -68,7 +72,12 @@ export function HistoricoPage() {
                 <strong>{m.a}</strong>
                 <small>
                   {nombreDe(m.u)}
-                  {m.d && ` · ${m.d}`}
+                  {m.d && (
+                    <>
+                      {' · '}
+                      <span>{m.d}</span>
+                    </>
+                  )}
                 </small>
               </div>
               <Button type="link" onClick={() => verOperacion(m.op)}>

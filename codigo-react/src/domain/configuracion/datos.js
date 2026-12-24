@@ -4,7 +4,7 @@
    Este archivo lo comparten las dos versiones. Se edita aquí y se copia a React
    con: node herramientas/sincronizar.cjs
 
-   Tres tipos de configuración: general, por proceso y terceros.
+   Tres tipos de configuración: general, flujos y automatizaciones, y terceros.
 
    Campo: cfgCampo(clave, título, tipo, opciones)
      tipo   texto · area · numero · decimal · fecha · hora · lista · si · varios
@@ -24,7 +24,7 @@ const cfgCampo = (k, t, tipo = 'texto', x = {}) => ({ k, t, tipo, ...x });
 
 const CFG_TIPOS = [
   { id: 'general', nombre: 'General', detalle: 'Valores y catálogos que usa toda la plataforma' },
-  { id: 'proceso', nombre: 'Por proceso', detalle: 'Cómo se trabaja cada flujo: tipos, etapas, tiempos y firmas' },
+  { id: 'proceso', nombre: 'Flujos y automatizaciones', detalle: 'Cómo avanza cada trámite, quién lo aprueba y qué hace la plataforma por su cuenta' },
   { id: 'terceros', nombre: 'Terceros', detalle: 'Qué se le pide a cada tercero según su línea de negocio y su rol' }
 ];
 
@@ -54,17 +54,22 @@ const CFG_GRUPOS = [
     ['estados', 'Estados', 'Catálogo de estados, estados por flujo y transiciones permitidas entre ellos', { tablas: ['estados', 'estados-flujo', 'transiciones'] }],
     ['listas', 'Listas de valores', 'Catálogos parametrizables con sus valores y atributos adicionales'],
     ['canales', 'Canales', 'Canales de atención y transaccionales: horario, excepciones y límites por operación', { pend: 'Falta definir qué acciones tiene un límite de canal cuando ya está pendiente o activo.' }]]],
-  ['proceso', 'Tipos y etapas', [
+  ['proceso', 'Diseño del flujo', [
+    ['flujos', 'Flujos por módulo', 'Qué flujo usa cada módulo y su versión vigente', { pend: CFG_PROPUESTA }],
     ['tipologias', 'Tipos de operación', 'Qué pide cada tipo y si se autoriza'],
-    ['etapas', 'Etapas del flujo', 'Orden, pasos condicionales y reasignación', { pend: CFG_PROPUESTA }]]],
+    ['etapas', 'Etapas del flujo', 'Orden, pasos condicionales y reasignación', { pend: CFG_PROPUESTA }],
+    ['roles-etapa', 'Roles por etapa', 'Quién atiende cada etapa y hasta qué monto', { pend: CFG_PROPUESTA }]]],
   ['proceso', 'Tiempos', [
     ['tiempos', 'Tiempos y alertas', 'Plazo de cada etapa y cuándo avisar'],
     ['horario', 'Horario de operación', 'Días y horas en que corre el reloj', { pend: CFG_PROPUESTA }]]],
   ['proceso', 'Autorización y control', [
     ['reglas', 'Reglas de autorización', 'Firmas y roles según negocio y monto', { pend: CFG_PROPUESTA }],
-    ['roles-etapa', 'Roles por etapa', 'Quién atiende cada etapa y hasta qué monto', { pend: CFG_PROPUESTA }],
     ['excepciones', 'Excepciones por persona', 'Montos o negocios especiales de una persona', { pend: CFG_PROPUESTA }],
     ['cautelares', 'Listas cautelares', 'Qué listas se consultan y cuándo', { pend: 'No aparece en la configuración actual. Falta definir dónde se administra y con qué porcentaje de parecido avisa.' }]]],
+  ['proceso', 'Automatizaciones', [
+    ['asignacion', 'Asignación automática', 'A quién le llega cada tarea sin que alguien la reparta', { pend: CFG_PROPUESTA }],
+    ['notificaciones', 'Notificaciones automáticas', 'Qué evento avisa, a quién y por qué medio', { pend: CFG_PROPUESTA }],
+    ['programadas', 'Operaciones programadas', 'Lo que se crea solo en una fecha, como arriendos y servicios', { pend: CFG_PROPUESTA }]]],
   ['terceros', 'Reglas de vinculación', [
     ['lineas', 'Líneas de negocio', 'Parte del negocio en la que participa un tercero', { aviso: 'Las líneas de negocio se cargan con un proceso técnico. Aquí solo se consultan.' }],
     ['niveles', 'Niveles de exigencia', 'Cada cuánto se actualiza un tercero y qué información se le pide'],
@@ -290,7 +295,27 @@ const CFG_TABLAS = {
     filas: [['PORTAL_WEB', 'Pago a terceros', 10000, 50000000, 200000000, 20, 2000000000, 300, 'COP', '2026-01-01', '', 'Activo'], ['PORTAL_WEB', 'Traslado', '', 100000000, 300000000, '', '', '', 'COP', '2026-12-20', '', 'Pendiente de aprobación'], ['OFICINA_BOG', 'Retiro', 50000, 20000000, 60000000, 5, '', '', 'COP', '2026-01-01', '', 'Activo']]
   },
 
-  /* ---- Por proceso: propuestas de la maqueta, pendientes de definición ---- */
+  /* ---- Flujos y automatizaciones: propuestas de la maqueta, pendientes de definición ---- */
+  flujos: {
+    nombre: 'Flujos por módulo', nuevo: 'Nuevo flujo', estado: 1, filtros: ['modulo'],
+    campos: [cfgCampo('modulo', 'Módulo', 'lista', { req: 1, ops: ['Pagos', 'Créditos', 'Compras', 'Contratos'] }), cfgCampo('nombre', 'Flujo', 'texto', { req: 1, max: 80, principal: 1, unico: 1 }), cfgCampo('version', 'Versión', 'numero', { req: 1, min: 1, max: 99, inicial: 1 }), cfgCampo('inicia', 'Cómo inicia', 'lista', { req: 1, ops: ['Registro manual', 'Portal de proveedores', 'Programación', 'Otra aplicación'] })],
+    filas: [['Pagos', 'Pago a proveedores', 1, 'Portal de proveedores'], ['Créditos', 'Otorgamiento de crédito', 1, 'Registro manual'], ['Compras', 'Compra con cotizaciones', 1, 'Registro manual'], ['Contratos', 'Elaboración y firma', 1, 'Registro manual']]
+  },
+  asignacion: {
+    nombre: 'Asignación automática', nuevo: 'Nueva regla de asignación', estado: 1, filtros: ['modulo'],
+    campos: [cfgCampo('modulo', 'Módulo', 'lista', { req: 1, ops: ['Pagos', 'Créditos', 'Compras', 'Contratos'] }), cfgCampo('cuando', 'Cuándo', 'texto', { req: 1, max: 120, principal: 1 }), cfgCampo('grupo', 'Grupo que recibe', 'texto', { req: 1, max: 60 }), cfgCampo('reparto', 'Cómo reparte', 'lista', { req: 1, ops: ['Menor carga', 'Por turnos', 'Persona fija'] })],
+    filas: [['Pagos', 'Llega una factura', 'Cuentas por pagar', 'Menor carga'], ['Pagos', 'La operación queda autorizada', 'Tesorería', 'Menor carga'], ['Créditos', 'Llega una solicitud', 'Análisis de crédito', 'Por turnos'], ['Contratos', 'El borrador está listo', 'Jurídica', 'Persona fija']]
+  },
+  notificaciones: {
+    nombre: 'Notificaciones automáticas', nuevo: 'Nueva notificación', estado: 1, filtros: ['medio'],
+    campos: [cfgCampo('evento', 'Evento', 'texto', { req: 1, max: 120, principal: 1 }), cfgCampo('para', 'Para', 'texto', { req: 1, max: 80 }), cfgCampo('medio', 'Medio', 'lista', { req: 1, ops: ['Plataforma', 'Correo', 'Plataforma y correo'] }), cfgCampo('repite', 'Se repite', 'si')],
+    filas: [['Una tarea entra en advertencia', 'Responsable', 'Plataforma y correo', true], ['Una tarea se vence', 'Jefatura', 'Plataforma y correo', false], ['Se confirma un pago', 'Proveedor', 'Correo', false], ['Falta una firma', 'Quien autoriza', 'Correo', true]]
+  },
+  programadas: {
+    nombre: 'Operaciones programadas', nuevo: 'Nueva programación', estado: 1, filtros: ['cada'],
+    campos: [cfgCampo('nombre', 'Operación', 'texto', { req: 1, max: 120, principal: 1 }), cfgCampo('tipo', 'Tipo de operación', 'texto', { req: 1, max: 80 }), cfgCampo('cada', 'Frecuencia', 'lista', { req: 1, ops: ['Semanal', 'Quincenal', 'Mensual', 'Anual'] }), cfgCampo('dia', 'Día', 'numero', { req: 1, min: 1, max: 31, ayuda: 'Si no es hábil, se crea el día hábil anterior.' }), cfgCampo('proxima', 'Próxima fecha', 'fecha', { req: 1 })],
+    filas: [['Arriendo sala de ventas', 'Pago con contrato', 'Mensual', 1, '2027-01-04'], ['Vigilancia Torre A', 'Pago sin contrato ni presupuesto', 'Quincenal', 15, '2026-12-30'], ['Energía oficina principal', 'Servicios públicos', 'Mensual', 20, '2026-12-18']]
+  },
   etapas: {
     nombre: 'Etapas del flujo', nuevo: 'Nueva etapa', estado: 1, orden: ['orden', 'asc'],
     campos: [cfgCampo('orden', 'Orden', 'texto', { req: 1, max: 4, unico: 1 }), cfgCampo('etapa', 'Etapa', 'texto', { req: 1, principal: 1 }), cfgCampo('cuando', 'Cuándo aplica', 'texto', { req: 1, max: 120 }), cfgCampo('reasignar', 'Permite reasignar', 'si')],

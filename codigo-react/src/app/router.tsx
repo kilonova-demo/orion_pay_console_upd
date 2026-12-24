@@ -3,6 +3,8 @@ import { MainLayout } from '@/layouts/MainLayout/MainLayout';
 import { BandejaPage } from '@/pages/Bandeja/BandejaPage';
 import { CatalogoPage } from '@/pages/Configuracion/CatalogoPage';
 import { ConfiguracionPage } from '@/pages/Configuracion/ConfiguracionPage';
+import { ConsultaPage } from '@/pages/Consulta/ConsultaPage';
+import { CuadriculaPage } from '@/pages/Cuadricula/CuadriculaPage';
 import { ErrorPage } from '@/pages/Error/ErrorPage';
 import { GerenciaPage } from '@/pages/Gerencia/GerenciaPage';
 import { HistoricoPage } from '@/pages/Historico/HistoricoPage';
@@ -28,6 +30,12 @@ export const router = createHashRouter(
         { path: 'gerencia', element: <GerenciaPage /> },
         { path: 'tablero', element: <TableroPage /> },
         { path: 'bandeja', element: <BandejaPage /> },
+        {
+          path: 'transacciones',
+          element: <CuadriculaPage key="transacciones" vista="transacciones" />,
+        },
+        { path: 'consultas', element: <CuadriculaPage key="consultas" vista="consultas" /> },
+        { path: 'consultas/:id', element: <ConsultaPage /> },
         { path: 'historico', element: <HistoricoPage /> },
         { path: 'configuracion', element: <ConfiguracionPage /> },
         { path: 'configuracion/:id/:n?', element: <CatalogoPage /> },

@@ -1,64 +1,81 @@
-import {
-  CheckOutlined,
-  ExclamationCircleOutlined,
-  InboxOutlined,
-  PlusOutlined,
-  WarningOutlined,
-} from '@ant-design/icons';
-import { Button, Card, Skeleton } from 'antd';
+import { PlusOutlined } from '@ant-design/icons';
+import { Button, Card, Skeleton, Tabs } from 'antd';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CierreBancario } from '@/components/CierreBancario/CierreBancario';
 import { EstadoVacio } from '@/components/EstadoVacio/EstadoVacio';
 import { Pagina } from '@/components/Pagina/Pagina';
-import { TarjetaKpi } from '@/components/TarjetaKpi/TarjetaKpi';
-import { esTareaDe, porUrgencia } from '@/domain/reglas';
-import { useJornada } from '@/hooks/usePagos';
+import {
+  MOD_MODULOS,
+  repartirTareas,
+  type Modulo,
+  type PestanaTareas,
+  type Tarea,
+} from '@/domain/modulos';
+import { useCatalogos, useJornada } from '@/hooks/usePagos';
 import { useUsuario } from '@/providers/SesionProvider';
-import type { OperacionVista } from '@/types/pagos';
 import { TablaBandeja } from './TablaBandeja';
 import './BandejaPage.css';
 
-const suma = (l: OperacionVista[]) => l.reduce((s, o) => s + o.valor, 0);
+const PESTANAS: { id: PestanaTareas; nombre: string }[] = [
+  { id: 'mias', nombre: 'Mis tareas' },
+  { id: 'grupo', nombre: 'De mi grupo' },
+  { id: 'hechas', nombre: 'Finalizadas' },
+];
+const TIPOS: { id: Modulo | ''; nombre: string }[] = [{ id: '', nombre: 'Todos' }, ...MOD_MODULOS];
+const VACIAS: Record<PestanaTareas, [string, string]> = {
+  mias: ['No tiene tareas pendientes', 'Le avisaremos cuando le asignen una.'],
+  grupo: [
+    'Su grupo no tiene más tareas',
+    'Aquí ve lo que está a cargo de otras personas de su grupo.',
+  ],
+  hechas: ['Todavía no ha finalizado tareas hoy', 'Aquí queda lo que usted complete.'],
+};
 
 function saludo(ahora: number) {
   if (ahora < 720) return 'Buenos días';
   return ahora < 1140 ? 'Buenas tardes' : 'Buenas noches';
 }
 
+/** Cada perfil empieza en sus tareas, sin el tipo ni los filtros de la persona anterior. */
+export const BandejaPage = () => <MisTareas key={useUsuario().id} />;
+
 /**
- * Lo que la persona tiene por hacer, en orden de urgencia. Desde la sesión del 21 de
- * diciembre es una tabla con columna de acciones y ya no muestra el seguimiento de lo tramitado.
+ * Mis tareas se lee como un correo (23-dic-2026): a la izquierda, los tipos con su cuenta; al
+ * lado, la lista de lo asignado. El detalle se abre en una ventana.
  */
-export function BandejaPage() {
+function MisTareas() {
   const usuario = useUsuario();
+  const { usuarios } = useCatalogos();
   const { data } = useJornada();
   const navegar = useNavigate();
-  const nombre = usuario.nombre.split(' ')[0];
+  const [modulo, setModulo] = useState<Modulo | ''>('');
+  const [pestana, setPestana] = useState<PestanaTareas>('mias');
 
   if (!data)
     return (
-      <Pagina titulo={`Hola, ${nombre}`} subtitulo="Cargando su bandeja" variante="bandeja">
+      <Pagina titulo="Mis tareas" subtitulo="Cargando sus tareas" variante="corta">
         <Skeleton active />
       </Pagina>
     );
 
-  const u = usuario.id;
-  const cola = data.operaciones.filter((o) => esTareaDe(o, u)).sort(porUrgencia);
-  const hechas = data.operaciones.filter(
-    (o) =>
-      !esTareaDe(o, u) &&
-      (o.quien.registro === u ||
-        o.quien.complemento === u ||
-        o.firmas.some((f) => f.u === u && f.h) ||
-        (o.etapa === 'pagada' && o.asig === u)),
-  );
-  const deNivel = (n: number) => cola.filter((o) => o.plazo.nivel === n);
+  const tareas = repartirTareas(data, usuarios, usuario.id);
+  const deTipo = (l: Tarea[], m: Modulo | '') => (m ? l.filter((t) => t.modulo === m) : l);
+  const lista = deTipo(tareas[pestana], modulo);
+  const [titulo, detalle] = tareas[pestana].length
+    ? ['Nada de este tipo', 'Elija otro tipo a la izquierda o vea todos.']
+    : VACIAS[pestana];
 
   return (
     <Pagina
-      variante="bandeja"
-      titulo={`${saludo(data.ahora)}, ${nombre}`}
-      subtitulo={<CierreBancario ahora={data.ahora} cierre={data.tiempos.cierreBanco} />}
+      variante="corta"
+      titulo="Mis tareas"
+      subtitulo={
+        <>
+          {saludo(data.ahora)}, {usuario.nombre.split(' ')[0]}.{' '}
+          <CierreBancario ahora={data.ahora} cierre={data.tiempos.cierreBanco} />
+        </>
+      }
       extra={
         usuario.puede('registrar') && (
           <Button
@@ -71,50 +88,51 @@ export function BandejaPage() {
         )
       }
     >
-      <section className="bandeja__totales" aria-label="Resumen de su bandeja">
-        <TarjetaKpi
-          titulo="Por hacer"
-          icono={InboxOutlined}
-          color="pendiente"
-          cantidad={cola.length}
-          valor={suma(cola)}
-        />
-        <TarjetaKpi
-          titulo="Críticas"
-          icono={ExclamationCircleOutlined}
-          color="critica"
-          cantidad={deNivel(3).length}
-          valor={suma(deNivel(3))}
-        />
-        <TarjetaKpi
-          titulo="En advertencia"
-          icono={WarningOutlined}
-          color="advertencia"
-          cantidad={deNivel(2).length}
-          valor={suma(deNivel(2))}
-        />
-        <TarjetaKpi
-          titulo="Ya tramitadas"
-          icono={CheckOutlined}
-          color="hecho"
-          cantidad={hechas.length}
-          valor={suma(hechas)}
-        />
-      </section>
-
-      <Card
-        className="bandeja__tabla"
-        title={<h2 id="titulo-cola">Lo siguiente en su cola</h2>}
-        extra="Filtre, agrupe y cierre varias a la vez"
-      >
-        {cola.length ? (
-          <TablaBandeja cola={cola} />
-        ) : (
-          <EstadoVacio
-            titulo="Su bandeja está al día"
-            detalle="Le avisaremos cuando reciba una operación."
+      <Card className="correo">
+        <nav className="correo__tipos" aria-label="Tipo de tarea">
+          <ul>
+            {TIPOS.map((t) => (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  className="correo__tipo"
+                  aria-pressed={modulo === t.id}
+                  onClick={() => setModulo(t.id)}
+                >
+                  <i
+                    className={`correo__punto correo__punto--${t.id || 'todos'}`}
+                    aria-hidden="true"
+                  />
+                  <span>{t.nombre}</span>
+                  <b>{deTipo(tareas[pestana], t.id).length}</b>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <section className="correo__lista" aria-labelledby="titulo-tareas">
+          <h2 id="titulo-tareas" className="solo-lector">
+            {TIPOS.find((t) => t.id === modulo)?.nombre}
+          </h2>
+          <Tabs
+            activeKey={pestana}
+            onChange={(k) => setPestana(k as PestanaTareas)}
+            items={PESTANAS.map(({ id, nombre }) => ({
+              key: id,
+              label: (
+                <>
+                  {nombre} <small>{tareas[id].length}</small>
+                </>
+              ),
+            }))}
           />
-        )}
+          {lista.length ? (
+            // Al cambiar de tipo o de pestaña se empieza sin filtros ni selección
+            <TablaBandeja key={`${pestana}-${modulo}`} tareas={lista} pestana={pestana} />
+          ) : (
+            <EstadoVacio titulo={titulo} detalle={detalle} />
+          )}
+        </section>
       </Card>
     </Pagina>
   );

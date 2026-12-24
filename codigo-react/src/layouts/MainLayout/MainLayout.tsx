@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AsistenteOrion } from '@/components/AsistenteOrion/AsistenteOrion';
 import { DetalleOperacion } from '@/components/DetalleOperacion/DetalleOperacion';
+import { DetalleTarea } from '@/components/DetalleTarea/DetalleTarea';
 import { DialogoReasignar } from '@/components/DialogoReasignar/DialogoReasignar';
 import { PanelAlertas } from '@/components/PanelAlertas/PanelAlertas';
 import { useAlertas, useCatalogosQuery } from '@/hooks/usePagos';
@@ -82,6 +83,7 @@ function Marco() {
       <NavegacionMovil />
       {asistente && <AsistenteOrion key={usuario.id} />}
       <DetalleOperacion />
+      <DetalleTarea />
       <DialogoReasignar />
       <PanelAlertas alertas={alertas} />
     </div>

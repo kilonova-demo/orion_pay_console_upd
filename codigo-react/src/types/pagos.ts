@@ -1,5 +1,7 @@
 /** Tipos del dominio. Son el contrato entre la interfaz y la API. */
 
+import type { TareaModuloVista } from '@/domain/modulos/tipos';
+
 export type UsuarioId = string;
 export type Etapa =
   'registro' | 'complemento' | 'autorizacion' | 'devuelta' | 'pagar' | 'pagada' | 'rechazada';
@@ -248,6 +250,8 @@ export interface Jornada {
   tiempos: Tiempos;
   tipologias: Record<string, Tipologia>;
   operaciones: OperacionVista[];
+  /** Tareas de Créditos, Compras y Contratos. */
+  tareas: TareaModuloVista[];
 }
 
 export type Orden = 'urgencia' | 'valor' | 'recientes';

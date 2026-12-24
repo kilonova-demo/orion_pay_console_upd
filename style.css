@@ -515,14 +515,14 @@ button.kpi:hover { border-color: var(--acento); }
 .paginado__botones button:disabled { color: var(--tinta-2); opacity: .45; cursor: default; }
 .linea-tiempo__dia { margin-bottom: var(--e-4); }
 
-.cola { display: grid; gap: var(--e-3); }
-.cola__fila { display: grid; grid-template-columns: 1.125rem auto minmax(0, 1fr) 11rem 8.5rem 7rem; align-items: center; gap: var(--e-4); padding: var(--e-4) var(--e-5); border: .0625rem solid var(--borde); border-radius: var(--radio-l); box-shadow: var(--sombra); }
-.cola__fila .plazo { grid-template-columns: 1fr; }
+.cola { display: grid; border: .0625rem solid var(--borde); border-radius: var(--radio-m); overflow: clip; }
+.cola__fila + .cola__fila { border-top: .0625rem solid var(--borde); }
+.cola__fila { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) 10.5rem 8rem 6.75rem 2.75rem; align-items: center; gap: var(--e-3); padding: var(--e-3) var(--e-2) var(--e-3) var(--e-4); }
 .cola__dato small { display: block; }
 .cola__dato strong { font-weight: 600; }
 .cola__dato .etapa { margin-top: var(--e-2); }
 .cola__fila input, .cola__grupo input { width: 1.125rem; height: 1.125rem; accent-color: var(--acento); }
-.cola__fila.fila--elegida { border-color: var(--acento); box-shadow: inset 0 0 0 .0625rem var(--acento); }
+.cola__fila.fila--elegida { background: var(--acento-suave); box-shadow: inset 0 0 0 .0625rem var(--acento); }
 .cola__accion { text-align: right; }
 .cola__barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-4); margin-bottom: var(--e-3); font-size: .8125rem; }
 .cola__barra > p { margin-right: auto; font-size: inherit; }
@@ -800,8 +800,8 @@ time { font-variant-numeric: tabular-nums; color: var(--tinta-2); white-space: n
   .tabla tbody :is(.fila--critica, .fila--advertencia) { background: linear-gradient(100deg, var(--tinte), transparent 60%), var(--fondo-fila, transparent); }
 }
 @media (max-width: 64rem) {
-  .cola__fila { grid-template: "casilla ficha dato dato" auto "plazo plazo plazo valor" auto "boton boton boton boton" auto / 1.125rem auto minmax(0, 1fr) auto; gap: var(--e-3); padding: var(--e-4); }
-  .cola__fila > :first-child { grid-area: casilla; } .cola__fila .ficha { grid-area: ficha; } .cola__dato { grid-area: dato; }
+  .cola__fila { grid-template: "punto dato casilla" auto "plazo plazo valor" auto "boton boton boton" auto / auto minmax(0, 1fr) auto; gap: var(--e-3); padding: var(--e-4); }
+  .cola__fila > .correo__punto { grid-area: punto; align-self: start; margin-top: .375rem; } .cola__fila > .cola__casilla { grid-area: casilla; align-self: start; justify-self: end; } .cola__dato { grid-area: dato; }
   .cola__valor { grid-area: valor; } .cola__fila .plazo { grid-area: plazo; } .cola__accion { grid-area: boton; }
   .cola__accion .boton { width: 100%; }
 }
@@ -1164,15 +1164,6 @@ time { font-variant-numeric: tabular-nums; color: var(--tinta-2); white-space: n
 /* =============================== 24. Sesión del 21 de diciembre ===============================
    Tipos de operación, bandeja en tabla, comentarios y prórrogas, autorización en bloque */
 .tipo-op { margin-top: .25rem; color: var(--acento-texto) !important; font-size: .75rem; font-weight: 500; }
-.tipos-op { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--e-3); }
-.tipo-op__opcion { display: flex; align-items: flex-start; gap: var(--e-3); padding: var(--e-3) var(--e-4); border: .0625rem solid var(--borde-control); border-radius: var(--radio-m); background: var(--panel); cursor: pointer; transition: border-color .2s, background .2s; }
-.tipo-op__opcion:hover { border-color: var(--acento); }
-.tipo-op__opcion:has(:checked) { border-color: var(--acento); background: var(--acento-suave); box-shadow: inset 0 0 0 .0625rem var(--acento); }
-.tipo-op__opcion input { margin-top: .25rem; accent-color: var(--acento); }
-.tipo-op__opcion span { display: grid; gap: .125rem; }
-.tipo-op__opcion strong { font-weight: 600; }
-.tipo-op__opcion small { color: var(--tinta-2); }
-.tipo-op__opcion em { font-size: .75rem; font-style: normal; color: var(--acento-texto); }
 .tipos-op__vacio { display: grid; place-items: center; min-height: 12rem; }
 
 .tabla--bandeja td[data-col="Acciones"] { text-align: right; white-space: nowrap; }
@@ -1430,4 +1421,75 @@ th[aria-sort] { padding: 0; }
   .tabla-catalogo .acciones-registro { position: static; box-shadow: none; }
   .tabla-catalogo td:first-child { white-space: nowrap; }
   .catalogo__botones { margin-left: 0; width: 100%; } .catalogo__botones .boton { flex: 1; }
+}
+
+/* =========================== 30. Mis tareas, Transacciones y Consultas ==========
+   Pedido del 23-dic-2026. Mis tareas se lee como un correo: tipos a la izquierda y lista al lado. */
+.intro--corporativa .intro__confianza { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.correo { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); padding: 0; }
+.correo__tipos { padding: var(--e-4) var(--e-3); border-right: .0625rem solid var(--borde); }
+.correo__tipos ul { position: sticky; top: 7.5rem; display: grid; gap: var(--e-1); }
+.correo__tipo { display: flex; align-items: center; gap: var(--e-3); width: 100%; min-height: 2.75rem; padding: 0 var(--e-3); border: 0; border-radius: var(--radio-s); background: none; text-align: left; font-weight: 500; }
+.correo__tipo:hover { background: var(--panel-2); }
+.correo__tipo[aria-pressed="true"] { background: var(--acento-suave); color: var(--acento-texto); font-weight: 600; }
+.correo__tipo b { margin-left: auto; font-weight: inherit; font-variant-numeric: tabular-nums; }
+/* El color identifica el tipo. Ni rojo ni ámbar: esos son de la urgencia */
+.correo__punto { --tipo: var(--tinta-2); flex: none; width: .75rem; height: .75rem; border: .1875rem solid var(--tipo); border-radius: 50%; }
+.correo__punto--creditos { --tipo: #2f6fed; } .correo__punto--pagos { --tipo: #0b8f84; } .correo__punto--compras { --tipo: #b0309a; } .correo__punto--contratos { --tipo: #7a5af0; }
+.correo__lista { min-width: 0; padding: var(--e-3) var(--e-5) var(--e-5); scroll-margin-top: 7.5rem; }
+.correo__lista .pestanas small { margin-left: var(--e-1); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.correo__barra, .correo__segunda { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); margin-bottom: var(--e-3); font-size: .8125rem; }
+.correo__buscar { flex: 1 1 14rem; }
+.correo__atajos { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.correo__atajos button { min-height: 2.25rem; padding: 0 var(--e-3); border: .0625rem solid var(--borde-control); border-radius: 2rem; background: none; font-weight: 500; }
+.correo__atajos button:hover { background: var(--panel-2); }
+.correo__atajos button[aria-pressed="true"] { border-color: #2f55e0; background: #2f55e0; color: #fff; }
+.correo__segunda .selector { margin-left: auto; }
+/* Toda la fila abre el detalle; la acción y la casilla quedan por encima */
+.cola__abrir { padding: 0; border: 0; background: none; color: inherit; text-align: left; font-weight: 500; }
+.cola__abrir::after { content: ""; position: absolute; inset: 0; }
+.cola__abrir:focus-visible { outline: none; }
+.cola__fila:has(.cola__abrir:focus-visible) { outline: .125rem solid var(--acento); outline-offset: -.125rem; }
+.cola__fila:hover { box-shadow: inset 0 0 0 .0625rem var(--borde-control); }
+.fila--nueva .cola__abrir { font-weight: 700; }
+.cola__accion, .cola__fila .cola__casilla { position: relative; z-index: 1; }
+.cola__dato small { color: var(--tinta-2); }
+.cola__chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-3); margin-top: var(--e-2); }
+.cola__chips .etapa { margin-top: 0; }
+.cola__cargo { display: inline-flex; align-items: center; gap: var(--e-1); }
+.cola__casilla { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radio-s); }
+label.cola__casilla { cursor: pointer; } label.cola__casilla:hover { background: var(--acento-suave); }
+.cola__casilla input { width: 1.25rem; height: 1.25rem; accent-color: var(--acento); cursor: pointer; }
+.cola__grupo { gap: var(--e-1) var(--e-4); padding: 0 var(--e-2) 0 var(--e-4); min-height: 2.75rem; }
+.cola__grupo .cola__casilla { margin-left: auto; }
+.grupo__cabeza .cola__casilla { float: right; }
+.cola__barra .masiva__todas { padding-right: 1.1875rem; } .cola__barra .masiva__todas input { width: 1.25rem; height: 1.25rem; accent-color: var(--acento); }
+.masiva--fija { padding-right: 5rem; position: sticky; bottom: var(--e-4); z-index: 3; justify-content: flex-start; margin: var(--e-4) 0 0; border: .0625rem solid var(--acento); background: var(--panel); box-shadow: var(--sombra-alta); }
+.masiva--fija .masiva__suma { margin-right: auto; color: var(--tinta); }
+.tarea__documentos { display: grid; gap: var(--e-2); } .tarea__documentos li { display: flex; align-items: center; gap: var(--e-2); }
+#form-tarea h3 { margin-top: var(--e-4); } #form-tarea .cinturon { margin-top: var(--e-4); }
+
+.cuadricula { margin-top: var(--e-4); }
+.cuadricula__barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-3); padding-block: var(--e-3); }
+.cuadricula__buscar { width: min(24rem, 100%); color: var(--tinta); }
+.cuadricula__titulo { display: flex; align-items: center; gap: var(--e-3); margin-bottom: var(--e-2); }
+.cuadricula__titulo .ficha { --tono: var(--acento-texto); width: 2.25rem; height: 2.25rem; background: var(--acento-suave); box-shadow: none; font-size: 1.125rem; }
+.cuadricula__titulo small { margin-left: auto; color: var(--tinta-2); font-size: .8125rem; font-weight: 400; }
+.cuadricula__fija { flex: 1; padding: var(--e-3) 0; } .cuadricula__fija :is(strong, small) { display: block; } .cuadricula__fija strong { font-weight: 500; }
+.cuadricula__fija small, .cuadricula .configuracion__ir small { color: var(--tinta-2); }
+.cuadricula__fija .en-definicion { margin-left: 0; }
+.cuadricula__sin.cuadricula__sin { display: flex; align-items: center; gap: var(--e-1); margin-top: var(--e-1); }
+.cuadricula__flecha { flex: none; color: var(--acento-texto); }
+@media (max-width: 64rem) {
+  .correo { grid-template-columns: minmax(0, 1fr); }
+  .correo__tipos { padding: var(--e-3); border-right: 0; border-bottom: .0625rem solid var(--borde); overflow-x: auto; }
+  .correo__tipos ul { position: static; display: flex; }
+  .correo__tipo { gap: var(--e-2); white-space: nowrap; }
+}
+@media (max-width: 48rem) {
+  .correo__lista { padding: var(--e-3) var(--e-4) var(--e-4); }
+  /* El botón del asistente queda libre abajo a la derecha */
+  .masiva--fija { bottom: 5rem; gap: var(--e-1) var(--e-2); padding: var(--e-3) 4.75rem var(--e-3) var(--e-3); } .masiva--fija .masiva__suma { flex: 1 0 100%; } .masiva--fija .boton { padding-inline: var(--e-2); font-size: .75rem; }
+  .cola__orden { flex: 1; } .cola__orden select { flex: 1; }
+  .riel button { padding-inline: 0; font-size: .625rem; }
 }

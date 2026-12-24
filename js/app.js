@@ -18,6 +18,7 @@ const S = {
   orden: 'urgencia', corte: 'negocio', hist: { q: '', u: '' },
   band: { ...BANDEJA_VACIA }, ordenCol: { bandeja: { col: 'plazo', dir: 'asc' }, ops: { col: 'plazo', dir: 'asc' } }, recorrido: [],
   vistaBandeja: leerLista('orion-vista-bandeja') === 'tabla' ? 'tabla' : 'tarjetas', pagBandeja: { n: 1, por: 10, clave: '' },
+  tareas: [], mt: { modulo: '', pest: 'mias', filtros: false }, cuad: { q: '', ver: 'todas' }, con: { id: 'operaciones', q: '', col: -1, dir: 'asc', n: 1 },
   borrador: null, errores: {}, sucio: false,
   vivo: { conectado: navigator.onLine, sinc: Date.now(), noticia: '', hasta: 0, eventos: 0, ultima: '', recien: '', callado: false }
 };
@@ -27,12 +28,12 @@ const puede = p => USUARIOS[S.usuario].permisos.includes(p);
 const esJefe = () => puede('supervisar');
 const esGerencia = () => puede('analizar');
 const vistaInicial = () => esGerencia() ? 'gerencia' : esJefe() ? 'tablero' : 'bandeja';
-const abierta = o => ETAPAS_ABIERTAS.includes(o.etapa);
+const abierta = o => o.modulo ? !o.cerrada : ETAPAS_ABIERTAS.includes(o.etapa);
 const anotar = (o, u, a, d = '', h = S.ahora) => o.hist.push({ h, u, a, d });
 const escribir = (o, para, asunto, h = S.ahora) => o.correos.push({ h, para, asunto });
 
 function sembrar() {
-  S.ops = []; S.alertas = []; S.seq = 130; S.ahora = HORA_INICIO;
+  S.ops = []; S.alertas = []; S.seq = 130; S.ahora = HORA_INICIO; S.tareas = modSembrar(HORA_INICIO);
   S.tiempos = structuredClone(TIEMPOS_INICIALES); S.tipologias = structuredClone(TIPOLOGIAS_INICIALES); S.config.borrador = S.config.tipos = null; S.elegidas = [];
   Object.assign(S.vivo, { eventos: 0, hasta: 0, sinc: Date.now() });
   Object.assign(S.filtros, FILTROS_VACIOS);
@@ -101,6 +102,7 @@ function nivelPlazo(o) {
 }
 /** Nivel de alerta: el peor entre el plazo de la etapa y el cierre bancario. */
 function nivel(o) {
+  if (o.modulo) return nivelTarea(o);
   if (!abierta(o)) return { n: 0, pct: 100, txt: o.etapa === 'pagada' ? `Pagada ${o.dia ? fecha(o.dia).slice(0, 5) : hora(o.pago.h)}` : 'Cerrada', fin: true };
   const usado = S.ahora - o.ini, total = plazoDe(o), resta = total - usado, cierre = S.tiempos.cierreBanco - S.ahora;
   const deHoy = !o.fecha || o.fecha <= HOY;
@@ -139,7 +141,7 @@ function liquidar(o) {
   r.neto = r.total - r.ret - r.amort;
   return r;
 }
-const valor = o => liquidar(o).neto;
+const valor = o => o.modulo ? o.valor : liquidar(o).neto;
 const cuentaNegocio = id => Object.values(NEGOCIOS).flatMap(n => n.cuentas).find(c => c.id === id);
 const cuentaProveedor = o => PROVEEDORES[o.proveedor]?.cuentas.find(c => c.id === o.cuentaBen);
 function disponible(cuenta, excepto) {
@@ -349,15 +351,15 @@ function pintar(el, html) {
 /** Numeral de pendientes: toma el color de lo más urgente y late si hay algo crítico sin abrir. */
 const numeral = (n, niveles, late, dice) => n ? `<b class="cuenta cuenta--${NIVELES[Math.max(0, ...niveles)].clave} ${late ? 'sonar' : ''}">${n}<span class="solo-lector"> ${dice}</span></b>` : '';
 function pintarMarco() {
-  const u = USUARIOS[S.usuario], mias = tareas(S.usuario), nuevas = misAlertas().filter(a => !a.leida), crit = nuevas.filter(a => a.n === 3).length;
+  const u = USUARIOS[S.usuario], mias = misTareas(S.usuario), nuevas = misAlertas().filter(a => !a.leida), crit = nuevas.filter(a => a.n === 3).length;
   pintar($('#demo-usuario'), Object.entries(USUARIOS).map(([k, v]) => `<option value="${k}" ${k === S.usuario ? 'selected' : ''}>${v.nombre} · ${v.rol}</option>`).join(''));
   $('#demo-usuario').value = S.usuario;
   $('#demo-hora').textContent = hora(S.ahora);
-  const item = (v, t, i, cuenta = '') => `<li><button type="button" data-act="ir" data-id="${v}" ${S.vista === v || v === 'configuracion' && S.vista === 'catalogo' ? 'aria-current="page"' : ''}>${ico(i)}<span>${t}</span>${cuenta}</button></li>`;
+  const item = (v, t, i, cuenta = '') => `<li><button type="button" data-act="ir" data-id="${v}" ${({ catalogo: 'configuracion', operacion: 'bandeja', consulta: 'consultas', historico: 'consultas' }[S.vista] || S.vista) === v ? 'aria-current="page"' : ''}>${ico(i)}<span>${t}</span>${cuenta}</button></li>`;
   const accesos = puede('configurar') ? catalogosFavoritos() : [];
   pintar($('#riel-lista'), (esGerencia() ? item('gerencia', 'Resultados', 'grafica') : '') + (esJefe() ? item('tablero', 'Tablero', 'tablero') : '')
-    + (esGerencia() ? '' : item('bandeja', 'Mi bandeja', 'bandeja', numeral(mias.length, mias.map(o => nivel(o).n), mias.some(o => nivel(o).n === 3 && !o.vista), 'pendientes')))
-    + item('historico', 'Histórico', 'historial')
+    + (esGerencia() ? '' : item('bandeja', 'Mis tareas', 'bandeja', numeral(mias.length, mias.map(o => nivel(o).n), mias.some(o => nivel(o).n === 3 && !o.vista), 'pendientes')))
+    + item('transacciones', 'Transacciones', 'intercambio') + item('consultas', 'Consultas', 'consulta')
     + (puede('configurar') ? item('configuracion', 'Configuración', 'ajustes') : '')
     + (accesos.length ? `<li class="favoritos"><button type="button" data-act="favoritos" data-id="" aria-expanded="${!S.favoritosCerrados}" aria-controls="favoritos-lista">${ico('estrella')}<span>Favoritos</span></button>
       <ul class="favoritos__lista" id="favoritos-lista">${accesos.map(c => `<li><button type="button" data-act="catalogo" data-id="${c.id}" ${S.vista === 'catalogo' && S.config.id === c.id ? 'aria-current="page"' : ''}>${c.titulo}</button></li>`).join('')}</ul></li>` : ''));
@@ -370,11 +372,12 @@ function pintarTodo() {
   pintarMarco();
   const c = $('#contenido');
   if (S.vista === 'operacion') return;
-  pintar(c, { tablero: vistaTablero, bandeja: vistaBandeja, historico: vistaHistorico, gerencia: vistaGerencia, configuracion: vistaConfiguracion, catalogo: vistaCatalogo }[S.vista]());
+  pintar(c, { tablero: vistaTablero, bandeja: vistaBandeja, historico: vistaHistorico, gerencia: vistaGerencia, configuracion: vistaConfiguracion, catalogo: vistaCatalogo, transacciones: vistaCuadricula, consultas: vistaCuadricula, consulta: vistaConsulta }[S.vista]());
   tonoBarra();
 }
 function ir(v) {
   if (S.vista === 'operacion') guardarAlSalir();
+  if (v !== S.vista) S.cuad = { q: '', ver: 'todas' };
   S.vista = v; S.borrador = null; pintarTodo(); entrar();
 }
 let relojEntrada = 0;
@@ -527,11 +530,11 @@ function numeros(n, total) {
   return v.flatMap((x, i) => i && x - v[i - 1] > 1 ? [0, x] : [x]); // 0 = puntos suspensivos
 }
 /** Sin `tamanos` la página es fija y no se ofrece cambiar cuántas filas muestra. */
-function paginado(total, pag = S.pag, act = 'pagina', tamanos = true) {
+function paginado(total, pag = S.pag, act = 'pagina', tamanos = true, que = 'operaciones') {
   const { n, por } = pag, paginas = Math.ceil(total / por), ir = (p, t, dice) => `<button type="button" data-act="${act}" data-id="${p}" aria-label="${dice}" ${p < 1 || p > paginas ? 'disabled' : ''}>${t}</button>`;
-  return `<nav class="paginado" aria-label="Páginas de operaciones">
+  return `<nav class="paginado" aria-label="Páginas de ${que}">
     ${tamanos ? `<label class="paginado__por">Mostrar <select id="por-pagina" data-porpagina>${[10, 25, 50].map(x => `<option ${x === por ? 'selected' : ''}>${x}</option>`).join('')}</select></label>` : ''}
-    <p>${(n - 1) * por + 1}–${Math.min(total, n * por)} de ${total} operaciones · Página ${n} de ${paginas}</p>
+    <p>${(n - 1) * por + 1}–${Math.min(total, n * por)} de ${total} ${que} · Página ${n} de ${paginas}</p>
     <div class="paginado__botones">${ir(n - 1, ico('atras'), 'Página anterior')}${numeros(n, paginas).map(x => x ? `<button type="button" data-act="${act}" data-id="${x}" aria-label="Página ${x}" ${x === n ? 'aria-current="page"' : ''}>${x}</button>` : '<span aria-hidden="true">…</span>').join('')}${ir(n + 1, ico('flecha'), 'Página siguiente')}</div></nav>`;
 }
 function tablaOps() {
@@ -554,21 +557,10 @@ function tablaOps() {
     ${td('Acciones', abierta(o) && (o.asig === S.usuario || o.etapa === 'autorizacion' && firmaPendiente(o, S.usuario)) ? accionBandeja(o) : o.asig && abierta(o) && esJefe() ? boton('Reasignar', 'reasignar', o.id, 'suave boton--chico', '', `aria-label="Reasignar ${o.id}"`) : o.etapa === 'autorizacion' && firmaPendiente(o, S.usuario) ? boton('Revisar', 'ver', o.id, 'primario boton--chico', '', `aria-label="Revisar ${o.id}"`) : boton('Ver', 'ver', o.id, 'suave boton--chico', '', `aria-label="Ver ${o.id}"`))}</tr>`; }).join('')}</tbody></table></div>${paginado(todas.length)}`;
 }
 
-/* ---- Bandeja personal (analista, autorizador, tesorería) ---- */
-function vistaBandeja() {
-  const l = tareas(S.usuario).sort(porUrgencia), u = S.usuario, nom = nombre(u).split(' ')[0];
-  const hechas = S.ops.filter(o => !l.includes(o) && (o.quien.registro === u || o.quien.complemento === u || o.firmas.some(f => f.u === u && f.h) || o.etapa === 'pagada' && o.asig === u));
-  const de = k => l.filter(o => nivel(o).n === k);
-  const datos = [['Por hacer', l, 'bandeja', 'pendiente'], ['Críticas', de(3), 'critica', 'critica'], ['En advertencia', de(2), 'advertencia', 'advertencia'], ['Ya tramitadas', hechas, 'check', 'hecho']];
-  const saludo = S.ahora < 720 ? 'Buenos días' : S.ahora < 1140 ? 'Buenas tardes' : 'Buenas noches';
-  return portada(`${saludo}, ${nom}`, textoCierre(), puede('registrar') ? boton('Nueva operación', 'nueva', '', 'claro', 'mas') : '', 'portada--bandeja') + `
-  <section aria-label="Resumen de su bandeja"><ul class="kpis">${datos.map(([t, ops, i, k]) => `<li class="kpi kpi--${ops.length ? k : 'cero'}"><span class="kpi__icono">${ico(i)}</span>
-    <p class="kpi__dato"><strong>${ops.length}</strong> ${t}</p><p class="kpi__valor">${ops.length ? millones(ops.reduce((s, o) => s + valor(o), 0)) : 'Ninguna'}</p>${ico(i, 'kpi__fondo')}</li>`).join('')}</ul></section>
-  <section class="panel" aria-labelledby="t-cola"><header class="panel__cabeza"><h2 id="t-cola" tabindex="-1">Lo siguiente en su cola</h2><p>Filtre, agrupe y cierre varias a la vez</p></header>
-  <div id="cola">${l.length ? tablaBandeja(l) : vacio('Su bandeja está al día', 'Le avisaremos cuando reciba una operación.')}</div></section>`;
-}
+/* La vista de Mis tareas está en modulos.js */
 /** Acción homologada por perfil: quien registra o complementa edita, quien autoriza revisa y solo tesorería paga. */
 function accionBandeja(o) {
+  if (o.modulo || S.vista === 'bandeja' && S.mt.pest !== 'mias') return boton('Ver', 'ver', o.id, 'suave boton--chico', 'ojo', `aria-label="Ver ${o.id}"`);
   if (o.etapa === 'autorizacion') return boton('Revisar', 'ver', o.id, 'primario boton--chico', 'escudo', `aria-label="Revisar y autorizar ${o.id}"`);
   if (o.etapa === 'pagar') return boton('Pagar', 'trabajar', o.id, 'primario boton--chico', 'billete', `aria-label="Confirmar el pago de ${o.id}"`);
   return boton('Editar', 'trabajar', o.id, 'primario boton--chico', 'editar', `aria-label="Editar ${o.id}"`);
@@ -580,19 +572,20 @@ function filasHistorico() {
   return `<p class="texto-suave" role="status">${plural(l.length, 'movimiento', 'movimientos')}${l.length > 60 ? '. Se muestran los 60 más recientes' : ''}</p>` + (l.length ? `<ul class="movimientos">${l.slice(0, 60).map(h => `<li><time>${hora(h.h)}</time><div><strong>${esc(h.a)}</strong><small>${esc(nombre(h.u))}${h.d ? ` · ${esc(h.d)}` : ''}</small></div><span class="movimientos__op">${h.o.id}<small>${esc(PROVEEDORES[h.o.proveedor].nombre)}</small></span>${boton('Ver', 'ver', h.o.id, 'suave boton--chico', 'ojo', `aria-label="Ver ${h.o.id}"`)}</li>`).join('')}</ul>` : vacio('Sin movimientos', 'Pruebe con otra persona u otro texto.'));
 }
 const vistaHistorico = () => portada('Histórico', 'Quién hizo qué, y a qué hora. Aquí solo se consulta', '', 'portada--corta') + `
-  <section class="panel panel--sube"><div class="filtros" role="search" aria-label="Filtrar el histórico"><label class="filtro filtro--buscar">Buscar<span class="buscar">${ico('buscar')}<input id="h-q" type="search" data-hist="q" value="${esc(S.hist.q)}" placeholder="Operación, proveedor o acción"></span></label>
+  <section class="panel panel--sube"><header class="panel__cabeza"><div class="migas">${boton('Consultas', 'ir', 'consultas', 'texto', 'atras')}</div></header><div class="filtros" role="search" aria-label="Filtrar el histórico"><label class="filtro filtro--buscar">Buscar<span class="buscar">${ico('buscar')}<input id="h-q" type="search" data-hist="q" value="${esc(S.hist.q)}" placeholder="Operación, proveedor o acción"></span></label>
   <label class="filtro">Persona<select id="h-u" data-hist="u"><option value="">Todas</option>${['sistema', ...Object.keys(USUARIOS)].map(u => `<option value="${u}" ${S.hist.u === u ? 'selected' : ''}>${nombre(u)}</option>`).join('')}</select></label></div><div id="movimientos">${filasHistorico()}</div></section>`;
 
 /* ============================= 8. Formularios ============================= */
 const clonar = o => JSON.parse(JSON.stringify(o));
-function nueva() {
-  S.borrador = { id: null, tipo: '', rubro: '', cdp: '', pctAnticipo: '', legalizarAntes: '', anticipo: '', amortiza: '', cuentaServicio: '', fechaLimite: '', prorroga: 0, justificada: false, negocio: '', proveedor: '', etapa: 'registro', asig: S.usuario, ini: S.ahora, paso: null, tipoDoc: 'FE', prefijo: '', numero: '', cufe: '', fEmision: '', fRecepcion: HOY, fVenc: '', moneda: 'COP', contrato: '',
+/** Desde Transacciones llega con el tipo ya elegido. */
+function nueva(tipo) {
+  S.borrador = { id: null, tipo: S.tipologias[tipo] ? tipo : '', rubro: '', cdp: '', pctAnticipo: '', legalizarAntes: '', anticipo: '', amortiza: '', cuentaServicio: '', fechaLimite: '', prorroga: 0, justificada: false, negocio: '', proveedor: '', etapa: 'registro', asig: S.usuario, ini: S.ahora, paso: null, tipoDoc: 'FE', prefijo: '', numero: '', cufe: '', fEmision: '', fRecepcion: HOY, fVenc: '', moneda: 'COP', contrato: '',
     lineas: [{ concepto: '', desc: '', cc: '', base: '', ivaT: 19 }], soporte: '', obs: '', cuentaOrigen: '', cuentaBen: '', medio: 'ACH', fecha: '', ref: '', firmas: [], motivo: '', pago: null, listas: sinConsultar(), quien: { registro: null, complemento: null }, nivelPrevio: 0, vista: false, hist: [], correos: [], recordada: 0 };
   abrirFormulario();
 }
 function trabajar(id) {
   const o = op(id);
-  if (o.asig !== S.usuario || !abierta(o)) return aviso('info', 'Esta tarea ya no está en su bandeja', 'La lista se actualizó.');
+  if (o.asig !== S.usuario || !abierta(o)) return aviso('info', 'Esta tarea ya no está en sus tareas', 'La lista se actualizó.');
   if (pasoDe(o) === 'pagar' && !puede('pagar')) return aviso('info', 'Solo tesorería confirma pagos', 'Esta operación la paga tesorería.');
   o.vista = true; S.borrador = clonar(o);
   if (pasoDe(o) === 'complemento') sugerirCuentas(S.borrador);
@@ -646,8 +639,9 @@ function resumenLiquidacion(d) {
 /** Paso 1. Primero el tipo de operación: decide qué secciones aparecen. */
 function formRegistro(d) {
   const n = NEGOCIOS[d.negocio], p = PROVEEDORES[d.proveedor], t = d.tipo && tipoDe(d), si = k => t && t.secciones.includes(k);
-  const tipos = `<fieldset class="panel"><legend>Tipo de operación</legend><div class="tipos-op" role="radiogroup" aria-label="Tipo de operación" aria-describedby="tipo-e">${Object.entries(S.tipologias).map(([k, x], i) => `<label class="tipo-op__opcion"><input type="radio" name="tipo" ${i ? '' : 'id="tipo"'} value="${k}" data-campo="tipo" data-repinta ${d.tipo === k ? 'checked' : ''}><span><strong>${esc(x.nombre)}</strong><small>${esc(x.detalle)}</small><em>${x.secciones.filter(s => s !== 'autorizacion').map(s => SECCIONES[s].nombre).join(' · ') || 'Solo datos básicos'} · ${x.secciones.includes('autorizacion') ? 'firmas según monto' : 'sin autorización'}</em></span></label>`).join('')}</div>
-    <p class="campo__error" id="tipo-e" ${S.errores?.tipo ? '' : 'hidden'}>${S.errores?.tipo || ''}</p></fieldset>`;
+  // Lista desplegable y no tarjetas: los tipos pueden crecer sin alargar la pantalla
+  const pide = t && `${esc(t.detalle)}. Pide: ${t.secciones.filter(s => s !== 'autorizacion').map(s => SECCIONES[s].nombre.toLowerCase()).join(', ') || 'solo datos básicos'}; ${si('autorizacion') ? 'firmas según monto' : 'sin autorización'}.`;
+  const tipos = `<fieldset class="panel"><legend>Qué va a registrar</legend><div class="campos">${campo('tipo', 'Tipo de operación', lista('tipo', d.tipo, Object.entries(S.tipologias).map(([k, x]) => [k, x.nombre])), { req: 1, ayuda: pide || '' })}</div></fieldset>`;
   if (!t) return tipos + `<div class="panel tipos-op__vacio">${vacio('Elija el tipo de operación', 'El formulario pide solo lo que ese tipo necesita, según la configuración.')}</div>`;
   const beneficiario = d.tipo === 'GIR' ? 'Beneficiario' : 'Proveedor';
   return tipos + `<fieldset class="panel"><legend>Quién paga y a quién</legend><div class="campos">
@@ -778,7 +772,7 @@ function guardarAlSalir() {
   if (!d || !S.sucio || pasoDe(d) === 'pagar') return;
   S.sucio = false;
   if (!d.tipo || !d.negocio || !d.proveedor) return aviso('info', 'No se guardó la operación', 'Para guardar un borrador elija tipo de operación, fideicomiso y proveedor.');
-  consolidar(d); aviso('exito', 'Avance guardado', 'Lo encuentra en su bandeja.');
+  consolidar(d); aviso('exito', 'Avance guardado', 'Lo encuentra en Mis tareas.');
 }
 /** Datos que traería el XML de la factura. Lo usan el botón de ejemplo y la actividad en vivo. */
 function completarFactura(d) {
@@ -983,7 +977,7 @@ function actividadEnVivo() {
     Object.assign(S.vivo, { ultima: etapa, recien: o.id, eventos: S.vivo.eventos + 1, sinc: Date.now(), noticia: `${nombre(quien)} ${verbo[etapa]} ${o.id}`, hasta: Date.now() + 9000 });
     if (S.vista === 'operacion') pintarMarco(); else pintarTodo();
     S.vivo.recien = '';
-    if (tareas(yo).includes(o)) aviso('info', 'Llegó una operación a su bandeja', `${PROVEEDORES[o.proveedor].nombre}, ${dinero(valor(o))}.`, o.id);
+    if (tareas(yo).includes(o)) aviso('info', 'Le asignaron una operación', `${PROVEEDORES[o.proveedor].nombre}, ${dinero(valor(o))}.`, o.id);
     return true;
   }
   return false;
@@ -1029,9 +1023,9 @@ function iniciar(u) {
   sembrar(); $('#acceso').hidden = true; $('#app').hidden = false; pintarTodo(); entrar();
 }
 const ACCIONES = {
-  ...ACCIONES_GERENCIA, ...ACCIONES_CONFIGURACION, ...ACCIONES_ESPECIALES, ...ACCIONES_REPORTE, ...ACCIONES_LISTAS, ...ACCIONES_TIPOLOGIAS, ...ACCIONES_SEGUIMIENTO, ...ACCIONES_REGISTROS, ...ACCIONES_BANDEJA,
+  ...ACCIONES_GERENCIA, ...ACCIONES_CONFIGURACION, ...ACCIONES_ESPECIALES, ...ACCIONES_REPORTE, ...ACCIONES_LISTAS, ...ACCIONES_TIPOLOGIAS, ...ACCIONES_SEGUIMIENTO, ...ACCIONES_REGISTROS, ...ACCIONES_BANDEJA, ...ACCIONES_MODULOS,
   'menu-usuario': () => menuUsuario(!S.menuUsuario),
-  ir, ver: id => verOperacion(id), trabajar, nueva, recordar, decidir, xml: leerXml, pestana: cambiarPestana,
+  ir, ver: id => tareaModulo(id) ? verTarea(id) : verOperacion(id), trabajar, nueva, recordar, decidir, xml: leerXml, pestana: cambiarPestana,
   volver: tipo => { $('#dlg-pie').innerHTML = pieDetalle(op(dlg.dataset.op)); $(`#dlg-pie [data-id="${tipo}"]`)?.focus(); },
   pagina: irAPagina, avanzar: m => avanzar(+m), conexion: () => conectar(!S.vivo.conectado), reiniciar: () => { const u = S.usuario; S.borrador = null; $('#avisos').innerHTML = ''; iniciar(u); aviso('info', 'Demo reiniciada', 'Volvieron los datos iniciales.'); },
   salir: () => { S.menuUsuario = false; S.borrador = null; $('#app').hidden = true; $('#acceso').hidden = false; $('#avisos').innerHTML = ''; document.title = 'ORION · Pago a proveedores'; $('#acc-usuario').focus(); },
@@ -1086,17 +1080,17 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   if (e.target.id === 'form-acceso') return; // lo atiende acceso.js
   e.preventDefault();
-  ({ 'form-op': enviarFormulario, 'form-decision': () => confirmarDecision(e.target), 'form-reasignar': () => confirmarReasignar(e.target), 'form-tiempos': () => guardarTiempos(e.target), 'form-listas': () => resolverListas(e.target), 'form-tipologias': () => guardarTipologias(e.target), 'form-seguimiento': () => confirmarSeguimiento(e.target), 'form-masivo': () => confirmarCierre(), ...FORMULARIOS_REGISTROS, ...FORMULARIOS_ESPECIALES })[e.target.id]?.();
+  ({ 'form-op': enviarFormulario, 'form-decision': () => confirmarDecision(e.target), 'form-reasignar': () => confirmarReasignar(e.target), 'form-tiempos': () => guardarTiempos(e.target), 'form-listas': () => resolverListas(e.target), 'form-tipologias': () => guardarTipologias(e.target), 'form-seguimiento': () => confirmarSeguimiento(e.target), 'form-masivo': () => confirmarCierre(), 'form-tarea': () => resolverTarea(e.target.dataset.id, 'aprobar'), ...FORMULARIOS_REGISTROS, ...FORMULARIOS_ESPECIALES })[e.target.id]?.();
 });
 document.addEventListener('input', e => {
   const t = e.target, d = S.borrador;
-  if (entradaConfiguracion(t)) return;
+  if (entradaConfiguracion(t) || entradaModulos(t)) return;
   if (t.dataset.listas) { revision[t.dataset.listas] = t.value; if (t.type === 'radio') { revision.error = ''; pintarListas(); } return; }
   if (t.dataset.elegir) { elegir([t.dataset.elegir], t.checked); return pintarTodo(); }
   if ('elegirTodas' in t.dataset) { elegir(cerrablesDe(visiblesBandeja()), t.checked); return pintarTodo(); }
   if ('elegirGrupo' in t.dataset) { elegir(cerrablesDe(visiblesBandeja().filter(o => CLAVE_GRUPO[S.band.agrupar](o)[0] === t.dataset.elegirGrupo)), t.checked); return pintarTodo(); }
   if ('bandOrden' in t.dataset) { if (ORDEN_ATAJOS[t.value]) { const [col, dir] = ORDEN_ATAJOS[t.value]; S.ordenCol.bandeja = { col, dir }; } return pintarTodo(); }
-  if (t.dataset.band === 'q') { S.band.q = t.value; return pintar($('#cola'), tablaBandeja(tareas(S.usuario))); }
+  if (t.dataset.band === 'q') { S.band.q = t.value; return pintar($('#cola'), colaTareas()); }
   if (t.dataset.band) { S.band[t.dataset.band] = t.value; return pintarTodo(); }
   if (t.dataset.seguimiento) return pintarSeguimiento(t.value);
   if (t.dataset.filtro === 'q') { S.filtros.q = t.value; pintar($('#resultados'), tablaOps()); }
@@ -1106,7 +1100,7 @@ document.addEventListener('input', e => {
   else if ('mes' in t.dataset) { S.gerencia.mes = t.value; pintarTodo(); }
   else if (t.closest('#form-tiempos')) leerTiempos(t.form);
   else if (t.dataset.hist) { S.hist[t.dataset.hist] = t.value; pintar($('#movimientos'), filasHistorico()); }
-  else if (t.id === 'demo-usuario') { if (S.vista === 'operacion') guardarAlSalir(); S.usuario = t.value; S.borrador = null; S.vista = vistaInicial(); Object.assign(S.filtros, FILTROS_VACIOS); pintarTodo(); window.scrollTo(0, 0); }
+  else if (t.id === 'demo-usuario') { if (S.vista === 'operacion') guardarAlSalir(); S.usuario = t.value; S.borrador = null; S.band = { ...BANDEJA_VACIA }; S.mt = { modulo: '', pest: 'mias', filtros: false }; S.vista = vistaInicial(); Object.assign(S.filtros, FILTROS_VACIOS); pintarTodo(); window.scrollTo(0, 0); }
   if (!d || S.vista !== 'operacion') return;
   if ('resultado' in t.dataset) { d.resultado = t.value; S.errores = {}; return pintarFormulario(); }
   if ('soporte' in t.dataset) { d.soporte = [...t.files].map(f => f.name).join(', '); S.sucio = true; return pintarFormulario(); }
