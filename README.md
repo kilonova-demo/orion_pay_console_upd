@@ -26,10 +26,10 @@ La entrada es la corporativa. Para ver las otras dos propuestas, agregue `?intro
 
 ## Novedades de esta versión
 
-- Mis tareas reemplaza a la bandeja: tipos a la izquierda (Créditos, Pagos, Compras y Contratos), lista al lado, selección a la derecha y detalle en ventana.
+- Mis tareas reemplaza a la bandeja y muestra solo lo pendiente de cada persona: tipos a la izquierda (Créditos, Pagos, Compras y Contratos), lista al lado, selección a la derecha y detalle en ventana.
 - Transacciones y Consultas: todas las opciones a la vista, en cuadrícula y por grupos.
 - El tipo de operación se elige en una lista desplegable.
-- Entrada corporativa con ocho conceptos.
+- Entrada corporativa con ocho conceptos; cada uno explica qué significa al pasar el cursor o con Tab.
 - Configuración completa en una sola entrada del menú, agrupada en General, Flujos y automatizaciones, y Terceros: 35 pantallas.
 - Todas las tablas de configuración tienen Ver, Editar y Eliminar, flechas de orden, filtros, búsqueda con sugerencias y formulario de alta.
 - Un buscador encuentra cualquier configuración, parámetro o registro.

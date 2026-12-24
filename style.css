@@ -1227,7 +1227,7 @@ time { font-variant-numeric: tabular-nums; color: var(--tinta-2); white-space: n
 /* =========================== 27. Acceso corporativo: foto de edificios ====== */
 /* La propuesta corporativa pone una foto de torres de oficinas detrás del mensaje. Un velo azul de la
    marca, más denso a la izquierda, mantiene el texto legible; la foto aparece despacio. */
-[data-intro="corporativa"] .acceso__marca { isolation: isolate; overflow: hidden; }
+[data-intro="corporativa"] .acceso__marca { isolation: isolate; overflow: clip; }
 [data-intro="corporativa"] .acceso__marca::before {
   content: ""; position: absolute; z-index: -1; inset: 0;
   background:
@@ -1426,6 +1426,16 @@ th[aria-sort] { padding: 0; }
 /* =========================== 30. Mis tareas, Transacciones y Consultas ==========
    Pedido del 23-dic-2026. Mis tareas se lee como un correo: tipos a la izquierda y lista al lado. */
 .intro--corporativa .intro__confianza { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Cada concepto explica qué significa al pasar el cursor, con Tab o al tocarlo */
+.intro--corporativa .intro__confianza li { position: relative; padding: 0; }
+.concepto { display: flex; align-items: center; gap: var(--e-3); width: 100%; min-height: 3rem; padding: var(--e-3) var(--e-4); border: 0; border-radius: inherit; background: none; color: #fff; font: inherit; text-align: left; cursor: help; }
+.concepto:is(:hover, :focus-visible) { background: rgb(255 255 255 / .12); }
+.concepto:focus-visible { outline: .125rem solid #fff; outline-offset: .125rem; }
+.concepto__globo { position: absolute; z-index: 5; bottom: calc(100% + .5rem); left: 0; width: max(100%, 17rem); padding: var(--e-3) var(--e-4); border-radius: var(--radio-m); background: #fff; color: #1b2447; box-shadow: 0 .75rem 2rem rgb(5 10 35 / .45); font-size: .8125rem; line-height: 1.45; visibility: hidden; opacity: 0; }
+.concepto__globo::after { content: ""; position: absolute; top: 100%; left: 1.25rem; border: .5rem solid transparent; border-top-color: #fff; border-bottom: 0; }
+.intro__confianza li:nth-child(even) .concepto__globo { left: auto; right: 0; }
+.intro__confianza li:nth-child(even) .concepto__globo::after { left: auto; right: 1.25rem; }
+.intro__confianza li:is(:hover, :focus-within):not(.sin-globo) .concepto__globo { visibility: visible; opacity: 1; }
 .correo { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); padding: 0; }
 .correo__tipos { padding: var(--e-4) var(--e-3); border-right: .0625rem solid var(--borde); }
 .correo__tipos ul { position: sticky; top: 7.5rem; display: grid; gap: var(--e-1); }
@@ -1437,7 +1447,6 @@ th[aria-sort] { padding: 0; }
 .correo__punto { --tipo: var(--tinta-2); flex: none; width: .75rem; height: .75rem; border: .1875rem solid var(--tipo); border-radius: 50%; }
 .correo__punto--creditos { --tipo: #2f6fed; } .correo__punto--pagos { --tipo: #0b8f84; } .correo__punto--compras { --tipo: #b0309a; } .correo__punto--contratos { --tipo: #7a5af0; }
 .correo__lista { min-width: 0; padding: var(--e-3) var(--e-5) var(--e-5); scroll-margin-top: 7.5rem; }
-.correo__lista .pestanas small { margin-left: var(--e-1); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .correo__barra, .correo__segunda { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); margin-bottom: var(--e-3); font-size: .8125rem; }
 .correo__buscar { flex: 1 1 14rem; }
 .correo__atajos { display: flex; flex-wrap: wrap; gap: var(--e-2); }
@@ -1456,7 +1465,6 @@ th[aria-sort] { padding: 0; }
 .cola__dato small { color: var(--tinta-2); }
 .cola__chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-3); margin-top: var(--e-2); }
 .cola__chips .etapa { margin-top: 0; }
-.cola__cargo { display: inline-flex; align-items: center; gap: var(--e-1); }
 .cola__casilla { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radio-s); }
 label.cola__casilla { cursor: pointer; } label.cola__casilla:hover { background: var(--acento-suave); }
 .cola__casilla input { width: 1.25rem; height: 1.25rem; accent-color: var(--acento); cursor: pointer; }

@@ -92,3 +92,7 @@ function resumenInfo() {
   const r = $('#acc-resumen'); r.hidden = false; r.className = 'mensaje mensaje--info';
   r.innerHTML = `${ico('info')}<div><strong>Recuperar contraseña</strong><p>En producción le llegará un enlace a su correo corporativo. En esta maqueta use la contraseña de la demostración.</p></div>`;
 }
+
+/* ---- Conceptos de la entrada: Escape oculta la descripción hasta volver a pasar ---- */
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('.intro__confianza li:is(:hover, :focus-within)').forEach(li => li.classList.add('sin-globo')); });
+$$('.intro__confianza li').forEach(li => ['mouseleave', 'focusout'].forEach(t => li.addEventListener(t, () => li.classList.remove('sin-globo'))));

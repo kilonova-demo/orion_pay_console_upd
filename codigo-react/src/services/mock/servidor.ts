@@ -1163,7 +1163,7 @@ export const resolverTarea = (id: string, yo: UsuarioId, como: Resolucion, nota:
     avisar(
       'exito',
       como === 'aprobar' ? 'Tarea finalizada' : 'Tarea devuelta',
-      `${id}. La encuentra en «Finalizadas».`,
+      `${id}. La encuentra en Consultas.`,
     );
   });
 

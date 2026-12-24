@@ -8,7 +8,7 @@ import {
 } from '@ant-design/icons';
 import type { ReactNode } from 'react';
 import { Numeral } from '@/components/Numeral/Numeral';
-import { repartirTareas } from '@/domain/modulos';
+import { tareasDe } from '@/domain/modulos';
 import { useCatalogos, useJornada } from '@/hooks/usePagos';
 import { useUsuario } from '@/providers/SesionProvider';
 import type { Nivel } from '@/types/pagos';
@@ -24,7 +24,7 @@ export function useSecciones(): Seccion[] {
   const usuario = useUsuario();
   const { data } = useJornada();
   const { usuarios } = useCatalogos();
-  const mias = data ? repartirTareas(data, usuarios, usuario.id).mias : [];
+  const mias = data ? tareasDe(data, usuarios, usuario.id) : [];
   const nivel = mias.reduce<Nivel>((n, o) => (o.plazo.nivel > n ? o.plazo.nivel : n), 0);
   const late = mias.some((o) => o.plazo.nivel === 3 && !o.vista);
   const bandeja: Seccion = {

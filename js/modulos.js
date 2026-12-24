@@ -16,26 +16,14 @@ const tipoTexto = o => o.modulo ? MOD_MODULOS.find(m => m.id === o.modulo).nombr
 const etapaTexto = o => o.modulo ? MOD_ETAPAS[o.modulo][o.etapa] : nombreEtapa(o.etapa);
 const asuntoDe = o => o.modulo ? o.titulo : o.lineas[0].desc;
 const moduloDe = o => o.modulo || 'pagos';
-const responsableDe = o => o.modulo ? nombre(o.asig) : responsable(o);
 function nivelTarea(t) { const p = modPlazo(t, S.ahora, S.tiempos, duracion); return { n: p.nivel, txt: p.texto, pct: p.porcentaje, fin: p.cerrada }; }
 
-/* ---- Pestañas: mías, de mi grupo y finalizadas ---- */
-const PESTANAS_TAREAS = [['mias', 'Mis tareas'], ['grupo', 'De mi grupo'], ['hechas', 'Finalizadas']];
+/* ---- Solo lo asignado a la persona y sin terminar ---- */
 const misTareas = u => [...tareas(u), ...S.tareas.filter(t => t.asig === u && !t.cerrada)];
-const TAREAS_DE = {
-  mias: misTareas,
-  // Jefatura ve lo de todo el equipo; los demás, lo de quienes tienen su mismo perfil
-  grupo: u => {
-    const mias = misTareas(u), mio = x => x && x !== u && (esJefe() || USUARIOS[x].grupo === USUARIOS[u].grupo);
-    return [...S.ops, ...S.tareas].filter(o => abierta(o) && !mias.includes(o) && (o.asig ? mio(o.asig) : faltan(o).some(mio)));
-  },
-  hechas: u => [...S.ops.filter(o => !tareas(u).includes(o) && (o.quien.registro === u || o.quien.complemento === u || o.firmas.some(f => f.u === u && f.h) || o.etapa === 'pagada' && o.asig === u)), ...S.tareas.filter(t => t.cerrada?.u === u)]
-};
-const tareasEnPestana = () => TAREAS_DE[S.mt.pest](S.usuario);
-const tareasEnTipo = () => tareasEnPestana().filter(o => !S.mt.modulo || moduloDe(o) === S.mt.modulo);
+const tareasEnTipo = () => misTareas(S.usuario).filter(o => !S.mt.modulo || moduloDe(o) === S.mt.modulo);
 
 function vistaBandeja() {
-  const u = S.usuario, l = tareasEnPestana(), nom = nombre(u).split(' ')[0];
+  const u = S.usuario, l = misTareas(u), nom = nombre(u).split(' ')[0];
   const saludo = S.ahora < 720 ? 'Buenos días' : S.ahora < 1140 ? 'Buenas tardes' : 'Buenas noches';
   const tipos = [{ id: '', nombre: 'Todos' }, ...MOD_MODULOS];
   return portada('Mis tareas', `${saludo}, ${nom}. ${textoCierre()}`, puede('registrar') ? boton('Nueva operación', 'nueva', '', 'claro', 'mas') : '', 'portada--corta') + `
@@ -45,15 +33,12 @@ function vistaBandeja() {
       return `<li><button type="button" data-act="mt-modulo" data-id="${m.id}" aria-pressed="${S.mt.modulo === m.id}" class="correo__tipo"><i class="correo__punto correo__punto--${m.id || 'todos'}" aria-hidden="true"></i><span>${m.nombre}</span><b>${n}</b></button></li>`;
     }).join('')}</ul></nav>
     <div class="correo__lista"><h2 id="t-cola" class="solo-lector" tabindex="-1">${tipos.find(m => m.id === S.mt.modulo).nombre}</h2>
-      ${pestanasCfg('mt-pest', PESTANAS_TAREAS.map(([k, t]) => [k, t, String(TAREAS_DE[k](u).length)]), S.mt.pest)}
-      <div id="cola" role="tabpanel">${colaTareas()}</div></div></section>`;
+      <div id="cola">${colaTareas()}</div></div></section>`;
 }
 function colaTareas() {
   const l = tareasEnTipo();
   if (l.length) return tablaBandeja(l);
-  const otro = S.mt.modulo && tareasEnPestana().length;
-  if (otro) return vacio('Nada de este tipo', 'Elija otro tipo a la izquierda o vea todos.');
-  return { mias: vacio('No tiene tareas pendientes', 'Le avisaremos cuando le asignen una.'), grupo: vacio('Su grupo no tiene más tareas', 'Aquí ve lo que está a cargo de otras personas de su grupo.'), hechas: vacio('Todavía no ha finalizado tareas hoy', 'Aquí queda lo que usted complete.') }[S.mt.pest];
+  return S.mt.modulo && misTareas(S.usuario).length ? vacio('Nada de este tipo', 'Elija otro tipo a la izquierda o vea todos.') : vacio('No tiene tareas pendientes', 'Le avisaremos cuando le asignen una.');
 }
 /** Atajos de vencimiento, con cuántas hay de cada uno. */
 const atajosVence = l => `<div class="correo__atajos" role="group" aria-label="Vencimiento">${MOD_VENCE.map(([k, t, ns]) => `<button type="button" data-act="mt-vence" data-id="${k}" aria-pressed="${S.band.alerta === k}">${t} <b>${l.filter(o => !nivel(o).fin && ns.includes(nivel(o).n)).length}</b></button>`).join('')}</div>`;
@@ -83,7 +68,7 @@ function resolverTarea(id, como) {
   const t = tareaModulo(id), error = modResolver(t, como, $('#tarea-nota').value, S.usuario, S.ahora);
   if (error) { const e = $('#tarea-error'); e.hidden = false; e.textContent = error; $('#tarea-nota').setAttribute('aria-invalid', 'true'); return $('#tarea-nota').focus(); }
   cerrarDialogos(); pintarTodo();
-  aviso('exito', como === 'aprobar' ? 'Tarea finalizada' : 'Tarea devuelta', `${t.id}. La encuentra en «Finalizadas».`);
+  aviso('exito', como === 'aprobar' ? 'Tarea finalizada' : 'Tarea devuelta', `${t.id}. La encuentra en Consultas.`);
 }
 
 /* ---- Transacciones y Consultas: cuadrícula de opciones por grupo ---- */
@@ -153,7 +138,6 @@ function entradaModulos(t) {
 }
 const ACCIONES_MODULOS = {
   'mt-modulo': m => { S.mt.modulo = m; S.elegidas = []; S.band = { ...BANDEJA_VACIA }; pintarTodo(); },
-  'mt-pest': p => { S.mt.pest = p; S.elegidas = []; S.band = { ...BANDEJA_VACIA }; pintarTodo(); $(`[data-act="mt-pest"][data-id="${p}"]`).focus(); },
   'mt-vence': k => { S.band.alerta = S.band.alerta === k ? '' : k; pintarTodo(); },
   'mt-filtros': () => { S.mt.filtros = !S.mt.filtros; pintarTodo(); },
   'mt-ninguna': () => { S.elegidas = []; pintarTodo(); $('[data-elegir-todas]')?.focus(); },

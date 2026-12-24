@@ -18,7 +18,7 @@ const S = {
   orden: 'urgencia', corte: 'negocio', hist: { q: '', u: '' },
   band: { ...BANDEJA_VACIA }, ordenCol: { bandeja: { col: 'plazo', dir: 'asc' }, ops: { col: 'plazo', dir: 'asc' } }, recorrido: [],
   vistaBandeja: leerLista('orion-vista-bandeja') === 'tabla' ? 'tabla' : 'tarjetas', pagBandeja: { n: 1, por: 10, clave: '' },
-  tareas: [], mt: { modulo: '', pest: 'mias', filtros: false }, cuad: { q: '', ver: 'todas' }, con: { id: 'operaciones', q: '', col: -1, dir: 'asc', n: 1 },
+  tareas: [], mt: { modulo: '', filtros: false }, cuad: { q: '', ver: 'todas' }, con: { id: 'operaciones', q: '', col: -1, dir: 'asc', n: 1 },
   borrador: null, errores: {}, sucio: false,
   vivo: { conectado: navigator.onLine, sinc: Date.now(), noticia: '', hasta: 0, eventos: 0, ultima: '', recien: '', callado: false }
 };
@@ -560,7 +560,7 @@ function tablaOps() {
 /* La vista de Mis tareas está en modulos.js */
 /** Acción homologada por perfil: quien registra o complementa edita, quien autoriza revisa y solo tesorería paga. */
 function accionBandeja(o) {
-  if (o.modulo || S.vista === 'bandeja' && S.mt.pest !== 'mias') return boton('Ver', 'ver', o.id, 'suave boton--chico', 'ojo', `aria-label="Ver ${o.id}"`);
+  if (o.modulo) return boton('Ver', 'ver', o.id, 'suave boton--chico', 'ojo', `aria-label="Ver ${o.id}"`);
   if (o.etapa === 'autorizacion') return boton('Revisar', 'ver', o.id, 'primario boton--chico', 'escudo', `aria-label="Revisar y autorizar ${o.id}"`);
   if (o.etapa === 'pagar') return boton('Pagar', 'trabajar', o.id, 'primario boton--chico', 'billete', `aria-label="Confirmar el pago de ${o.id}"`);
   return boton('Editar', 'trabajar', o.id, 'primario boton--chico', 'editar', `aria-label="Editar ${o.id}"`);
@@ -1100,7 +1100,7 @@ document.addEventListener('input', e => {
   else if ('mes' in t.dataset) { S.gerencia.mes = t.value; pintarTodo(); }
   else if (t.closest('#form-tiempos')) leerTiempos(t.form);
   else if (t.dataset.hist) { S.hist[t.dataset.hist] = t.value; pintar($('#movimientos'), filasHistorico()); }
-  else if (t.id === 'demo-usuario') { if (S.vista === 'operacion') guardarAlSalir(); S.usuario = t.value; S.borrador = null; S.band = { ...BANDEJA_VACIA }; S.mt = { modulo: '', pest: 'mias', filtros: false }; S.vista = vistaInicial(); Object.assign(S.filtros, FILTROS_VACIOS); pintarTodo(); window.scrollTo(0, 0); }
+  else if (t.id === 'demo-usuario') { if (S.vista === 'operacion') guardarAlSalir(); S.usuario = t.value; S.borrador = null; S.band = { ...BANDEJA_VACIA }; S.mt = { modulo: '', filtros: false }; S.vista = vistaInicial(); Object.assign(S.filtros, FILTROS_VACIOS); pintarTodo(); window.scrollTo(0, 0); }
   if (!d || S.vista !== 'operacion') return;
   if ('resultado' in t.dataset) { d.resultado = t.value; S.errores = {}; return pintarFormulario(); }
   if ('soporte' in t.dataset) { d.soporte = [...t.files].map(f => f.name).join(', '); S.sucio = true; return pintarFormulario(); }

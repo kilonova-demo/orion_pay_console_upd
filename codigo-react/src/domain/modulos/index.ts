@@ -3,7 +3,7 @@
  * a una sola forma para filtrarlas, ordenarlas y mostrarlas juntas.
  */
 import { ETAPAS } from '@/domain/parametros';
-import { esTareaDe, estaAbierta, firmasFaltantes, porUrgencia } from '@/domain/reglas';
+import { esTareaDe, porUrgencia } from '@/domain/reglas';
 import { tipoDe } from '@/domain/tipologias';
 import type {
   Catalogos,
@@ -67,46 +67,15 @@ const deModulo = (t: TareaModuloVista, usuarios: Catalogos['usuarios']): Tarea =
   responsable: usuarios[t.asig].nombre,
 });
 
-export type PestanaTareas = 'mias' | 'grupo' | 'hechas';
-
-/** Lo asignado, lo que tiene el resto del grupo y lo que la persona ya finalizó. */
-export function repartirTareas(
+/** Lo que la persona tiene asignado y sin terminar, en todos los módulos. */
+export const tareasDe = (
   { operaciones, tareas }: Jornada,
   usuarios: Catalogos['usuarios'],
   u: UsuarioId,
-): Record<PestanaTareas, Tarea[]> {
-  // Jefatura ve lo de todo el equipo; los demás, lo de quienes tienen su mismo perfil
-  const jefe = usuarios[u].permisos.includes('supervisar');
-  const delGrupo = (x: UsuarioId | null) =>
-    !!x && x !== u && (jefe || usuarios[x].grupo === usuarios[u].grupo);
-  const reunir = (ops: OperacionVista[], otras: TareaModuloVista[]) => [
-    ...ops.map(deOperacion),
-    ...otras.map((t) => deModulo(t, usuarios)),
-  ];
-  const ajenas = operaciones.filter((o) => !esTareaDe(o, u));
-  return {
-    mias: reunir(
-      operaciones.filter((o) => esTareaDe(o, u)),
-      tareas.filter((t) => t.asig === u && !t.cerrada),
-    ),
-    grupo: reunir(
-      ajenas.filter(
-        (o) => estaAbierta(o) && (o.asig ? delGrupo(o.asig) : firmasFaltantes(o).some(delGrupo)),
-      ),
-      tareas.filter((t) => !t.cerrada && delGrupo(t.asig)),
-    ),
-    hechas: reunir(
-      ajenas.filter(
-        (o) =>
-          o.quien.registro === u ||
-          o.quien.complemento === u ||
-          o.firmas.some((f) => f.u === u && f.h) ||
-          (o.etapa === 'pagada' && o.asig === u),
-      ),
-      tareas.filter((t) => t.cerrada?.u === u),
-    ),
-  };
-}
+): Tarea[] => [
+  ...operaciones.filter((o) => esTareaDe(o, u)).map(deOperacion),
+  ...tareas.filter((t) => t.asig === u && !t.cerrada).map((t) => deModulo(t, usuarios)),
+];
 
 const ORDEN_ETAPAS = Object.keys(ETAPAS) as Etapa[];
 const posicion = (t: Tarea) => (t.operacion ? ORDEN_ETAPAS.indexOf(t.operacion.etapa) : -1);

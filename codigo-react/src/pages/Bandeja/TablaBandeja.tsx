@@ -8,7 +8,6 @@ import {
   RollbackOutlined,
   SafetyCertificateOutlined,
   SearchOutlined,
-  UserOutlined,
 } from '@ant-design/icons';
 import {
   Button,
@@ -34,13 +33,7 @@ import {
   ordenDesde,
 } from '@/components/OrdenTabla/ordenTabla';
 import { dinero, llano, plural } from '@/domain/formato';
-import {
-  MOD_VENCE,
-  nombreModulo,
-  ordenarTareas,
-  type PestanaTareas,
-  type Tarea,
-} from '@/domain/modulos';
+import { MOD_VENCE, nombreModulo, ordenarTareas, type Tarea } from '@/domain/modulos';
 import { NIVELES } from '@/domain/parametros';
 import { cierreDe, debeJustificar, ORDEN_ATAJOS, ORDEN_INICIAL } from '@/domain/reglas';
 import { tipoDe } from '@/domain/tipologias';
@@ -105,7 +98,7 @@ const esGrupo = (f: Fila): f is Grupo => 'grupo' in f;
 type Vista = 'tarjetas' | 'tabla';
 const POR_PAGINA = 10;
 
-export function TablaBandeja({ tareas, pestana }: { tareas: Tarea[]; pestana: PestanaTareas }) {
+export function TablaBandeja({ tareas }: { tareas: Tarea[] }) {
   const usuario = useUsuario();
   const { verOperacion, fijarRecorrido } = usePaneles();
   const { reciente } = useTiempoReal();
@@ -121,11 +114,10 @@ export function TablaBandeja({ tareas, pestana }: { tareas: Tarea[]; pestana: Pe
   const barra = useRef<HTMLDivElement>(null);
 
   const puedePagar = usuario.puede('pagar');
-  // Los otros módulos se resuelven una a una; en las demás pestañas solo se consulta
+  // Los otros módulos se resuelven una a una
   const cierre = useCallback(
-    (t: Tarea) =>
-      pestana === 'mias' && t.operacion ? cierreDe(t.operacion, usuario.id, puedePagar) : null,
-    [pestana, usuario.id, puedePagar],
+    (t: Tarea) => (t.operacion ? cierreDe(t.operacion, usuario.id, puedePagar) : null),
+    [usuario.id, puedePagar],
   );
   const hayFiltros = Object.values(filtros).some(Boolean);
   const masFiltros = CAMPOS.filter((c) => filtros[c]).length + Number(!!agrupar);
@@ -215,7 +207,7 @@ export function TablaBandeja({ tareas, pestana }: { tareas: Tarea[]; pestana: Pe
     );
   };
   const accion = (t: Tarea) =>
-    t.operacion && pestana === 'mias' ? (
+    t.operacion ? (
       <AccionOperacion operacion={t.operacion} />
     ) : (
       <Button
@@ -235,11 +227,6 @@ export function TablaBandeja({ tareas, pestana }: { tareas: Tarea[]; pestana: Pe
         <Tag bordered={false} icon={<FileTextOutlined />} className="etiqueta-etapa">
           {t.etapa}
         </Tag>
-      )}
-      {pestana === 'grupo' && (
-        <small className="bandeja__cargo">
-          <UserOutlined /> {t.responsable}
-        </small>
       )}
     </div>
   );
@@ -413,23 +400,21 @@ export function TablaBandeja({ tareas, pestana }: { tareas: Tarea[]; pestana: Pe
         </div>
       )}
       <div className="bandeja__barra">
-        {pestana !== 'hechas' && (
-          <div className="bandeja__atajos" role="group" aria-label="Vencimiento">
-            {MOD_VENCE.map(([k, nombre, niveles]) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={filtros.vence === k}
-                onClick={() => setFiltros({ ...filtros, vence: filtros.vence === k ? '' : k })}
-              >
-                {nombre}{' '}
-                <b>
-                  {tareas.filter((t) => !t.plazo.cerrada && niveles.includes(t.plazo.nivel)).length}
-                </b>
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="bandeja__atajos" role="group" aria-label="Vencimiento">
+          {MOD_VENCE.map(([k, nombre, niveles]) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={filtros.vence === k}
+              onClick={() => setFiltros({ ...filtros, vence: filtros.vence === k ? '' : k })}
+            >
+              {nombre}{' '}
+              <b>
+                {tareas.filter((t) => !t.plazo.cerrada && niveles.includes(t.plazo.nivel)).length}
+              </b>
+            </button>
+          ))}
+        </div>
         {(hayFiltros || agrupar) && (
           <Button
             type="text"

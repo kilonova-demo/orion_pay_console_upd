@@ -105,9 +105,6 @@ label.bandeja__casilla:hover {
   gap: var(--orion-e1) var(--orion-e3);
   margin-top: var(--orion-e2);
 }
-.bandeja__chips .bandeja__cargo {
-  color: var(--orion-tinta2);
-}
 .bandeja__accion {
   text-align: right;
 }
@@ -441,11 +438,4 @@ label.bandeja__casilla:hover {
     padding-inline: var(--orion-e2);
     font-size: 0.75rem;
   }
-}
-.correo__lista .ant-tabs-nav {
-  margin-bottom: var(--orion-e3);
-}
-.correo__lista .ant-tabs-tab small {
-  margin-left: var(--orion-e1);
-  font-variant-numeric: tabular-nums;
 }

@@ -81,7 +81,7 @@ function filtrosBandeja(l) {
     <button type="button" class="boton boton--suave boton--chico" data-act="mt-filtros" data-id="" aria-expanded="${S.mt.filtros}" aria-controls="correo-filtros">${ico('filtro')}${activos ? `Más filtros (${activos})` : 'Más filtros'}</button></div>
     ${S.mt.filtros ? `<div class="filtros filtros--bandeja" id="correo-filtros">${sel('proveedor', 'Tercero', unicos('proveedor'))}${sel('negocio', 'Negocio', unicos('negocio'))}${sel('tipo', 'Tipo de operación', unicos('tipo'))}${sel('etapa', 'Etapa', unicos('etapa'), 'Todas')}
     ${sel('agrupar', 'Agrupar por', [['proveedor', 'Tercero'], ['negocio', 'Negocio'], ['tipo', 'Tipo de operación'], ['etapa', 'Etapa']], 'Sin agrupar')}</div>` : ''}
-    <div class="correo__segunda">${S.mt.pest === 'hechas' ? '' : atajosVence(l)}${hayFiltrosBandeja() || b.agrupar ? boton('Quitar filtros', 'band-limpiar', '', 'texto boton--chico', 'x') : ''}
+    <div class="correo__segunda">${atajosVence(l)}${hayFiltrosBandeja() || b.agrupar ? boton('Quitar filtros', 'band-limpiar', '', 'texto boton--chico', 'x') : ''}
       <div class="selector" role="group" aria-label="Ver las tareas como">${[['tarjetas', 'Lista'], ['tabla', 'Tabla']].map(([k, t]) => `<button type="button" data-act="band-vista" data-id="${k}" aria-pressed="${S.vistaBandeja === k}">${t}</button>`).join('')}</div></div>`;
 }
 
@@ -102,7 +102,7 @@ function cierreDe(o, u = S.usuario) {
   return ['registro', 'complemento', 'devuelta'].includes(o.etapa) && listaParaEnviar(o) ? 'enviar' : null;
 }
 const visiblesBandeja = () => ordenarPor(filtrarBandeja(tareasEnTipo()), 'bandeja');
-const cerrablesDe = l => S.mt.pest === 'mias' ? l.filter(o => cierreDe(o)).map(o => o.id) : [];
+const cerrablesDe = l => l.filter(o => cierreDe(o)).map(o => o.id);
 function elegir(ids, si) { S.elegidas = si ? [...new Set([...S.elegidas, ...ids])] : S.elegidas.filter(x => !ids.includes(x)); }
 const casilla = (atrib, todas, algunas, dice) => `<input type="checkbox" ${atrib} ${todas ? 'checked' : ''} ${!todas && algunas ? 'data-mixta' : ''} aria-label="${dice}">`;
 
@@ -110,25 +110,24 @@ const casilla = (atrib, todas, algunas, dice) => `<input type="checkbox" ${atrib
 const motivosDe = o => o.modulo ? '' : `${debeJustificar(o) ? `<p class="cola__motivo cola__motivo--vencida">${ico('comentario')}Vencida: explique el motivo al continuar</p>` : ''}${o.listas.resultado === 'posible' ? `<p class="cola__motivo cola__motivo--listas">${ico('escudo')}Posible coincidencia en listas cautelares</p>` : ''}${o.etapa === 'devuelta' ? `<p class="cola__motivo">${ico('devolver')}<span>${esc(o.motivo)}</span></p>` : ''}`;
 /** Va al final de la fila, a la derecha. Lo que pide datos no se elige: se abre. */
 function casillaDe(o) {
-  const c = S.mt.pest === 'mias' && cierreDe(o);
+  const c = cierreDe(o);
   return c ? `<label class="cola__casilla" title="Elegir"><input type="checkbox" data-elegir="${o.id}" ${S.elegidas.includes(o.id) ? 'checked' : ''} aria-label="Elegir ${o.id} para ${CIERRES[c].verbo.toLowerCase()}"></label>` : '<span class="cola__casilla" aria-hidden="true"></span>';
 }
 const claseFilaBandeja = o => `${S.vivo.recien === o.id ? 'recien' : ''} ${S.elegidas.includes(o.id) ? 'fila--elegida' : ''} ${o.vista || !abierta(o) ? '' : 'fila--nueva'}`;
 const chipTarea = o => o.modulo ? `<span class="etapa">${ico('doc')}${etapaTexto(o)}</span>` : chipEtapa(o);
-const aCargo = o => S.mt.pest === 'grupo' ? `<small class="cola__cargo">${ico('persona')}${esc(responsableDe(o))}</small>` : '';
 /** Un renglón de la lista. Toda la fila abre el detalle; la acción y la casilla quedan encima. */
 function tarjetaBandeja(o) {
   const v = nivel(o), k = v.fin ? { clave: 'atiempo', icono: 'check' } : NIVELES[v.n];
   return `<li class="cola__fila cola__fila--${k.clave} ${claseFilaBandeja(o)}"><i class="correo__punto correo__punto--${moduloDe(o)}" title="${MOD_MODULOS.find(m => m.id === moduloDe(o)).nombre}"></i>
     <div class="cola__dato"><button type="button" class="cola__abrir" data-act="ver" data-id="${o.id}" aria-label="Abrir ${o.id}: ${esc(asuntoDe(o))}">${esc(asuntoDe(o))}</button><small>${esc(terceroDe(o))}</small>
-      <small><span>${o.id}</span> · <span>${esc(negocioDe(o))}</span> · <span>${esc(tipoTexto(o))}</span></small>${motivosDe(o)}<div class="cola__chips">${chipTarea(o)}${aCargo(o)}</div></div>
+      <small><span>${o.id}</span> · <span>${esc(negocioDe(o))}</span> · <span>${esc(tipoTexto(o))}</span></small>${motivosDe(o)}<div class="cola__chips">${chipTarea(o)}</div></div>
     ${plazo(o, true, true)}<span class="cola__valor">${dinero(valor(o))}</span><div class="cola__accion">${accionBandeja(o)}</div>${casillaDe(o)}</li>`;
 }
 function filaBandeja(o) {
   const td = (t, h, c = '') => `<td role="cell" data-col="${t}" class="${c}">${h}</td>`, v = nivel(o);
   return `<tr role="row" class="${v.fin ? '' : `fila--${NIVELES[v.n].clave}`} ${claseFilaBandeja(o)}">${td('Plazo', plazo(o))}
     ${td('Operación', `<button type="button" class="enlace" data-act="ver" data-id="${o.id}">${o.id}</button><small>${esc(asuntoDe(o))}</small><small class="tipo-op">${esc(tipoTexto(o))}</small>${motivosDe(o)}`)}
-    ${td('Tercero', `${esc(terceroDe(o))}<small>${esc(negocioDe(o))}</small>`)}${td('Etapa', chipTarea(o) + aCargo(o))}
+    ${td('Tercero', `${esc(terceroDe(o))}<small>${esc(negocioDe(o))}</small>`)}${td('Etapa', chipTarea(o))}
     ${td('Valor neto', `<span class="cifra">${dinero(valor(o))}</span>`, 'der')}${td('Acciones', accionBandeja(o))}${td('Elegir', casillaDe(o))}</tr>`;
 }
 function tablaBandeja(todas) {
@@ -149,7 +148,7 @@ function tablaBandeja(todas) {
   const enOrden = S.band.agrupar ? [...grupos.values()].flatMap(g => g.ops) : l;
   S.recorrido = enOrden.map(o => o.id); // Siguiente sigue el orden en pantalla
   // Máximo 10 por página. Al cambiar un filtro, el orden o la persona se vuelve a la primera
-  const pag = S.pagBandeja, clave = JSON.stringify([S.band, S.mt.modulo, S.mt.pest, S.ordenCol.bandeja, S.usuario]);
+  const pag = S.pagBandeja, clave = JSON.stringify([S.band, S.mt.modulo, S.ordenCol.bandeja, S.usuario]);
   if (clave !== pag.clave) Object.assign(pag, { clave, n: 1 });
   pag.n = Math.max(1, Math.min(pag.n, Math.ceil(l.length / pag.por)));
   const pagina = enOrden.slice((pag.n - 1) * pag.por, pag.n * pag.por);

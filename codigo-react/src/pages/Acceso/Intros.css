@@ -72,8 +72,6 @@
 .intro__confianza li {
   display: flex;
   align-items: center;
-  gap: var(--orion-e3);
-  padding: var(--orion-e3) var(--orion-e4);
   border: 0.0625rem solid rgb(255 255 255 / 0.16);
   border-radius: var(--orion-radio-m);
   background: rgb(10 18 48 / 0.35);
@@ -87,6 +85,39 @@
 .intro__confianza strong {
   color: #fff;
   font-weight: 600;
+}
+
+/* Cada concepto explica qué significa al pasar el cursor, con Tab o al tocarlo */
+.concepto {
+  display: flex;
+  align-items: center;
+  gap: var(--orion-e3);
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--orion-e3) var(--orion-e4);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: help;
+}
+.concepto:is(:hover, :focus-visible) {
+  background: rgb(255 255 255 / 0.12);
+}
+.concepto:focus-visible {
+  outline: 0.125rem solid #fff;
+  outline-offset: 0.125rem;
+}
+.concepto__globo.ant-tooltip {
+  max-width: 18rem;
+}
+.concepto__globo .ant-tooltip-inner {
+  padding: var(--orion-e3) var(--orion-e4);
+  color: #1b2447;
+  font-size: 0.8125rem;
+  line-height: 1.45;
 }
 
 /* B · Modular */
@@ -402,7 +433,7 @@
    denso a la izquierda, mantiene el texto legible; la foto aparece despacio. */
 .acceso--corporativa .acceso__marca {
   isolation: isolate;
-  overflow: hidden;
+  overflow: clip;
 }
 .acceso--corporativa .acceso__marca::before {
   content: '';
