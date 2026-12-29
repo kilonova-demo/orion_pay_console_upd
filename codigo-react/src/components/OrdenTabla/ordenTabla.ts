@@ -30,7 +30,7 @@ export const atajoDe = (orden: OrdenColumna) =>
   );
 /** Opciones del selector; «Columna del encabezado» solo aparece cuando ningún atajo coincide. */
 export const opcionesOrden = (atajo?: Orden) => [
-  { value: 'urgencia', label: 'Urgencia' },
+  { value: 'urgencia', label: 'Vencimiento' },
   { value: 'valor', label: 'Mayor valor' },
   { value: 'recientes', label: 'Más recientes' },
   ...(atajo ? [] : [{ value: 'columna', label: 'Columna del encabezado', disabled: true }]),

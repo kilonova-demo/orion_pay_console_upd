@@ -17,6 +17,8 @@ import type {
   Tiempos,
   UsuarioId,
 } from '@/types/pagos';
+import { cfgComplemento, cfgUmbrales } from './configuracion/logica';
+import { modPesoUrgencia } from './modulos/datos';
 import { dinero, duracion, esHabil, fecha, hora, siguienteHabil } from './formato';
 import { CONCEPTOS, ETAPAS_ABIERTAS, HOY, RETEIVA_PCT } from './parametros';
 import { ANTICIPOS, plazoTipo, tiene } from './tipologias';
@@ -28,8 +30,10 @@ export const firmaPendiente = (o: Operacion, u: UsuarioId) =>
 export const firmasFaltantes = (o: Operacion) => o.firmas.filter((f) => !f.h).map((f) => f.u);
 export const esTareaDe = (o: Operacion, u: UsuarioId) =>
   (o.asig === u && estaAbierta(o)) || (o.etapa === 'autorizacion' && firmaPendiente(o, u));
-export const porUrgencia = <T extends Pick<OperacionVista, 'plazo' | 'valor'>>(a: T, b: T) =>
-  b.plazo.nivel - a.plazo.nivel || b.valor - a.valor;
+export const porUrgencia = <T extends Pick<OperacionVista, 'plazo' | 'valor' | 'urgencia'>>(
+  a: T,
+  b: T,
+) => b.plazo.nivel - a.plazo.nivel || modPesoUrgencia(a) - modPesoUrgencia(b) || b.valor - a.valor;
 /* ---- Orden por columnas (flechas de los encabezados) ---- */
 const ORDEN_ETAPAS: Etapa[] = [
   'registro',
@@ -82,14 +86,20 @@ export const pasoDe = (o: Operacion): Paso =>
   o.etapa === 'devuelta' ? (o.paso ?? 'registro') : (o.etapa as Paso);
 
 /** Minutos que tiene la etapa: los del tipo de operación (o los generales) más la prórroga. */
-export const plazoDe = (o: Pick<Operacion, 'etapa' | 'tipo'> & { prorroga?: number }, t: Tiempos) =>
-  plazoTipo(o, t) + (o.prorroga ?? 0);
+export const plazoDe = (
+  o: Pick<Operacion, 'etapa' | 'tipo' | 'paso'> & { prorroga?: number },
+  t: Tiempos,
+) => plazoTipo(o, t) + (o.prorroga ?? 0);
 /** Vencida por su plazo y sin explicar todavía por qué: se pide un comentario obligatorio. */
 export const debeJustificar = (o: OperacionVista) =>
   estaAbierta(o) && o.plazo.nivel === 3 && o.plazo.texto.startsWith('Vencida') && !o.justificada;
 
+/** Venció el plazo de su etapa, sin contar el cierre bancario. */
+export const vencioPlazo = (o: OperacionVista) =>
+  estaAbierta(o) && o.plazo.nivel === 3 && /^Venc/.test(o.plazo.texto);
+
 /** Nivel de alerta según los minutos que faltan para vencer. */
-export function nivelSla(resta: number, t: Tiempos): Nivel {
+export function nivelSla(resta: number, t: Pick<Tiempos, 'informativa' | 'advertencia'>): Nivel {
   if (resta <= 0) return 3;
   if (resta <= t.advertencia) return 2;
   return resta <= t.informativa ? 1 : 0;
@@ -109,7 +119,7 @@ export function calcularPlazo(o: Operacion, ahora: number, t: Tiempos): Plazo {
   const resta = total - usado;
   const cierre = t.cierreBanco - ahora;
   const deHoy = !o.fecha || o.fecha <= HOY;
-  let nivel = nivelSla(resta, t);
+  let nivel = nivelSla(resta, cfgUmbrales(o.tipo, t));
   let texto = `Quedan ${duracion(resta)}`;
   if (resta === 0) texto = 'Venció ahora';
   if (resta < 0) texto = `Vencida hace ${duracion(resta)}`;
@@ -207,13 +217,20 @@ export function sugerirMedio(
 export function sugerirInstruccion<T extends Operacion>(d: T, c: Catalogos): T {
   const cuentas = c.negocios[d.negocio].cuentas;
   const validadas = c.proveedores[d.proveedor].cuentas.filter((x) => x.estado === 'Validada');
+  // Qué pide cada tipo: Configuración › Complemento por tipo
+  const pide = (campo: string) => cfgComplemento(d.tipo, campo) !== 'No pide';
   const r = {
     ...d,
     cuentaOrigen: d.cuentaOrigen || (cuentas.length === 1 ? cuentas[0].id : ''),
-    cuentaBen: d.cuentaBen || (validadas.length === 1 ? validadas[0].id : ''),
+    cuentaBen: d.cuentaBen || (pide('cuentaBen') && validadas.length === 1 ? validadas[0].id : ''),
     fecha: d.fecha || HOY,
     ref:
-      d.ref || (d.numero ? `Pago ${d.prefijo}-${d.numero}` : `Pago ${d.lineas[0]?.desc || d.id}`),
+      d.ref ||
+      (!pide('ref')
+        ? ''
+        : d.numero
+          ? `Pago ${d.prefijo}-${d.numero}`
+          : `Pago ${d.lineas[0]?.desc || d.id}`),
   };
   return { ...r, medio: sugerirMedio(r, c) };
 }
@@ -288,18 +305,21 @@ export function validar(d: Borrador, c: Catalogos, saldos: Record<string, number
       });
   } else if (paso === 'complemento') {
     const saldo = saldos[d.cuentaOrigen] ?? 0;
+    const exige = (campo: string) => cfgComplemento(d.tipo, campo) === 'Obligatorio';
     if (d.listas.resultado === 'posible')
       e.listas = 'Resuelva la posible coincidencia en listas cautelares.';
     if (!d.cuentaOrigen) e.cuentaOrigen = 'Seleccione la cuenta de origen.';
     else if (saldo < liquidar(d, c.proveedores[d.proveedor]).neto)
       e.cuentaOrigen = `Saldo insuficiente: hay ${dinero(saldo)} disponibles.`;
-    if (!d.cuentaBen) e.cuentaBen = 'Seleccione la cuenta del proveedor.';
-    if (!d.medio) e.medio = 'Seleccione el medio de pago.';
+    if (exige('cuentaBen') && !d.cuentaBen) e.cuentaBen = 'Seleccione la cuenta del proveedor.';
+    if (exige('medio') && !d.medio) e.medio = 'Seleccione el medio de pago.';
     if (!d.fecha) e.fecha = 'Indique la fecha de pago.';
     else if (d.fecha < HOY) e.fecha = 'La fecha no puede ser anterior a hoy.';
     else if (!esHabil(d.fecha))
       e.fecha = `No es día hábil. El siguiente es ${fecha(siguienteHabil(d.fecha))}.`;
-    if (!d.ref.trim()) e.ref = 'Escriba la referencia para el proveedor.';
+    if (exige('ref') && !d.ref.trim()) e.ref = 'Escriba la referencia para el proveedor.';
+    if (exige('soporteComp') && !d.soporteComp) e.soporteComp = 'Adjunte el soporte del pago.';
+    if (exige('notaTes') && !d.notaTes.trim()) e.notaTes = 'Escriba la nota para tesorería.';
   } else if (d.resultado === 'no') {
     if (!d.motivoBanco) e.motivoBanco = 'Seleccione el motivo del banco.';
   } else {

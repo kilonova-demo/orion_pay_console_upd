@@ -58,7 +58,11 @@ const CFG_CALCULOS = {
   excepcion: r => r.v.cerrado ? 'Cerrado todo el día' : 'Horario especial',
   atributo: r => ({ Texto: r.v.longitud ? `Máximo ${r.v.longitud} caracteres` : 'Sin límite', Número: +r.v.decimales ? `${r.v.decimales} decimales` : 'Sin decimales', Lista: r.v.referida })[r.v.tipo] || '—',
   nombreTercero: r => r.v.persona === 'Jurídica' ? r.v.razon : [r.v.nombre1, r.v.nombre2, r.v.apellido1, r.v.apellido2].filter(Boolean).join(' '),
-  persona: r => r.v.persona, pais: r => r.v.pais
+  persona: r => r.v.persona, pais: r => r.v.pais,
+  nivelesControl: r => r.v.tipo === 'Automático' ? 'Lo hace el sistema' : ['Sin control', 'Un nivel', 'Dos niveles'][Number(!!r.v.revision) + Number(!!r.v.autorizacion)],
+  permisoCambio: r => CFG_ROLES.every(([k]) => !!r.v[k] === r.v.base.includes(k)) ? 'Base' : 'Modificado',
+  variablesNegocio: r => { const l = cfgDelPadre('negocio-variables', r.n); return `${l.filter(x => x.v.usa).length} de ${l.length}`; },
+  revisionesNegocio: r => cfgDelPadre('negocio-revisiones', r.n).filter(x => x.v.usa).length
 };
 const cfgValor = (c, r) => c.calc ? CFG_CALCULOS[c.calc](r) : r.v[c.k];
 /** Valor como se lee en pantalla. */
@@ -103,7 +107,8 @@ function cfgListar(id, vista, p) {
     && (t.casillas || []).every(([k]) => { const clave = `${id}:${k}`; return vista.casillas[k] ? CFG_CASILLAS[clave](r) : !CFG_OCULTAS[clave]?.(r); }));
   const s = vista.dir === 'desc' ? -1 : 1;
   const f = vista.col === 'activo' ? (a, b) => Number(b.activo) - Number(a.activo) : cfgComparar(campos.find(c => c.k === vista.col) || campos[0]);
-  return l.sort((a, b) => s * f(a, b) || a.n - b.n);
+  const luego = t.luego ? cfgComparar(campos.find(c => c.k === t.luego)) : () => 0;
+  return l.sort((a, b) => s * f(a, b) || luego(a, b) || a.n - b.n);
 }
 /** Opciones de un filtro: solo los valores que hay en la tabla. */
 const cfgOpcionesFiltro = (id, k, p) => k === 'activo' ? ['Activo', 'Inactivo'] : [...new Set(cfgDelPadre(id, p).map(r => cfgTexto(id, CFG_TABLAS[id].campos.find(c => c.k === k), r)))].sort((a, b) => a.localeCompare(b, 'es'));
@@ -176,10 +181,19 @@ const CFG_CRUCES = {
   'lista-valores': v => ({ ...(v.hasta && v.hasta < v.desde && { hasta: 'Debe ser después del inicio.' }) }),
   excepciones: v => ({ ...(v.hasta && v.hasta < v.desde && { hasta: 'Debe ser después del inicio.' }) }),
   horario: v => ({ ...(v.corre && v.hasta <= v.desde && { hasta: 'Debe ser después del inicio.' }) }),
+  'roles-etapa': v => ({ ...(v.minimo !== '' && v.monto !== '' && +v.monto < +v.minimo && { monto: 'No puede ser menor que el mínimo.' }) }),
+  semaforo: v => ({ ...(v.informativa !== '' && v.advertencia !== '' && +v.advertencia >= +v.informativa && { advertencia: 'Debe ser menor que la informativa.' }) }),
+  permisos: v => ({ ...(v.clave === 'configurar' && !v.jefe && { jefe: 'Jefatura debe conservar este permiso: sin él nadie podría volver a dar permisos.' }) }),
+  modulos: (v, n) => {
+    const l = cfgRegistros('modulos').filter(r => r.n !== n), falta = (v.depende || []).filter(d => !l.find(r => r.v.modulo === d)?.v.activo), usan = l.filter(r => r.v.activo && (r.v.depende || []).includes(v.modulo)).map(r => r.v.modulo);
+    if (v.activo) return falta.length ? { activo: `Active antes: ${falta.join(', ')}.` } : {};
+    return v.clase === 'Base' ? { activo: 'Es un módulo base: los demás lo necesitan.' } : usan.length ? { activo: `Lo necesitan: ${usan.join(', ')}.` } : {};
+  },
+  'doble-control': v => ({ ...(v.cuando === 'Solo casos sensibles' && !v.caso && { caso: 'Indique cuál es el caso sensible.' }) }),
   reglas: v => ({ ...(v.hasta !== '' && +v.hasta < +v.desde && { hasta: 'No puede ser menor que el monto inicial.' }) }),
   terceros: (v, n) => { const regla = cfgReglaDoc(v); if (n || !regla || !v.documento) return {}; const [num, dv] = v.documento.split('-'), e = cfgErrorDocumento(regla, num, regla.dv ? dv || '' : undefined); return e ? { documento: e } : {}; }
 };
-const cfgPatron = c => ({ '^\\d{1,4}$': 'Use de 1 a 4 dígitos.', '^\\d{3}$': 'Use tres dígitos.', '^[A-Z]{2}$': 'Use dos letras.', '^[A-Z]{3}$': 'Use tres letras.', '^\\^.*\\$$': 'Debe empezar con ^ y terminar con $.' })[c.patron] || 'Revise los caracteres permitidos.';
+const cfgPatron = c => ({ '^\\d{4}$': 'Use cuatro dígitos.', '^\\d{1,4}$': 'Use de 1 a 4 dígitos.', '^\\d{3}$': 'Use tres dígitos.', '^[A-Z]{2}$': 'Use dos letras.', '^[A-Z]{3}$': 'Use tres letras.', '^\\^.*\\$$': 'Debe empezar con ^ y terminar con $.' })[c.patron] || 'Revise los caracteres permitidos.';
 function cfgErrorCampo(c, x) {
   const vacio = x === '' || x == null;
   if (vacio) return c.tipo === 'lista' ? 'Elija una opción.' : c.tipo === 'fecha' ? 'Elija una fecha.' : c.tipo === 'hora' ? 'Escriba la hora.' : 'Complete este campo.';
@@ -210,6 +224,21 @@ function cfgValidar(id, v, n = null, p = null) {
   return { ...(CFG_CRUCES[id]?.(v, n, p) || {}), ...errores };
 }
 
+/* ==================== Confirmación de otra persona (dual control) ==================== */
+const CFG_TABLAS_FLUJO = ['tipos-comprobante', 'complemento', 'etapas', 'roles-etapa', 'semaforo', 'reglas', 'excepciones', 'asignacion'];
+/** La función pide que otra persona confirme. En «Solo casos sensibles» depende del caso. */
+const cfgExige = (clave, sensible = true) => cfgRegistros('doble-control').some(r => r.v.clave === clave && r.v.exige && (r.v.cuando === 'Siempre' || sensible));
+function cfgPideConfirmacion(id, v) {
+  if (id === 'permisos') return cfgExige('permisos', ['configurar', 'autorizar', 'pagar', 'cb-autorizar'].includes(v.clave));
+  return CFG_TABLAS_FLUJO.includes(id) && cfgExige('flujos', ['tipos-comprobante', 'roles-etapa', 'reglas'].includes(id));
+}
+/** Hay un cambio de este registro esperando confirmación. */
+const cfgEnEspera = (id, n) => n != null && cfgRegistros('confirmaciones').some(r => r.v.estado === 'Pendiente de aprobación' && r.pedido.tabla === id && r.pedido.n === +n);
+function cfgPedirConfirmacion(pedido, registro, cambio, ctx) {
+  const l = cfgRegistros('confirmaciones'), r = { n: Math.max(0, ...l.map(x => x.n)) + 1, p: null, activo: true, usado: true, hist: [], envio: ctx.u, pedido, v: { registro: `${CFG_TABLAS[pedido.tabla].nombre}: ${registro}`, cambio, pidio: ctx.nombre, cuando: ctx.momento, estado: 'Pendiente de aprobación' } };
+  cfgAnotar(r, ctx, 'Pidió el cambio', cambio); l.push(r);
+}
+
 /* ============================= Guardar y borrar ============================= */
 const cfgAnotar = (r, ctx, a, d = '') => r.hist.push({ h: ctx.h, u: ctx.u, a, d });
 const cfgSubirVersion = n => { const r = cfgRegistro('direccion', n); r.v.version = +r.v.version + 1; };
@@ -219,6 +248,13 @@ function cfgGuardar(id, n, valores, ctx, p = null) {
   if (r) cfgCampos(id, p).filter(c => c.fijo).forEach(c => { v[c.k] = r.v[c.k]; });
   const errores = cfgValidar(id, v, r?.n ?? null, p);
   if (Object.keys(errores).length) return { errores };
+  const espera = !ctx.confirmado && cfgPideConfirmacion(id, v);
+  if (espera && r && cfgEnEspera(id, n)) return { errores: { [Object.keys(valores)[0] || cfgCamposForm(id, v, p)[0].k]: 'Ya hay un cambio de este registro por confirmar.' } };
+  if (!r && espera) {
+    const nuevo = { n: 0, p, v, activo: true };
+    cfgPedirConfirmacion({ tabla: id, n: null, valores: v, p }, cfgTitulo(id, nuevo), 'Crear el registro', ctx);
+    return { registro: nuevo, cambios: [], nuevo: true, pendiente: true };
+  }
   if (!r) {
     const alta = datos => { const x = { n: Math.max(0, ...lista.map(y => y.n)) + 1, ...datos, activo: true, usado: false, hist: [] }; cfgAnotar(x, ctx, 'Creó el registro'); lista.push(x); return x; };
     if (id === 'canal-excepciones') cfgRegistros('canales').filter(c => v.otros.includes(c.v.codigo) && c.n !== +p).forEach(c => alta({ p: c.n, v: { ...v, otros: [] } }));
@@ -228,8 +264,9 @@ function cfgGuardar(id, n, valores, ctx, p = null) {
   }
   const propios = cfgCamposForm(id, v, p), cambios = cfgCampos(id, p).filter(c => c.form !== false && JSON.stringify(r.v[c.k] ?? '') !== JSON.stringify(v[c.k] ?? '') && (propios.includes(c) || r.v[c.k]));
   if (cambios.length) {
-    const nuevo = { ...r, v };
-    cfgAnotar(r, ctx, 'Editó el registro', cambios.map(c => `${c.t}: «${cfgTexto(id, c, r)}» → «${cfgTexto(id, c, nuevo)}»`).join(' · '));
+    const nuevo = { ...r, v }, texto = cambios.map(c => `${c.t}: «${cfgTexto(id, c, r)}» → «${cfgTexto(id, c, nuevo)}»`).join(' · ');
+    if (espera) { cfgPedirConfirmacion({ tabla: id, n: r.n, valores: v, p: r.p }, cfgTitulo(id, r), texto, ctx); return { registro: r, cambios: cambios.map(c => c.t), nuevo: false, pendiente: true }; }
+    cfgAnotar(r, ctx, 'Editó el registro', texto);
     if (id === 'direccion' && cambios.some(c => c.k === 'estrategia')) v.version = +v.version + 1;
     r.v = v;
     if (id === 'terminos') cfgSubirVersion(r.p);
@@ -240,7 +277,7 @@ function cfgGuardar(id, n, valores, ctx, p = null) {
 const cfgEnUso = (id, r) => r.usado || Object.entries(CFG_TABLAS).some(([t, x]) => x.campos.some(c => c.ref?.[0] === id && (!c.lista || cfgRegistros('listas').find(y => y.n === r.p)?.v.nombre === c.lista) && (id !== 'estados-flujo' || t === 'transiciones') && cfgRegistros(t).some(y => y !== r && y.v[c.k] === r.v[c.ref[1]] && (!c.dep || y.v[c.dep[0]] === r.v[c.dep[1]]))));
 /** Por qué no se puede crear o eliminar aquí. Vacío si se puede. */
 const cfgSinNuevo = (id, p) => CFG_TABLAS[id].sinNuevo || (id === 'lista-valores' && p != null && !cfgRegistro('listas', p).v.extensible ? 'Valores fijos: esta lista no admite valores nuevos.' : '');
-const cfgSinEliminar = (id, r) => (CFG_TABLAS[id].soloVer ? 'Esta tabla es solo de consulta.' : '') || CFG_TABLAS[id].sinEliminar || (r.v.sistema ? 'Es un valor del sistema: no se elimina.' : '');
+const cfgSinEliminar = (id, r) => (CFG_TABLAS[id].soloVer ? 'Esta tabla es solo de consulta.' : '') || (cfgPideConfirmacion(id, r.v) ? 'Este cambio pide confirmación: deshabilite el registro en lugar de eliminarlo.' : '') || CFG_TABLAS[id].sinEliminar || (r.v.sistema ? 'Es un valor del sistema: no se elimina.' : '');
 const cfgSinEditar = id => (CFG_TABLAS[id].soloVer ? 'Esta tabla es solo de consulta.' : '') || CFG_TABLAS[id].sinEditar || '';
 /** Página donde quedó un registro, para mostrarlo al crearlo. */
 const cfgPaginaDe = (id, vista, p, n) => Math.max(1, Math.ceil((cfgListar(id, vista, p).findIndex(r => r.n === n) + 1) / vista.por));
@@ -254,15 +291,31 @@ function cfgEliminar(id, n) {
 }
 function cfgCambiarActivo(id, n, activo, ctx, motivo = '') {
   const r = cfgRegistro(id, n);
+  if (!ctx.confirmado && cfgPideConfirmacion(id, r.v)) {
+    if (!cfgEnEspera(id, n)) cfgPedirConfirmacion({ tabla: id, n: r.n, activo }, cfgTitulo(id, r), activo ? 'Activar el registro' : 'Deshabilitar el registro', ctx);
+    return r;
+  }
   r.activo = activo;
   cfgAnotar(r, ctx, activo ? 'Activó el registro' : 'Deshabilitó el registro', motivo || (activo ? 'Vuelve a aparecer en las listas' : 'Deja de aparecer en las listas'));
   return r;
 }
 /** Interruptor dentro de la tabla (tipos de identificación). Devuelve el error, si lo hay. */
-function cfgCambiarEnLinea(id, n, k, valor, ctx) { return cfgGuardar(id, n, { [k]: valor }, ctx).errores?.[k] || Object.values(cfgGuardar(id, n, {}, ctx).errores || {})[0] || ''; }
+function cfgCambiarEnLinea(id, n, k, valor, ctx) { const e = cfgGuardar(id, n, { [k]: valor }, ctx).errores || {}; return e[k] || Object.values(e)[0] || ''; }
+/* ---- Lo que la operación lee de Configuración ---- */
+/** Permisos vigentes de un rol, según la matriz de Permisos por rol. */
+const cfgPermisosDe = rol => cfgRegistros('permisos').filter(r => r.v.clave && r.v[rol]).map(r => r.v.clave);
+/** Plazos y umbrales propios de un tipo de operación. Lo vacío usa Tiempos y alertas. */
+const cfgSemaforo = tipo => cfgRegistros('semaforo').find(r => r.v.clave === tipo)?.v || {};
+/** Minutos de una etapa. Una devolución usa el plazo del paso al que vuelve. */
+const cfgPlazoEtapa = (tipo, etapa, paso, plazos) => +cfgSemaforo(tipo)[etapa === 'devuelta' ? paso || 'registro' : etapa] || plazos[etapa];
+/** Minutos antes de vencer en que cambia el color: { informativa, advertencia }. */
+const cfgUmbrales = (tipo, t) => { const s = cfgSemaforo(tipo); return { informativa: +s.informativa || t.informativa, advertencia: +s.advertencia || t.advertencia }; };
+/** Qué hace el complemento con un campo: Obligatorio, Opcional o No pide. */
+const cfgComplemento = (tipo, campo) => cfgRegistros('complemento').find(r => r.v.clave === tipo)?.v[campo] || 'Opcional';
 
 /* ---- Acciones según el estado (canales, límites y roles de un tercero) ---- */
 const CFG_ACCIONES_ESTADO = {
+  'Cambio con doble aprobación': { 'Pendiente de aprobación>Aprobado': 'Confirmar', 'Pendiente de aprobación>Rechazado': 'Rechazar', 'Pendiente de aprobación>Cancelado': 'Retirar solicitud' },
   Canal: { 'Borrador>Pendiente de aprobación': 'Enviar a aprobación', 'Borrador>Cancelado': 'Desistir', 'Pendiente de aprobación>Activo': 'Aprobar', 'Pendiente de aprobación>Borrador': 'Devolver', 'Inactivo>Activo': 'Reactivar', 'Activo>Inactivo': 'Suspender', 'Activo>Cerrado': 'Cerrar canal', 'Inactivo>Cerrado': 'Cerrar canal' },
   'Límite de canal': { 'Pendiente de aprobación>Activo': 'Aprobar', 'Pendiente de aprobación>Rechazado': 'Rechazar', 'Pendiente de aprobación>Cancelado': 'Retirar solicitud' },
   'Rol por tercero': { 'Incompleto>Activo': 'Activar', 'Incompleto>Pendiente de aprobación': 'Enviar a aprobación', 'Pendiente de aprobación>Activo': 'Aprobar', 'Pendiente de aprobación>Incompleto': 'Devolver', 'Activo>Bloqueado': 'Bloquear', 'Activo>Incompleto': 'Pedir actualización', 'Bloqueado>Activo': 'Desbloquear', 'Inactivo>Incompleto': 'Reactivar' }
@@ -274,6 +327,8 @@ function cfgTransiciones(id, r, u) {
   return cfgRegistros('transiciones').filter(x => x.activo && x.v.flujo === flujo && x.v.desde === r.v.estado).map(({ v: x }) => {
     let impide = '';
     if (x.hacia === 'Activo' && x.desde === 'Pendiente de aprobación' && r.envio === u) impide = 'Debe aprobarlo otra persona.';
+    if (id === 'confirmaciones' && x.hacia !== 'Cancelado' && r.envio === u) impide = 'Debe decidirlo otra persona.';
+    if (id === 'confirmaciones' && x.hacia === 'Cancelado' && r.envio !== u) impide = 'Solo la retira quien la pidió.';
     if (id === 'canales' && x.hacia === 'Pendiente de aprobación' && r.v.transaccional && !r.v.siempre && !cfgDelPadre('canal-horario', r.n).length) impide = 'Agregue al menos una franja de horario antes de enviarlo.';
     if (id === 'tercero-roles' && ['Activo', 'Pendiente de aprobación'].includes(x.hacia) && x.desde === 'Incompleto' && !r.v.completos) impide = 'Complete los datos en Vincular tercero.';
     return { hacia: x.hacia, motivo: x.motivo, texto: CFG_ACCIONES_ESTADO[flujo][`${x.desde}>${x.hacia}`] || (x.hacia === 'Inactivo' ? 'Inactivar' : x.hacia), impide };
@@ -282,6 +337,11 @@ function cfgTransiciones(id, r, u) {
 function cfgTransitar(id, n, hacia, ctx, motivo = '') {
   const r = cfgRegistro(id, n), t = cfgTransiciones(id, r, ctx.u).find(x => x.hacia === hacia);
   if (!t || t.impide || t.motivo && motivo.trim().length < 5) return false;
+  if (id === 'confirmaciones' && hacia === 'Aprobado') {
+    const { tabla, n: reg, valores, p, activo } = r.pedido, c = { ...ctx, confirmado: true };
+    if (activo !== undefined) cfgCambiarActivo(tabla, reg, activo, c, `Pedido por ${r.v.pidio}`);
+    else if (cfgGuardar(tabla, reg, valores, c, p).errores) return false;
+  }
   cfgAnotar(r, ctx, t.texto, `${r.v.estado} → ${hacia}${motivo ? `. ${motivo}` : ''}`);
   // Al aprobar un límite, el vigente de la misma clase se cierra el día anterior
   if (id === 'canal-limites' && hacia === 'Activo') cfgDelPadre(id, r.p).filter(x => x !== r && x.v.clase === r.v.clase && x.v.estado === 'Activo' && !x.v.hasta).forEach(x => { const d = new Date(`${r.v.desde}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 1); x.v.hasta = d.toISOString().slice(0, 10); });

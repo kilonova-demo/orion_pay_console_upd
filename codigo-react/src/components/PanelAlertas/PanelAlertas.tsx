@@ -1,4 +1,4 @@
-import { CheckOutlined, MailOutlined } from '@ant-design/icons';
+import { BellOutlined, CheckOutlined } from '@ant-design/icons';
 import { Button, Collapse, Drawer, Segmented, Tag, Tooltip } from 'antd';
 import { useState } from 'react';
 import { EstadoVacio } from '@/components/EstadoVacio/EstadoVacio';
@@ -15,13 +15,16 @@ import './PanelAlertas.css';
 const reglas = (t: Tiempos) => [
   [
     'Informativa',
-    `${t.informativa} min antes de vencer, y en cada asignación. Solo en la plataforma.`,
+    `${t.informativa} min antes de vencer, y en cada asignación. Un tipo de operación puede tener su propio tiempo.`,
   ],
   [
     'Advertencia',
-    `${t.advertencia} min antes de vencer. Correo de recordatorio, que en autorización se repite cada ${t.recordatorioCada} min.`,
+    `${t.advertencia} min antes de vencer. Lleva un recordatorio, que en autorización se repite cada ${t.recordatorioCada} min.`,
   ],
-  ['Crítica', 'Al vencer el plazo de la etapa. Se escala por correo a jefatura.'],
+  [
+    'Crítica',
+    'Al vencer el plazo de la etapa. Se avisa a jefatura para reasignar y queda en Vencidas del equipo.',
+  ],
   [
     'Cierre bancario',
     `Desde las ${hora(t.cierreBanco - t.avisoCierre)}, todo lo que se paga hoy sube a advertencia; a las ${hora(t.cierreBanco)}, a crítica.`,
@@ -210,7 +213,7 @@ function FilaAlerta({ alerta: a }: { alerta: Alerta }) {
         )}
         {a.correo && (
           <small>
-            <MailOutlined /> {a.correo}
+            <BellOutlined /> {a.correo}
           </small>
         )}
       </div>

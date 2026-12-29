@@ -18,13 +18,14 @@ const S = {
   orden: 'urgencia', corte: 'negocio', hist: { q: '', u: '' },
   band: { ...BANDEJA_VACIA }, ordenCol: { bandeja: { col: 'plazo', dir: 'asc' }, ops: { col: 'plazo', dir: 'asc' } }, recorrido: [],
   vistaBandeja: leerLista('orion-vista-bandeja') === 'tabla' ? 'tabla' : 'tarjetas', pagBandeja: { n: 1, por: 10, clave: '' },
-  tareas: [], mt: { modulo: '', filtros: false }, cuad: { q: '', ver: 'todas' }, con: { id: 'operaciones', q: '', col: -1, dir: 'asc', n: 1 },
+  presencia: {}, tareas: [], mt: { modulo: '', filtros: false }, cuad: { q: '', ver: 'todas' }, con: { id: 'operaciones', q: '', col: -1, dir: 'asc', n: 1 },
   borrador: null, errores: {}, sucio: false,
   vivo: { conectado: navigator.onLine, sinc: Date.now(), noticia: '', hasta: 0, eventos: 0, ultima: '', recien: '', callado: false }
 };
 const FILTROS_VACIOS = { ...S.filtros };
 const op = id => S.ops.find(o => o.id === id) || S.archivo.find(o => o.id === id);
-const puede = p => USUARIOS[S.usuario].permisos.includes(p);
+/** Lo define Configuración › Permisos por rol. */
+const puede = p => cfgPermisosDe(USUARIOS[S.usuario].grupo).includes(p);
 const esJefe = () => puede('supervisar');
 const esGerencia = () => puede('analizar');
 const vistaInicial = () => esGerencia() ? 'gerencia' : esJefe() ? 'tablero' : 'bandeja';
@@ -33,7 +34,7 @@ const anotar = (o, u, a, d = '', h = S.ahora) => o.hist.push({ h, u, a, d });
 const escribir = (o, para, asunto, h = S.ahora) => o.correos.push({ h, para, asunto });
 
 function sembrar() {
-  S.ops = []; S.alertas = []; S.seq = 130; S.ahora = HORA_INICIO; S.tareas = modSembrar(HORA_INICIO);
+  S.ops = []; S.alertas = []; S.seq = 130; S.ahora = HORA_INICIO; S.tareas = modSembrar(HORA_INICIO); S.presencia = modPresencia(HORA_INICIO);
   S.tiempos = structuredClone(TIEMPOS_INICIALES); S.tipologias = structuredClone(TIPOLOGIAS_INICIALES); S.config.borrador = S.config.tipos = null; S.elegidas = [];
   Object.assign(S.vivo, { eventos: 0, hasta: 0, sinc: Date.now() });
   Object.assign(S.filtros, FILTROS_VACIOS);
@@ -53,7 +54,7 @@ function sembrar() {
       fecha: conInstruccion ? HOY : '', ref: conInstruccion ? 'Pago ' + desc : '',
       tipo: x.tipo || (n.exigeContrato ? 'PCO' : 'PSC'), firmas: [], motivo: x.motivo || '', pago: null, listas: sinConsultar(), prorroga: 0, justificada: false,
       quien: { registro: x.reg || null, complemento: x.com || (x.paso === 'complemento' ? asig : null) },
-      nivelPrevio: 0, vista: false, hist: [], correos: [], recordada: 0
+      nivelPrevio: 0, vista: false, hist: [], correos: [], recordada: 0, urgencia: x.urgencia || 'medio'
     };
     o.firmas = firmantes(firmasRequeridas(o)).map(u => ({ u, h: null }));
     // Historial coherente con la etapa en la que está cada operación
@@ -92,12 +93,12 @@ function sembrarArchivo() {
 
 /* ============================== 3. Reglas ============================== */
 /** Plazo de la etapa: el del tipo de operación o el general, más la prórroga que se haya dado. */
-const plazoDe = o => (tipoDe(o).plazos?.[o.etapa] ?? S.tiempos.plazos[o.etapa]) + (o.prorroga || 0);
+const plazoDe = o => cfgPlazoEtapa(o.tipo, o.etapa, o.paso, S.tiempos.plazos) + (o.prorroga || 0);
 /** Vencida por su plazo (no por el cierre bancario) y sin explicar todavía por qué. */
 const debeJustificar = o => abierta(o) && nivelPlazo(o) === 3 && !o.justificada;
 /** Nivel según lo que falta para vencer la etapa. */
 function nivelPlazo(o) {
-  const resta = o.ini + plazoDe(o) - S.ahora, t = S.tiempos;
+  const resta = o.ini + plazoDe(o) - S.ahora, t = cfgUmbrales(o.tipo, S.tiempos);
   return resta <= 0 ? 3 : resta <= t.advertencia ? 2 : resta <= t.informativa ? 1 : 0;
 }
 /** Nivel de alerta: el peor entre el plazo de la etapa y el cierre bancario. */
@@ -152,7 +153,7 @@ const tareas = u => S.ops.filter(o => o.asig === u && abierta(o) || o.etapa === 
 const firmaPendiente = (o, u) => o.firmas.some(f => f.u === u && !f.h);
 const faltan = o => o.firmas.filter(f => !f.h).map(f => f.u);
 const responsable = o => o.etapa === 'autorizacion' ? (faltan(o).length > 1 ? 'Faltan ' : 'Falta ') + faltan(o).map(nombre).join(' y ') : o.asig ? nombre(o.asig) : 'Nadie';
-const porUrgencia = (a, b) => nivel(b).n - nivel(a).n || valor(b) - valor(a);
+const porUrgencia = (a, b) => nivel(b).n - nivel(a).n || modPesoUrgencia(a) - modPesoUrgencia(b) || valor(b) - valor(a);
 /** La persona con menos operaciones abiertas del grupo. */
 function menosCarga(grupo, ...excluir) {
   return Object.keys(USUARIOS).filter(u => USUARIOS[u].grupo === grupo && !excluir.includes(u)).sort((a, b) => tareas(a).length - tareas(b).length)[0];
@@ -168,7 +169,7 @@ function alertar(o, n, msg, para, correo, h = S.ahora) {
 function evaluar(inicial = false) {
   const nuevas = [];
   S.ops.filter(abierta).forEach(o => {
-    const t = S.tiempos, sla = nivelPlazo(o), antes = [0, t.informativa, t.advertencia, 0]; // minutos antes de vencer
+    const t = cfgUmbrales(o.tipo, S.tiempos), sla = nivelPlazo(o), antes = [0, t.informativa, t.advertencia, 0]; // minutos antes de vencer
     const quienes = o.etapa === 'autorizacion' ? faltan(o) : [o.asig], e = nombreEtapa(o.etapa);
     for (let n = o.nivelPrevio + 1; n <= sla; n++) {
       const h = o.ini + plazoDe(o) - antes[n];
@@ -180,9 +181,9 @@ function evaluar(inicial = false) {
         o.recordada = h;
       }
       if (n === 3) {
-        alertar(o, 3, `${e}: venció el plazo de ${duracion(plazoDe(o))}`, quienes, 'Escalada a Edgar Moreno', h);
-        escribir(o, 'Edgar Moreno', `Escalamiento: ${o.id} está vencida`, h);
-        anotar(o, 'sistema', 'Escaló por demora', 'A Edgar Moreno', h);
+        alertar(o, 3, `${e}: venció el plazo de ${duracion(plazoDe(o))}`, quienes, 'Aviso a jefatura para reasignar', h);
+        escribir(o, 'Jefatura', `${o.id} está vencida: puede reasignarla`, h);
+        anotar(o, 'sistema', 'Avisó para reasignar', 'A jefatura. Queda en Vencidas del equipo', h);
         nuevas.push(o);
       }
       o.vista = false;
@@ -194,6 +195,12 @@ function evaluar(inicial = false) {
       escribir(o, faltan(o).map(nombre).join(', '), `Recordatorio: ${o.id} espera su autorización`, o.recordada);
       anotar(o, 'sistema', 'Envió recordatorio periódico', 'A ' + faltan(o).map(nombre).join(' y '), o.recordada);
     }
+  });
+  // Tareas de los otros módulos: los comprobantes vencidos pasan solos a otra persona, si así está configurado
+  modVencidas(S.tareas, S.ahora, contextoTareas()).forEach(({ t, de, a }) => {
+    const h = t.ini + t.plazoMin;
+    alertar(t, a ? 2 : 3, a ? `${modEtapas(t)[t.etapa]}: venció y pasó de ${nombre(de)} a ${nombre(a)}` : `${modEtapas(t)[t.etapa]}: venció el plazo de ${duracion(t.plazoMin)}`, a ? [a, de] : [de], a ? `Aviso a ${nombre(a)}` : 'Aviso a jefatura para reasignar', h);
+    if (!inicial && (esJefe() || [de, a].includes(S.usuario))) aviso(a ? 'advertencia' : 'critica', a ? `${t.id} se reasignó por vencimiento` : `${t.id} se venció`, a ? `Pasó de ${nombre(de)} a ${nombre(a)}.` : `${t.tercero} · ${nombre(de)}`, t.id);
   });
   S.ops.forEach(o => o.hist.sort((a, b) => a.h - b.h));
   if (!inicial && !S.avisoCierre && S.ahora >= S.tiempos.cierreBanco - S.tiempos.avisoCierre) {
@@ -220,13 +227,14 @@ function enviarRegistro(o) {
   o.quien.registro = S.usuario;
   anotar(o, S.usuario, corrige ? 'Corrigió el registro' : 'Registró la factura', dinero(valor(o)));
   anotar(o, 'sistema', corrige ? 'Revalidó la solicitud' : 'Validó la solicitud', 'Datos completos');
-  const sig = o.quien.complemento && o.quien.complemento !== S.usuario ? o.quien.complemento : menosCarga('analista', S.usuario);
+  // Sin confirmación de otra persona, quien registra también completa
+  const sig = !cfgExige('registrar-complementar') ? S.usuario : o.quien.complemento && o.quien.complemento !== S.usuario ? o.quien.complemento : menosCarga('analista', S.usuario);
   o.motivo = ''; o.paso = null; mover(o, 'complemento', sig);
   anotar(o, 'sistema', 'Asignó el complemento', `A ${nombre(sig)}`);
   consultarProveedor(o);
   alertar(o, 1, 'Nueva operación asignada para complementar', [sig], `Asignación a ${nombre(sig)}`);
   escribir(o, nombre(sig), `${o.id} espera su instrucción de pago`);
-  aviso('exito', 'Registro enviado', `${nombre(sig)} continúa con la instrucción de pago.`, o.id);
+  aviso('exito', 'Registro enviado', sig === S.usuario ? 'Usted continúa con la instrucción de pago.' : `${nombre(sig)} continúa con la instrucción de pago.`, o.id);
 }
 function enviarComplemento(o) {
   const corrige = o.etapa === 'devuelta';
@@ -263,7 +271,7 @@ function devolver(o, paso, motivo) {
   o.paso = paso; o.motivo = motivo; mover(o, 'devuelta', a);
   alertar(o, 2, 'Le devolvieron una operación para corregir', [a], `Solicitud de corrección a ${nombre(a)}`);
   escribir(o, nombre(a), `${o.id} requiere corrección: ${motivo}`);
-  aviso('advertencia', 'Corrección solicitada', `${nombre(a)} recibió el motivo por correo.`);
+  aviso('advertencia', 'Corrección solicitada', `${nombre(a)} recibió el motivo.`);
 }
 function rechazar(o, motivo) {
   anotar(o, S.usuario, 'Rechazó', motivo); o.motivo = motivo; mover(o, 'rechazada', null);
@@ -376,7 +384,7 @@ function pintarTodo() {
   tonoBarra();
 }
 function ir(v) {
-  if (S.vista === 'operacion') guardarAlSalir();
+  if (S.vista === 'operacion') { guardarAlSalir(); soltar(); }
   if (v !== S.vista) S.cuad = { q: '', ver: 'todas' };
   S.vista = v; S.borrador = null; pintarTodo(); entrar();
 }
@@ -510,7 +518,7 @@ function barraFiltros() {
     ${sel('asig', 'Responsable', Object.keys(USUARIOS).map(u => [u, nombre(u)]))}
     ${sel('negocio', 'Negocio', Object.entries(NEGOCIOS).map(([k, n]) => [k, n.nombre]))}
     ${sel('clase', 'Tipo de operación', Object.entries(S.tipologias).map(([k, t]) => [k, t.nombre]))}
-    <label class="filtro">Ordenar por<select id="f-orden" data-orden><option value="urgencia">Urgencia</option><option value="valor" ${S.orden === 'valor' ? 'selected' : ''}>Mayor valor</option><option value="recientes" ${S.orden === 'recientes' ? 'selected' : ''}>Más recientes</option>${S.orden === 'columna' ? '<option value="columna" selected disabled>Columna del encabezado</option>' : ''}</select></label>
+    <label class="filtro">Ordenar por<select id="f-orden" data-orden><option value="urgencia">Vencimiento</option><option value="valor" ${S.orden === 'valor' ? 'selected' : ''}>Mayor valor</option><option value="recientes" ${S.orden === 'recientes' ? 'selected' : ''}>Más recientes</option>${S.orden === 'columna' ? '<option value="columna" selected disabled>Columna del encabezado</option>' : ''}</select></label>
     ${Object.values(f).some(Boolean) ? boton('Quitar filtros', 'limpiar', '', 'texto', 'x') : ''}</div>`;
 }
 function filtradas() {
@@ -560,6 +568,10 @@ function tablaOps() {
 /* La vista de Mis tareas está en modulos.js */
 /** Acción homologada por perfil: quien registra o complementa edita, quien autoriza revisa y solo tesorería paga. */
 function accionBandeja(o) {
+  if (S.vista === 'bandeja' && S.mt.modulo === 'equipo') {
+    if (esJefe()) return o.modulo ? boton('Reasignar', 'ver', o.id, 'suave boton--chico', 'repartir', `aria-label="Reasignar ${o.id}"`) : o.etapa === 'autorizacion' ? boton('Recordar', 'recordar', o.id, 'suave boton--chico', 'campana', `aria-label="Enviar recordatorio de ${o.id}"`) : boton('Reasignar', 'reasignar', o.id, 'suave boton--chico', 'repartir', `aria-label="Reasignar ${o.id}"`);
+    return impideTomar(o) ? boton('Ver', 'ver', o.id, 'suave boton--chico', 'ojo', `aria-label="Ver ${o.id}"`) : boton('Tomar', 'tomar', o.id, 'suave boton--chico', 'persona', `aria-label="Tomar ${o.id}"`);
+  }
   if (o.modulo) return boton('Ver', 'ver', o.id, 'suave boton--chico', 'ojo', `aria-label="Ver ${o.id}"`);
   if (o.etapa === 'autorizacion') return boton('Revisar', 'ver', o.id, 'primario boton--chico', 'escudo', `aria-label="Revisar y autorizar ${o.id}"`);
   if (o.etapa === 'pagar') return boton('Pagar', 'trabajar', o.id, 'primario boton--chico', 'billete', `aria-label="Confirmar el pago de ${o.id}"`);
@@ -580,7 +592,7 @@ const clonar = o => JSON.parse(JSON.stringify(o));
 /** Desde Transacciones llega con el tipo ya elegido. */
 function nueva(tipo) {
   S.borrador = { id: null, tipo: S.tipologias[tipo] ? tipo : '', rubro: '', cdp: '', pctAnticipo: '', legalizarAntes: '', anticipo: '', amortiza: '', cuentaServicio: '', fechaLimite: '', prorroga: 0, justificada: false, negocio: '', proveedor: '', etapa: 'registro', asig: S.usuario, ini: S.ahora, paso: null, tipoDoc: 'FE', prefijo: '', numero: '', cufe: '', fEmision: '', fRecepcion: HOY, fVenc: '', moneda: 'COP', contrato: '',
-    lineas: [{ concepto: '', desc: '', cc: '', base: '', ivaT: 19 }], soporte: '', obs: '', cuentaOrigen: '', cuentaBen: '', medio: 'ACH', fecha: '', ref: '', firmas: [], motivo: '', pago: null, listas: sinConsultar(), quien: { registro: null, complemento: null }, nivelPrevio: 0, vista: false, hist: [], correos: [], recordada: 0 };
+    lineas: [{ concepto: '', desc: '', cc: '', base: '', ivaT: 19 }], soporte: '', obs: '', cuentaOrigen: '', cuentaBen: '', medio: 'ACH', fecha: '', ref: '', firmas: [], motivo: '', pago: null, listas: sinConsultar(), quien: { registro: null, complemento: null }, nivelPrevio: 0, vista: false, hist: [], correos: [], recordada: 0, urgencia: 'medio' };
   abrirFormulario();
 }
 function trabajar(id) {
@@ -592,11 +604,12 @@ function trabajar(id) {
   cerrarDialogos(); abrirFormulario();
 }
 const pasoDe = o => o.etapa === 'devuelta' ? o.paso : o.etapa;
-function abrirFormulario() { S.vista = 'operacion'; S.errores = {}; S.sucio = false; limpiarRevision(); pintarMarco(); pintarFormulario(); entrar(); }
+function abrirFormulario() { soltar(); if (S.borrador.id) ocupar(S.borrador.id); S.vista = 'operacion'; S.errores = {}; S.sucio = false; limpiarRevision(); pintarMarco(); pintarFormulario(); entrar(); }
 function sugerirCuentas(d) {
   const n = NEGOCIOS[d.negocio], ok = PROVEEDORES[d.proveedor].cuentas.filter(c => c.estado === 'Validada');
-  d.cuentaOrigen ||= n.cuentas.length === 1 ? n.cuentas[0].id : ''; d.cuentaBen ||= ok.length === 1 ? ok[0].id : '';
-  d.fecha ||= HOY; d.ref ||= `Pago ${d.prefijo}-${d.numero}`; sugerirMedio(d);
+  const pide = k => cfgComplemento(d.tipo, k) !== 'No pide';
+  d.cuentaOrigen ||= n.cuentas.length === 1 ? n.cuentas[0].id : ''; if (pide('cuentaBen')) d.cuentaBen ||= ok.length === 1 ? ok[0].id : '';
+  d.fecha ||= HOY; if (pide('ref')) d.ref ||= `Pago ${d.prefijo}-${d.numero}`; sugerirMedio(d);
 }
 const sugerirMedio = d => { const a = cuentaNegocio(d.cuentaOrigen), b = cuentaProveedor(d); if (a && b) d.medio = a.banco === b.banco ? 'MB' : 'ACH'; };
 
@@ -617,6 +630,7 @@ function pintarFormulario() {
   pintar($('#contenido'), portada(t[0], `${d.id ? `${d.id}. ` : ''}${t[1]}`, '', 'portada--corta') + `
   <div class="operacion"><div class="panel panel--sube operacion__pasos">${cinturon(d)}</div>
   <form class="operacion__form" id="form-op" novalidate>
+    ${d.id ? bloquePresencia(d.id) : ''}
     ${n ? `<div class="mensaje mensaje--error" id="resumen-errores" tabindex="-1" role="alert">${ico('critica')}<div><strong>${n === 1 ? 'Falta corregir un dato' : `Falta corregir ${n} datos`}</strong><ul>${Object.entries(S.errores).map(([k, e]) => `<li><a href="#${k}">${esc(e)}</a></li>`).join('')}</ul></div></div>` : ''}
     ${d.etapa === 'devuelta' ? `<div class="mensaje mensaje--devuelta">${ico('devolver')}<div><strong>Corrección solicitada</strong><p>${esc(d.motivo)}</p></div></div>` : ''}
     ${d.id && debeJustificar(op(d.id)) ? bloqueJustificar(d) : ''}
@@ -641,7 +655,8 @@ function formRegistro(d) {
   const n = NEGOCIOS[d.negocio], p = PROVEEDORES[d.proveedor], t = d.tipo && tipoDe(d), si = k => t && t.secciones.includes(k);
   // Lista desplegable y no tarjetas: los tipos pueden crecer sin alargar la pantalla
   const pide = t && `${esc(t.detalle)}. Pide: ${t.secciones.filter(s => s !== 'autorizacion').map(s => SECCIONES[s].nombre.toLowerCase()).join(', ') || 'solo datos básicos'}; ${si('autorizacion') ? 'firmas según monto' : 'sin autorización'}.`;
-  const tipos = `<fieldset class="panel"><legend>Qué va a registrar</legend><div class="campos">${campo('tipo', 'Tipo de operación', lista('tipo', d.tipo, Object.entries(S.tipologias).map(([k, x]) => [k, x.nombre])), { req: 1, ayuda: pide || '' })}</div></fieldset>`;
+  const tipos = `<fieldset class="panel"><legend>Qué va a registrar</legend><div class="campos">${campo('tipo', 'Tipo de operación', lista('tipo', d.tipo, Object.entries(S.tipologias).map(([k, x]) => [k, x.nombre])), { req: 1, ayuda: pide || '' })}
+    ${campo('urgencia', 'Urgencia', a => `<select ${a} data-campo="urgencia">${opcionesUrgencia(modUrgencia(d))}</select>`, { req: 1, ancho: 'medio', ayuda: 'A su criterio. El color del plazo se calcula aparte.' })}</div></fieldset>`;
   if (!t) return tipos + `<div class="panel tipos-op__vacio">${vacio('Elija el tipo de operación', 'El formulario pide solo lo que ese tipo necesita, según la configuración.')}</div>`;
   const beneficiario = d.tipo === 'GIR' ? 'Beneficiario' : 'Proveedor';
   return tipos + `<fieldset class="panel"><legend>Quién paga y a quién</legend><div class="campos">
@@ -678,16 +693,20 @@ function formRegistro(d) {
 const resumenFactura = d => `<details class="panel previo"><summary>Paso 1, registro: ${esc(tipoDe(d).nombre)}${tiene(d, 'factura') ? ` · ${TIPOS_DOC[d.tipoDoc]} ${esc(d.prefijo)}-${esc(d.numero)}` : ''}</summary>${datosFactura(d)}</details>`;
 const dato = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
 const datosFactura = o => `<dl class="datos">${dato('Tipo de operación', `${esc(tipoDe(o).nombre)}<small>${esc(tipoDe(o).detalle)}</small>`)}${dato('Fideicomiso', esc(NEGOCIOS[o.negocio].nombre))}${dato('Proveedor', `${esc(PROVEEDORES[o.proveedor].nombre)}<small>${PROVEEDORES[o.proveedor].id}</small>`)}${tiene(o, 'factura') ? dato('Documento', o.numero ? `${TIPOS_DOC[o.tipoDoc]} ${esc(o.prefijo)}-${esc(o.numero)}` : 'Por registrar') + dato('Vencimiento', fecha(o.fVenc)) : ''}${dato('Concepto', esc(o.lineas.map(l => l.desc).join(', ')))}${tiene(o, 'contrato') ? dato('Contrato', esc(o.contrato) || 'Por registrar') : ''}${tiene(o, 'presupuesto') ? dato('Presupuesto', `${esc(o.rubro) || 'Por registrar'}<small>CDP ${esc(o.cdp) || 'pendiente'}</small>`) : ''}${tiene(o, 'anticipo') ? dato('Anticipo', `${esc(o.pctAnticipo) || '—'} % del contrato<small>Legalizar antes del ${fecha(o.legalizarAntes)}</small>`) : ''}${tiene(o, 'amortizacion') ? dato('Amortiza', `${esc(o.anticipo) || 'Por definir'}<small>${dinero(num(o.amortiza))}</small>`) : ''}${tiene(o, 'servicio') ? dato('Servicio', `Cuenta ${esc(o.cuentaServicio) || 'por registrar'}<small>Fecha límite ${fecha(o.fechaLimite)}</small>`) : ''}${tiene(o, 'factura') ? dato('Soporte', esc(o.soporte) || 'Sin adjuntos') : ''}</dl>`;
-const datosInstruccion = o => { const a = cuentaNegocio(o.cuentaOrigen), b = cuentaProveedor(o); return a && b ? `<dl class="datos">${dato('Sale de', `${a.banco} ${a.num}<small>${a.tipo}</small>`)}${dato('Llega a', `${b.banco} ${b.num}<small>${b.tipo}, cuenta validada</small>`)}${dato('Medio', MEDIOS[o.medio])}${dato('Fecha de pago', fecha(o.fecha))}${dato('Referencia', esc(o.ref))}${o.pago ? dato('Confirmación', `${esc(o.pago.ref)}<small>Egreso ${o.pago.egreso}</small>`) : ''}</dl>` : ''; };
+const datosInstruccion = o => { const a = cuentaNegocio(o.cuentaOrigen), b = cuentaProveedor(o); return a ? `<dl class="datos">${dato('Sale de', `${a.banco} ${a.num}<small>${a.tipo}</small>`)}${b ? dato('Llega a', `${b.banco} ${b.num}<small>${b.tipo}, cuenta validada</small>`) : ''}${cfgComplemento(o.tipo, 'medio') === 'No pide' ? '' : dato('Medio', MEDIOS[o.medio])}${dato('Fecha de pago', fecha(o.fecha))}${o.ref ? dato('Referencia', esc(o.ref)) : ''}${o.soporteComp ? dato('Soporte del pago', esc(o.soporteComp)) : ''}${o.notaTes ? dato('Nota para tesorería', esc(o.notaTes)) : ''}${o.pago ? dato('Confirmación', `${esc(o.pago.ref)}<small>Egreso ${o.pago.egreso}</small>`) : ''}</dl>` : ''; };
 function formComplemento(d) {
   const n = NEGOCIOS[d.negocio], p = PROVEEDORES[d.proveedor], v = valor(d), s = d.cuentaOrigen ? disponible(d.cuentaOrigen, d.id) : 0;
+  // Qué pide cada tipo: Configuración › Complemento por tipo
+  const pide = (k, dibuja) => { const c = cfgComplemento(d.tipo, k); return c === 'No pide' ? '' : dibuja(c === 'Obligatorio' ? 1 : 0); };
   return resumenFactura(d) + `<fieldset class="panel"><legend>De dónde sale y a dónde llega</legend><div class="campos">
     ${campo('cuentaOrigen', 'Cuenta de origen', lista('cuentaOrigen', d.cuentaOrigen, n.cuentas.map(c => [c.id, `${c.banco} ${c.tipo} ${c.num}`])), { req: 1, ancho: 'medio', ayuda: d.cuentaOrigen ? `Disponible: ${dinero(s)}. ${s >= v ? 'Alcanza para este pago.' : 'No alcanza para este pago.'}` : '' })}
-    ${campo('cuentaBen', 'Cuenta del proveedor', lista('cuentaBen', d.cuentaBen, p.cuentas.map(c => [c.id, `${c.banco} ${c.tipo} ${c.num}${c.estado === 'Validada' ? '' : ` (${c.estado.toLowerCase()})`}`, c.estado !== 'Validada'])), { req: 1, ancho: 'medio', ayuda: `Titular: ${esc(p.nombre)}. Solo se usan cuentas validadas.` })}
-    ${campo('medio', 'Medio de pago', lista('medio', d.medio, Object.entries(MEDIOS)), { req: 1, ancho: 'medio', ayuda: 'Se sugiere según los bancos.' })}
+    ${pide('cuentaBen', req => campo('cuentaBen', 'Cuenta del proveedor', lista('cuentaBen', d.cuentaBen, p.cuentas.map(c => [c.id, `${c.banco} ${c.tipo} ${c.num}${c.estado === 'Validada' ? '' : ` (${c.estado.toLowerCase()})`}`, c.estado !== 'Validada'])), { req, ancho: 'medio', ayuda: `Titular: ${esc(p.nombre)}. Solo se usan cuentas validadas.` }))}
+    ${pide('medio', req => campo('medio', 'Medio de pago', lista('medio', d.medio, Object.entries(MEDIOS)), { req, ancho: 'medio', ayuda: 'Se sugiere según los bancos.' }))}
     ${campo('fecha', 'Fecha de pago', entrada('fecha', d.fecha, 'date', `min="${HOY}"`), { req: 1, ancho: 'medio', ayuda: `Día hábil. Para hoy, antes de las ${hora(S.tiempos.cierreBanco)}` })}
-    ${campo('ref', 'Referencia para el proveedor', entrada('ref', d.ref, 'text', 'maxlength="80"'), { req: 1, ayuda: 'Aparece en el extracto del proveedor.' })}</div></fieldset>
-  ${(() => { const k = firmasRequeridas(d), q = firmantes(k); return k ? `<section class="panel firmantes"><h2>Quiénes autorizan</h2><p class="texto-suave">${esc(tipoDe(d).nombre)} por ${dinero(v)}: ${plural(k, 'firma', 'firmas')}. ${k === 1 ? 'Recibe' : 'Reciben'} un correo al enviar.</p><ul>${q.map(u => ({ u })).map(f => `<li><span class="usuario__cara" aria-hidden="true">${USUARIOS[f.u].ini}</span><span><strong>${nombre(f.u)}</strong><small>${USUARIOS[f.u].rol}</small></span></li>`).join('')}</ul></section>` : `<section class="panel firmantes"><h2>Sin autorización</h2><p class="texto-suave">${esc(tipoDe(d).nombre)} pasa directo a tesorería.</p></section>`; })()}`;
+    ${pide('ref', req => campo('ref', 'Referencia para el proveedor', entrada('ref', d.ref, 'text', 'maxlength="80"'), { req, ayuda: 'Aparece en el extracto del proveedor.' }))}
+    ${pide('soporteComp', req => campo('soporteComp', 'Soporte del pago', a => `<input type="file" ${a} accept=".pdf" multiple data-soporte="soporteComp">`, { req, ancho: 'medio', ayuda: d.soporteComp ? `Adjunto: ${esc(d.soporteComp)}` : 'Sin archivos adjuntos.' }))}
+    ${pide('notaTes', req => campo('notaTes', 'Nota para tesorería', a => `<textarea ${a} data-campo="notaTes" maxlength="300" rows="2">${esc(d.notaTes || '')}</textarea>`, { req }))}</div></fieldset>
+  ${(() => { const k = firmasRequeridas(d), q = firmantes(k); return k ? `<section class="panel firmantes"><h2>Quiénes autorizan</h2><p class="texto-suave">${esc(tipoDe(d).nombre)} por ${dinero(v)}: ${plural(k, 'firma', 'firmas')}. ${k === 1 ? 'Recibe' : 'Reciben'} un aviso al enviar.</p><ul>${q.map(u => ({ u })).map(f => `<li><span class="usuario__cara" aria-hidden="true">${USUARIOS[f.u].ini}</span><span><strong>${nombre(f.u)}</strong><small>${USUARIOS[f.u].rol}</small></span></li>`).join('')}</ul></section>` : `<section class="panel firmantes"><h2>Sin autorización</h2><p class="texto-suave">${esc(tipoDe(d).nombre)} pasa directo a tesorería.</p></section>`; })()}`;
 }
 function formPago(d) {
   const no = d.resultado === 'no';
@@ -733,11 +752,14 @@ function validar(d) {
     if (d.listas.resultado === 'posible') e.listas = 'Resuelva la posible coincidencia en listas cautelares.';
     if (!d.cuentaOrigen) e.cuentaOrigen = 'Seleccione la cuenta de origen.';
     else if (disponible(d.cuentaOrigen, d.id) < valor(d)) e.cuentaOrigen = `Saldo insuficiente: hay ${dinero(disponible(d.cuentaOrigen, d.id))} disponibles.`;
-    if (!d.cuentaBen) e.cuentaBen = 'Seleccione la cuenta del proveedor.';
-    if (!d.medio) e.medio = 'Seleccione el medio de pago.';
+    const exige = k => cfgComplemento(d.tipo, k) === 'Obligatorio';
+    if (exige('cuentaBen') && !d.cuentaBen) e.cuentaBen = 'Seleccione la cuenta del proveedor.';
+    if (exige('medio') && !d.medio) e.medio = 'Seleccione el medio de pago.';
     if (!d.fecha) e.fecha = 'Indique la fecha de pago.'; else if (d.fecha < HOY) e.fecha = 'La fecha no puede ser anterior a hoy.';
     else if (!esHabil(d.fecha)) e.fecha = `No es día hábil. El siguiente es ${fecha(siguienteHabil(d.fecha))}.`;
-    if (!d.ref.trim()) e.ref = 'Escriba la referencia para el proveedor.';
+    if (exige('ref') && !d.ref.trim()) e.ref = 'Escriba la referencia para el proveedor.';
+    if (exige('soporteComp') && !d.soporteComp) e.soporteComp = 'Adjunte el soporte del pago.';
+    if (exige('notaTes') && !d.notaTes?.trim()) e.notaTes = 'Escriba la nota para tesorería.';
   } else if (d.resultado === 'no') { if (!d.motivoBanco) e.motivoBanco = 'Seleccione el motivo del banco.'; }
   else {
     if (!d.refBanco?.trim()) e.refBanco = 'Escriba la referencia bancaria.';
@@ -764,7 +786,7 @@ function enviarFormulario() {
   else if (paso === 'complemento') enviarComplemento(o);
   else if (d.resultado === 'no') devolver(o, 'complemento', `El banco rechazó el pago: ${d.motivoBanco.toLowerCase()}.`);
   else pagar(o, d.refBanco.trim(), d.fechaPago ?? HOY);
-  delete o.resultado;
+  delete o.resultado; soltar();
   S.borrador = null; S.vista = 'bandeja'; pintarTodo(); entrar();
 }
 function guardarAlSalir() {
@@ -799,21 +821,22 @@ function mostrar(d, html) {
 }
 // Al cerrar, el foco vuelve al botón que abrió el diálogo aunque la vista se haya repintado
 [dlg, dlgAlertas].forEach(d => d.addEventListener("close", () => {
+  if (d === dlg && !dlg.open && S.usuario && S.vista !== "operacion") soltar();
   if (dlg.open || dlgAlertas.open || S.vista === "operacion" || (document.activeElement !== document.body && !d.contains(document.activeElement))) return;
   ((origenFoco && $$(origenFoco).find(e => e.checkVisibility() && e.tabIndex >= 0)) || $("#contenido")).focus({ preventScroll: true });
 }));
 const listaFirmas = o => `<ul class="firmas">${o.firmas.map(f => `<li class="${f.h ? 'firmada' : ''}">${ico(f.h ? 'check' : 'reloj')}<span><strong>${nombre(f.u)}</strong><small>${f.h ? `Autorizó a las ${hora(f.h)}` : 'Pendiente'}</small></span></li>`).join('')}</ul>`;
 const cabezaDlg = (t, s, extra = '') => `<header class="dialogo__cabeza"><div><h2 id="dlg-titulo">${t}</h2><p>${s}</p></div>${extra}<button type="button" class="boton-icono" data-act="cerrar" aria-label="Cerrar">${ico('x')}</button></header>`;
 
-const PESTANAS = { resumen: 'Resumen', valor: 'Liquidación', historial: 'Historial', correos: 'Correos' };
+const PESTANAS = { resumen: 'Resumen', valor: 'Liquidación', historial: 'Historial', correos: 'Avisos' };
 function cuerpoPestana(o, pest) {
   const r = liquidar(o);
   return {
-    resumen: () => `${o.motivo ? `<div class="mensaje mensaje--${o.etapa === 'rechazada' ? 'error' : 'devuelta'}">${ico(o.etapa === 'rechazada' ? 'x' : 'devolver')}<div><strong>${o.etapa === 'rechazada' ? 'Motivo del rechazo' : 'Corrección solicitada'}</strong><p>${esc(o.motivo)}</p></div></div>` : ''}${cinturon(o)}
+    resumen: () => `${bloquePresencia(o.id)}${o.motivo ? `<div class="mensaje mensaje--${o.etapa === 'rechazada' ? 'error' : 'devuelta'}">${ico(o.etapa === 'rechazada' ? 'x' : 'devolver')}<div><strong>${o.etapa === 'rechazada' ? 'Motivo del rechazo' : 'Corrección solicitada'}</strong><p>${esc(o.motivo)}</p></div></div>` : ''}${cinturon(o)}
       ${['autorizacion', 'pagar', 'pagada'].includes(o.etapa) && o.firmas.length ? `<h3>Firmas</h3>${listaFirmas(o)}` : ''}${bloqueComentarios(o)}${bloqueListas(o)}<h3>Factura</h3>${datosFactura(o)}${datosInstruccion(o) ? `<h3>Instrucción de pago</h3>${datosInstruccion(o)}` : ''}`,
     valor: () => `<dl class="datos datos--suma">${dato('Base', dinero(r.base))}${dato('IVA', dinero(r.iva))}${dato('Total factura', dinero(r.total))}${dato('Retención en la fuente', '− ' + dinero(r.rf))}${dato('Retención de IVA', '− ' + dinero(r.riva))}${dato('Retención de ICA', '− ' + dinero(r.rica))}${dato('Neto a pagar', `<strong>${dinero(r.neto)}</strong>`)}</dl>${r.notas.map(n => `<p class="texto-suave">${esc(n)}</p>`).join('')}${bloqueContable(o)}`,
     historial: () => `${o.dia ? `<p class="texto-suave linea-tiempo__dia">Movimientos del ${fecha(o.dia)}</p>` : ''}<ol class="linea-tiempo">${[...o.hist].reverse().map(h => `<li class="${h.u === 'sistema' ? 'auto' : ''}"><time>${hora(h.h)}</time><div><strong>${esc(h.a)}</strong><small>${esc(nombre(h.u))}</small>${h.d ? `<p>${esc(h.d)}</p>` : ''}</div></li>`).join('')}</ol>`,
-    correos: () => o.correos.length ? `<ul class="correos">${[...o.correos].reverse().map(c => `<li>${ico('correo')}<div><strong>${esc(c.asunto)}</strong><small>Para ${esc(c.para)} · ${hora(c.h)}</small></div></li>`).join('')}</ul>` : vacio('Sin correos todavía', 'Aquí queda copia de cada aviso enviado.')
+    correos: () => o.correos.length ? `<ul class="correos">${[...o.correos].reverse().map(c => `<li>${ico('correo')}<div><strong>${esc(c.asunto)}</strong><small>Para ${esc(c.para)} · ${hora(c.h)}</small></div></li>`).join('')}</ul>` : vacio('Sin avisos todavía', 'Aquí queda copia de cada aviso enviado.')
   }[pest]();
 }
 /** Botones del pie según lo que la persona puede hacer con la operación. */
@@ -821,8 +844,9 @@ function pieDetalle(o) {
   const mia = o.etapa === 'autorizacion' && firmaPendiente(o, S.usuario);
   const pie = mia ? boton('Rechazar', 'decidir', 'rechazar', 'peligro') + boton('Pedir corrección', 'decidir', 'devolver', 'suave', 'devolver') + boton('Autorizar', 'decidir', 'autorizar', 'primario', 'check')
     : o.asig === S.usuario && abierta(o) ? boton(ACCION[o.etapa], 'trabajar', o.id, 'primario', 'flecha')
-    : esJefe() && o.etapa === 'autorizacion' ? boton('Enviar recordatorio', 'recordar', o.id, 'primario', 'correo')
-    : esJefe() && o.asig && abierta(o) ? boton('Reasignar', 'reasignar', o.id, 'primario', 'repartir') : '';
+    : esJefe() && o.etapa === 'autorizacion' ? boton('Enviar recordatorio', 'recordar', o.id, 'primario', 'campana')
+    : esJefe() && o.asig && abierta(o) ? boton('Reasignar', 'reasignar', o.id, 'primario', 'repartir')
+    : abierta(o) && o.asig && nivelPlazo(o) === 3 && USUARIOS[o.asig].grupo === USUARIOS[S.usuario].grupo && !impideTomar(o) ? boton('Tomar la tarea', 'tomar', o.id, 'primario', 'persona') : '';
   // El reporte y los comentarios van aparte de las decisiones: no cambian la etapa
   const comentar = abierta(o) && (esJefe() || o.asig === S.usuario || firmaPendiente(o, S.usuario) || o.quien.registro === S.usuario || o.quien.complemento === S.usuario);
   return boton('Generar reporte', 'reporte', o.id, 'suave dialogo__reporte', 'doc') + (comentar ? boton('Comentar o prorrogar', 'seguimiento', o.id, 'suave', 'comentario') : '') + (pie || boton('Cerrar', 'cerrar', '', 'suave'));
@@ -840,11 +864,12 @@ function verOperacion(id) {
   const o = op(id), pest = 'resumen'; if (!o) return;
   limpiarRevision();
   if (dlgAlertas.open) dlgAlertas.close();
+  ocupar(id);
   o.vista = true; S.alertas.forEach(a => { if (a.op === id && (esJefe() || a.para.includes(S.usuario))) a.leida = true; });
   const p = PROVEEDORES[o.proveedor], v = nivel(o);
   Object.assign(dlg.dataset, { op: id, pest, nivel: v.fin ? 'fin' : NIVELES[v.n].clave });
   mostrar(dlg, cabezaDlg(esc(p.nombre), `${o.id} · ${esc(o.lineas[0].desc)}`, `<p class="dialogo__valor">${dinero(valor(o))}</p>`) + `
-    <div class="dialogo__estado">${chipEtapa(o)}${plazo(o, false)}${recorridoDe(id)}</div>
+    <div class="dialogo__estado">${chipEtapa(o)}${plazo(o, false)}${campoUrgencia(o, abierta(o) && (esJefe() || o.asig === S.usuario || firmaPendiente(o, S.usuario)))}${recorridoDe(id)}</div>
     <div class="pestanas" role="tablist" aria-label="Detalle de la operación">${Object.entries(PESTANAS).map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="tab-panel" aria-selected="${k === pest}" tabindex="${k === pest ? 0 : -1}" data-act="pestana" data-id="${k}">${t}${k === 'correos' ? ` (${o.correos.length})` : ''}</button>`).join('')}</div>
     <div class="dialogo__cuerpo" id="tab-panel" role="tabpanel" aria-labelledby="tab-${pest}" tabindex="0">${cuerpoPestana(o, pest)}</div>
     <footer class="dialogo__pie" id="dlg-pie">${pieDetalle(o)}</footer>`);
@@ -892,7 +917,7 @@ function confirmarReasignar(f) {
   const d = new FormData(f), ids = d.getAll('op'), a = d.get('destino'), falla = t => { const e = $('#rea-error'); e.hidden = false; e.textContent = t; };
   if (!ids.length) return falla('Elija al menos una operación.');
   // Segregación: quien registró no completa la misma operación
-  const choque = ids.map(op).find(o => pasoDe(o) === 'complemento' && o.quien.registro === a);
+  const choque = ids.map(op).find(o => cfgExige('registrar-complementar') && pasoDe(o) === 'complemento' && o.quien.registro === a);
   if (choque) return falla(`${nombre(a)} registró ${choque.id}, así que otra persona debe completarla. Quítela de la lista o elija a alguien más.`);
   cerrarDialogos(); reasignar(ids, a); pintarTodo();
 }
@@ -901,7 +926,7 @@ function recordar(id) {
   if (!a) return verOperacion(id);
   anotar(o, S.usuario, 'Envió recordatorio', `A ${a}`); escribir(o, a, `Recordatorio: ${id} espera su autorización`); o.vista = true;
   alertar(o, 2, 'Le recuerdan autorizar esta operación', faltan(o), `Recordatorio a ${a}`);
-  cerrarDialogos(); aviso('exito', 'Recordatorio enviado', `${a} lo recibió por correo.`); pintarTodo();
+  cerrarDialogos(); aviso('exito', 'Recordatorio enviado', `${a} lo recibió en sus alertas.`); pintarTodo();
 }
 /**
  * Panel de alertas (22-dic-2026). Abre en «Nuevas»: lo que falta por atender. «Limpiar todas»
@@ -915,8 +940,8 @@ function panelAlertas(estado = dlgAlertas.dataset.estado || 'nuevas', nivel = dl
   const base = grupo[estado], l = base.filter(a => !nivel || a.n === +nivel), c = n => base.filter(a => a.n === n).length;
   Object.assign(dlgAlertas.dataset, { estado, nivel });
   const enCero = estado === 'nuevas' && !nuevas.length;
-  const filas = l.map(a => { const o = a.op && op(a.op), k = NIVELES[a.n]; return `<li class="alerta alerta--${k.clave} ${a.leida ? 'leida' : ''}"><span class="alerta__icono pista" data-pista="${k.nombre}">${ico(k.icono)}<span class="solo-lector">${k.nombre}${a.leida ? '' : ', sin leer'}.</span></span>
-      <div><p>${a.leida ? '' : '<span class="alerta__nueva">Nueva</span>'}${esc(a.msg)}</p>${o ? `<small>${esc(PROVEEDORES[o.proveedor].nombre)} · ${dinero(valor(o))}</small>` : ''}${a.correo ? `<small>${ico('correo')}${esc(a.correo)}</small>` : ''}</div>
+  const filas = l.map(a => { const o = a.op && (tareaModulo(a.op) || op(a.op)), k = NIVELES[a.n]; return `<li class="alerta alerta--${k.clave} ${a.leida ? 'leida' : ''}"><span class="alerta__icono pista" data-pista="${k.nombre}">${ico(k.icono)}<span class="solo-lector">${k.nombre}${a.leida ? '' : ', sin leer'}.</span></span>
+      <div><p>${a.leida ? '' : '<span class="alerta__nueva">Nueva</span>'}${esc(a.msg)}</p>${o ? `<small>${esc(terceroDe(o))} · ${dinero(valor(o))}</small>` : ''}${a.correo ? `<small>${ico('campana')}${esc(a.correo)}</small>` : ''}</div>
       <div class="alerta__lado"><time>${fecha(HOY).slice(0, 5)} · ${hora(a.h)}</time><span class="alerta__botones">${a.leida ? '' : `<button type="button" class="boton-icono boton-icono--chico" title="Marcar como leída" data-act="leer-alerta" data-id="${a.id}" aria-label="Marcar como leída: ${esc(a.msg)}">${ico('check')}</button>`}${o ? boton('Ver', 'ver', o.id, 'suave boton--chico', '', `aria-label="Ver ${o.id}"`) : ''}</span></div></li>`; }).join('');
   const vacioAlertas = enCero
     ? `<div class="alertas-cero" role="status"><span class="alertas-cero__numero" aria-hidden="true">0</span><strong>Todo al día</strong><p>No tiene alertas nuevas. Las que ya leyó siguen en «Leídas».</p></div>`
@@ -925,7 +950,7 @@ function panelAlertas(estado = dlgAlertas.dataset.estado || 'nuevas', nivel = dl
   <div class="selector selector--ancho" role="group" aria-label="Filtrar por estado">${ESTADOS_ALERTA.map(([k, n]) => `<button type="button" data-act="alertas-estado" data-id="${k}" aria-pressed="${estado === k}">${n} ${grupo[k].length}</button>`).join('')}</div>
   <div class="alertas-niveles" role="group" aria-label="Filtrar por nivel">${[['', 'Todos los niveles', base.length], ['3', 'Críticas', c(3)], ['2', 'Advertencias', c(2)], ['1', 'Informativas', c(1)]].map(([k, n, q]) => `<button type="button" class="chip" data-act="alertas-filtro" data-id="${k}" aria-pressed="${nivel === k}">${n} ${q}</button>`).join('')}</div>
   <div class="dialogo__cuerpo">${l.length ? `<ul class="alertas">${filas}</ul>` : vacioAlertas}
-    <details class="reglas"><summary>Cuándo se genera cada alerta</summary><dl>${dato('Informativa', `${S.tiempos.informativa} min antes de vencer, y en cada asignación. Solo en la plataforma.`)}${dato('Advertencia', `${S.tiempos.advertencia} min antes de vencer. Correo de recordatorio, que en autorización se repite cada ${S.tiempos.recordatorioCada} min.`)}${dato('Crítica', 'Al vencer el plazo de la etapa. Se escala por correo a jefatura.')}${dato('Cierre bancario', `Desde las ${hora(S.tiempos.cierreBanco - S.tiempos.avisoCierre)}, todo lo que se paga hoy sube a advertencia; a las ${hora(S.tiempos.cierreBanco)}, a crítica.`)}</dl></details></div>
+    <details class="reglas"><summary>Cuándo se genera cada alerta</summary><dl>${dato('Informativa', `${S.tiempos.informativa} min antes de vencer, y en cada asignación. Un tipo de operación puede tener su propio tiempo.`)}${dato('Advertencia', `${S.tiempos.advertencia} min antes de vencer. Lleva un recordatorio, que en autorización se repite cada ${S.tiempos.recordatorioCada} min.`)}${dato('Crítica', 'Al vencer el plazo de la etapa. Se avisa a jefatura para reasignar y queda en Vencidas del equipo.')}${dato('Cierre bancario', `Desde las ${hora(S.tiempos.cierreBanco - S.tiempos.avisoCierre)}, todo lo que se paga hoy sube a advertencia; a las ${hora(S.tiempos.cierreBanco)}, a crítica.`)}</dl></details></div>
   <footer class="dialogo__pie">${nuevas.length ? boton(`Limpiar todas (${nuevas.length})`, 'leer-todas', '', 'primario', 'check') : `<p class="alertas__listo">${ico('check')} Sin alertas pendientes</p>`}</footer>`);
 }
 
@@ -965,7 +990,8 @@ function actividadEnVivo() {
     if (etapa === 'complemento') {
       sugerirCuentas(d);
       d.cuentaOrigen ||= [...n.cuentas].sort((a, b) => disponible(b.id) - disponible(a.id))[0].id;
-      d.cuentaBen ||= PROVEEDORES[d.proveedor].cuentas.find(c => c.estado === 'Validada')?.id || '';
+      if (cfgComplemento(d.tipo, 'soporteComp') === 'Obligatorio') d.soporteComp ||= 'soporte-pago.pdf';
+      if (cfgComplemento(d.tipo, 'cuentaBen') !== 'No pide') d.cuentaBen ||= PROVEEDORES[d.proveedor].cuentas.find(c => c.estado === 'Validada')?.id || '';
       sugerirMedio(d);
     }
     if (etapa !== 'pagar' && Object.keys(validar(d)).length) continue;
@@ -1085,6 +1111,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('input', e => {
   const t = e.target, d = S.borrador;
   if (entradaConfiguracion(t) || entradaModulos(t)) return;
+  if (t.dataset.urgencia) return cambiarUrgencia(t.dataset.urgencia, t.value);
   if (t.dataset.listas) { revision[t.dataset.listas] = t.value; if (t.type === 'radio') { revision.error = ''; pintarListas(); } return; }
   if (t.dataset.elegir) { elegir([t.dataset.elegir], t.checked); return pintarTodo(); }
   if ('elegirTodas' in t.dataset) { elegir(cerrablesDe(visiblesBandeja()), t.checked); return pintarTodo(); }
@@ -1100,10 +1127,10 @@ document.addEventListener('input', e => {
   else if ('mes' in t.dataset) { S.gerencia.mes = t.value; pintarTodo(); }
   else if (t.closest('#form-tiempos')) leerTiempos(t.form);
   else if (t.dataset.hist) { S.hist[t.dataset.hist] = t.value; pintar($('#movimientos'), filasHistorico()); }
-  else if (t.id === 'demo-usuario') { if (S.vista === 'operacion') guardarAlSalir(); S.usuario = t.value; S.borrador = null; S.band = { ...BANDEJA_VACIA }; S.mt = { modulo: '', filtros: false }; S.vista = vistaInicial(); Object.assign(S.filtros, FILTROS_VACIOS); pintarTodo(); window.scrollTo(0, 0); }
+  else if (t.id === 'demo-usuario') { if (S.vista === 'operacion') guardarAlSalir(); soltar(); S.usuario = t.value; S.borrador = null; S.band = { ...BANDEJA_VACIA }; S.mt = { modulo: '', filtros: false }; S.vista = vistaInicial(); Object.assign(S.filtros, FILTROS_VACIOS); pintarTodo(); window.scrollTo(0, 0); }
   if (!d || S.vista !== 'operacion') return;
   if ('resultado' in t.dataset) { d.resultado = t.value; S.errores = {}; return pintarFormulario(); }
-  if ('soporte' in t.dataset) { d.soporte = [...t.files].map(f => f.name).join(', '); S.sucio = true; return pintarFormulario(); }
+  if ('soporte' in t.dataset) { d[t.dataset.soporte || 'soporte'] = [...t.files].map(f => f.name).join(', '); S.sucio = true; return pintarFormulario(); }
   const k = t.dataset.campo; if (!k) return;
   S.sucio = true;
   const m = k.match(/^(\d+)\.(\w+)$/);

@@ -21,15 +21,15 @@ const SECCIONES = {
   autorizacion: { nombre: 'Autorización',             detalle: 'Firmas según el monto' }
 };
 
-/* plazos: minutos por etapa. Si un tipo no los trae, usa los de "Tiempos y alertas". */
+/* Los plazos propios de cada tipo están en Configuración › Tiempos y semáforo por tipo. */
 const TIPOLOGIAS_INICIALES = {
   PSC: { nombre: 'Pago sin contrato ni presupuesto', detalle: 'Facturas de bienes y servicios',          secciones: ['factura', 'liquidacion', 'autorizacion'] },
   PCO: { nombre: 'Pago con contrato',                detalle: 'Actas y cuotas de un contrato',            secciones: ['factura', 'liquidacion', 'contrato', 'autorizacion'] },
   PCP: { nombre: 'Pago con contrato y presupuesto',  detalle: 'Exige disponibilidad presupuestal',        secciones: ['factura', 'liquidacion', 'contrato', 'presupuesto', 'autorizacion'], firmasMin: 2 },
-  ANT: { nombre: 'Anticipo',                         detalle: 'Giro antes de recibir la factura',         secciones: ['contrato', 'anticipo', 'autorizacion'], plazos: { registro: 20, complemento: 20, autorizacion: 20, devuelta: 20, pagar: 20 } },
+  ANT: { nombre: 'Anticipo',                         detalle: 'Giro antes de recibir la factura',         secciones: ['contrato', 'anticipo', 'autorizacion'] },
   LEG: { nombre: 'Legalización de anticipo',         detalle: 'Factura que amortiza un anticipo',         secciones: ['factura', 'liquidacion', 'contrato', 'amortizacion', 'autorizacion'] },
-  SPU: { nombre: 'Servicios públicos',               detalle: 'Agua, energía y gas. Sin autorización',    secciones: ['factura', 'servicio'], plazos: { registro: 10, complemento: 10, autorizacion: 10, devuelta: 10, pagar: 10 } },
-  GIR: { nombre: 'Giro sin factura',                 detalle: 'Restitución de aportes y otros giros',     secciones: ['autorizacion'], plazos: { registro: 20, complemento: 20, autorizacion: 20, devuelta: 20, pagar: 20 } }
+  SPU: { nombre: 'Servicios públicos',               detalle: 'Agua, energía y gas. Sin autorización',    secciones: ['factura', 'servicio'] },
+  GIR: { nombre: 'Giro sin factura',                 detalle: 'Restitución de aportes y otros giros',     secciones: ['autorizacion'] }
 };
 
 /* Firmas según el monto, para los tipos que piden autorización. Ejemplo para validar con el cliente. */
@@ -55,7 +55,7 @@ function firmasRequeridas(o) {
 }
 /** Con una firma basta la autorizadora; con dos firma también jefatura. */
 const firmantes = n => n === 0 ? [] : n === 1 ? ['lgomez'] : [...AUTORIZADORES];
-const tiempoObjetivo = t => ['registro', 'complemento', ...(t.secciones.includes('autorizacion') ? ['autorizacion'] : []), 'pagar'].reduce((s, e) => s + (t.plazos?.[e] ?? S.tiempos.plazos[e]), 0);
+const tiempoObjetivo = (id, t) => ['registro', 'complemento', ...(t.secciones.includes('autorizacion') ? ['autorizacion'] : []), 'pagar'].reduce((s, e) => s + cfgPlazoEtapa(id, e, '', S.tiempos.plazos), 0);
 const textoFirmas = n => n === 0 ? 'Sin autorización' : n === 1 ? '1 firma' : `${n} firmas`;
 
 /* ---- Configuración › Tipos de operación: matriz para prender y apagar secciones ---- */
@@ -67,7 +67,7 @@ function formularioTipologias() {
       <thead><tr><th scope="col">Tipo de operación</th>${Object.entries(SECCIONES).map(([k, s]) => `<th scope="col"><span class="matriz__titulo" data-ayuda="${s.detalle}">${s.nombre}</span></th>`).join('')}<th scope="col" class="der">Tiempo objetivo</th></tr></thead>
       <tbody>${Object.entries(t).map(([id, x]) => `<tr><th scope="row"><strong>${x.nombre}</strong><small>${x.detalle}</small></th>
         ${Object.keys(SECCIONES).map(k => `<td class="matriz__celda"><input type="checkbox" name="${id}" value="${k}" ${x.secciones.includes(k) ? 'checked' : ''} aria-label="${x.nombre}: ${SECCIONES[k].nombre}"></td>`).join('')}
-        <td class="der">${duracion(tiempoObjetivo(x))}<small>${x.secciones.includes('autorizacion') ? 'Firmas según monto' : 'Sin autorización'}</small></td></tr>`).join('')}</tbody></table></div>
+        <td class="der">${duracion(tiempoObjetivo(id, x))}<small>${x.secciones.includes('autorizacion') ? 'Firmas según monto' : 'Sin autorización'}</small></td></tr>`).join('')}</tbody></table></div>
     <h2>Firmas según el monto</h2>
     <ul class="reglas-firmas">${REGLAS_FIRMAS.map((r, i) => `<li>${ico('escudo')}<span>${i ? `Más de ${dinero(REGLAS_FIRMAS[i - 1].hasta)}` : `Hasta ${dinero(r.hasta)}`}</span><strong>${textoFirmas(r.firmas)}</strong></li>`).join('')}<li>${ico('info')}<span>Pago con contrato y presupuesto</span><strong>Siempre 2 firmas</strong></li></ul>
     <p class="campo__error" id="tipologias-error" role="alert" hidden></p>

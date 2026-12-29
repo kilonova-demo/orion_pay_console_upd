@@ -24,6 +24,7 @@ function encabezadoCfg(id, k, texto, clase = '') {
 }
 function celdaCfg(id, c, r) {
   const v = cfgValor(c, r), t = esc(cfgTexto(id, c, r));
+  if (c.enLinea && !cfgAplica(c, r.v)) return '<td><span class="texto-suave">No aplica</span></td>';
   if (c.enLinea) return `<td><button type="button" class="interruptor-fila" role="switch" aria-checked="${!!v}" data-act="cfg-enlinea" data-id="${id}:${r.n}:${c.k}" aria-label="${esc(cfgTitulo(id, r))}, ${c.t}"><i class="interruptor" aria-hidden="true"></i></button></td>`;
   if (c.tipo === 'si') return `<td>${v ? `<span class="si-cfg">${ico('check')}Sí</span>` : '<span class="texto-suave">No</span>'}</td>`;
   if (c.tipo === 'estado') return `<td>${etiquetaEstado(v)}</td>`;
@@ -245,10 +246,12 @@ function editarCfg(id, n, valores) {
   $('#campos-registro :is(input, select, textarea):not([readonly], [disabled])')?.focus();
   cerrarSugerencias();
 }
+const AVISO_PENDIENTE = ['info', 'Cambio enviado a confirmación', 'Otra persona lo confirma en Configuración › Confirmación de otra persona › Por confirmar. Mientras tanto, todo sigue igual.'];
 function guardarCfg() {
   const F = CFG_FORMS.registro, res = cfgGuardar(F.tabla, F.n, F.v, contexto(), F.p);
   if (res.errores) return mostrarErrores('registro', res.errores);
   const titulo = cfgTitulo(F.tabla, res.registro);
+  if (res.pendiente) { dlg.close(); pintarTodo(); return aviso(...AVISO_PENDIENTE); }
   if (res.nuevo) { const v = vistaDe(F.tabla); v.pag = cfgPaginaDe(F.tabla, v, F.p, res.registro.n); }
   dlg.close(); pintarTodo(); F.despues?.(res.registro);
   if (res.nuevo) aviso('exito', 'Registro creado', `«${titulo}» ya aparece en la lista.`);
@@ -284,6 +287,7 @@ function cambiarActivo(ref) {
     cfgCambiarActivo(id, n, activo, contexto(), motivo);
     if (dlg.open) dlg.close();
     pintarTodo(); $(`[data-act="cfg-activo"][data-id="${ref}"]`)?.focus();
+    if (r.activo !== activo) return aviso(...AVISO_PENDIENTE);
     aviso('exito', activo ? 'Registro activo' : 'Registro deshabilitado', `«${t}» ${activo ? 'vuelve a aparecer' : 'ya no aparece'} en las listas. El cambio se guardó al instante.`);
   };
   if (!activo && CFG_TABLAS[id].motivo) return pedirMotivo(`Deshabilitar ${esc(t)}`, 'Deja de aparecer en las listas, pero sigue en el historial', 'Deshabilitar', hacer);
@@ -347,8 +351,8 @@ const ACCIONES_REGISTROS = {
   'cfg-activo': cambiarActivo,
   'cfg-enlinea': ref => {
     const [id, n, k] = ref.split(':'), r = cfgRegistro(id, n), e = cfgCambiarEnLinea(id, n, k, !r.v[k], contexto());
-    pintarTabla(id);
-    if (e) aviso('advertencia', 'No se guardó el cambio', e); else aviso('exito', 'Cambio guardado', `«${cfgTitulo(id, r)}» se actualizó al instante.`);
+    pintarTabla(id); pintarMarco();
+    if (e) aviso('advertencia', 'No se guardó el cambio', e); else if (cfgEnEspera(id, n)) aviso(...AVISO_PENDIENTE); else aviso('exito', 'Cambio guardado', `«${cfgTitulo(id, r)}» se actualizó al instante.`);
   },
   'cfg-transitar': transitarCfg,
   'cfg-ordenar': ref => { const [id, k] = ref.split(':'), v = vistaDe(id); Object.assign(v, { dir: v.col === k && v.dir === 'asc' ? 'desc' : 'asc', col: k }); pintarTabla(id); },

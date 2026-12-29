@@ -57,7 +57,29 @@ export function cfgGuardar(
   v: Valores,
   ctx: Contexto,
   p?: Padre,
-): { errores?: Errores; registro?: Registro; cambios?: string[]; nuevo?: boolean };
+): {
+  errores?: Errores;
+  registro?: Registro;
+  cambios?: string[];
+  nuevo?: boolean;
+  /** Espera la confirmación de otra persona: todavía no se aplica. */
+  pendiente?: boolean;
+};
+/** Si la función pide que otra persona confirme. `sensible`: el caso cumple la condición. */
+export function cfgExige(clave: string, sensible?: boolean): boolean;
+export function cfgEnEspera(id: string, n: number): boolean;
+export function cfgPermisosDe(rol: string): string[];
+export function cfgPlazoEtapa(
+  tipo: string,
+  etapa: string,
+  paso: string | null,
+  plazos: Record<string, number>,
+): number;
+export function cfgUmbrales(
+  tipo: string,
+  t: { informativa: number; advertencia: number },
+): { informativa: number; advertencia: number };
+export function cfgComplemento(tipo: string, campo: string): 'Obligatorio' | 'Opcional' | 'No pide';
 export function cfgEnUso(id: string, r: Registro): boolean;
 export function cfgSinNuevo(id: string, p: Padre): string;
 export function cfgSinEliminar(id: string, r: Registro): string;

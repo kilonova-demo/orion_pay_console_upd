@@ -44,6 +44,7 @@ import {
   DialogoPrueba,
   DialogoVer,
 } from './DialogosRegistro';
+import { CAMBIO_PENDIENTE } from './cambioPendiente';
 import { EstadoFlujo } from './FichaRegistro';
 import { AvisoPendiente } from './Pendiente';
 import { useEstadoRegistro } from './useEstadoRegistro';
@@ -103,6 +104,7 @@ export function TablaRegistros({ tabla: id, padre = null, buscado, abierto }: Pr
 
   const celda = (c: Campo, r: Registro): ReactNode => {
     const texto = cfg.texto(id, c, r);
+    if (c.enLinea && !cfg.aplica(c, r.v)) return <span className="texto-suave">No aplica</span>;
     if (c.enLinea)
       return (
         <Switch
@@ -113,11 +115,13 @@ export function TablaRegistros({ tabla: id, padre = null, buscado, abierto }: Pr
             enLinea.mutate(
               { tabla: id, n: r.n, campo: c.k, valor, usuario: usuario.id },
               {
-                onSuccess: () =>
-                  notification.success({
-                    message: 'Cambio guardado',
-                    description: `«${cfg.titulo(id, r)}» se actualizó al instante.`,
-                  }),
+                onSuccess: ({ pendiente }) =>
+                  pendiente
+                    ? notification.info(CAMBIO_PENDIENTE)
+                    : notification.success({
+                        message: 'Cambio guardado',
+                        description: `«${cfg.titulo(id, r)}» se actualizó al instante.`,
+                      }),
                 onError: (e) =>
                   notification.warning({
                     message: 'No se guardó el cambio',

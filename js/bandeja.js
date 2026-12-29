@@ -13,7 +13,8 @@
    ========================================================================== */
 'use strict';
 
-const BANDEJA_VACIA = { q: '', proveedor: '', negocio: '', tipo: '', etapa: '', alerta: '', agrupar: '' };
+const BANDEJA_VACIA = { q: '', proveedor: '', negocio: '', tipo: '', etapa: '', urgencia: '', alerta: '', agrupar: '' };
+const CAMPOS_BANDEJA = ['proveedor', 'negocio', 'tipo', 'etapa', 'urgencia'];
 
 /* ---- Orden por columnas ---- */
 const ORDEN_ETAPAS = ['registro', 'devuelta', 'complemento', 'autorizacion', 'pagar', 'pagada', 'rechazada'];
@@ -58,11 +59,12 @@ const CLAVE_GRUPO = {
   proveedor: o => [terceroDe(o), terceroDe(o)],
   negocio: o => [negocioDe(o), negocioDe(o)],
   tipo: o => [tipoTexto(o), tipoTexto(o)],
-  etapa: o => [etapaTexto(o), etapaTexto(o)]
+  etapa: o => [etapaTexto(o), etapaTexto(o)],
+  urgencia: o => [modUrgencia(o), modNombreUrgencia(modUrgencia(o))]
 };
 function filtrarBandeja(l) {
   const b = S.band, q = llano(b.q.trim()), niveles = MOD_VENCE.find(([k]) => k === b.alerta)?.[2];
-  return l.filter(o => ['proveedor', 'negocio', 'tipo', 'etapa'].every(k => !b[k] || CLAVE_GRUPO[k](o)[0] === b[k])
+  return l.filter(o => CAMPOS_BANDEJA.every(k => !b[k] || CLAVE_GRUPO[k](o)[0] === b[k])
     && (!niveles || !nivel(o).fin && niveles.includes(nivel(o).n))
     && (!q || llano(`${o.id} ${terceroDe(o)} ${o.modulo ? '' : `${PROVEEDORES[o.proveedor].id} ${o.prefijo}-${o.numero}`} ${asuntoDe(o)}`).includes(q)));
 }
@@ -74,13 +76,13 @@ function filtrosBandeja(l) {
   const unicos = k => [...new Map(l.map(CLAVE_GRUPO[k])).entries()].sort((x, y) => x[1].localeCompare(y[1], 'es'));
   const sel = (k, t, pares, todos = 'Todos') => `<label class="filtro">${t}<select id="b-${k}" data-band="${k}"><option value="">${todos}</option>${pares.map(([v, n]) => `<option value="${esc(v)}" ${b[k] === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
   const atajo = Object.keys(ORDEN_ATAJOS).find(k => ORDEN_ATAJOS[k][0] === col && ORDEN_ATAJOS[k][1] === dir);
-  const activos = ['proveedor', 'negocio', 'tipo', 'etapa', 'agrupar'].filter(k => b[k]).length;
+  const activos = [...CAMPOS_BANDEJA, 'agrupar'].filter(k => b[k]).length;
   return `<div class="correo__barra" role="search" aria-label="Filtrar sus tareas">
     <label class="correo__buscar"><span class="solo-lector">Buscar</span><span class="buscar">${ico('buscar')}<input id="b-q" type="search" data-band="q" value="${esc(b.q)}" placeholder="Número, tercero o asunto"></span></label>
-    ${tabla ? '' : `<label class="cola__orden">Ordenar por <select id="b-orden" data-band-orden>${[['urgencia', 'Urgencia'], ['valor', 'Mayor valor'], ['recientes', 'Más recientes'], ...(atajo ? [] : [['', 'Columna del encabezado']])].map(([k, t]) => `<option value="${k}" ${k === (atajo || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}
+    ${tabla ? '' : `<label class="cola__orden">Ordenar por <select id="b-orden" data-band-orden>${[['urgencia', 'Vencimiento'], ['valor', 'Mayor valor'], ['recientes', 'Más recientes'], ...(atajo ? [] : [['', 'Columna del encabezado']])].map(([k, t]) => `<option value="${k}" ${k === (atajo || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}
     <button type="button" class="boton boton--suave boton--chico" data-act="mt-filtros" data-id="" aria-expanded="${S.mt.filtros}" aria-controls="correo-filtros">${ico('filtro')}${activos ? `Más filtros (${activos})` : 'Más filtros'}</button></div>
-    ${S.mt.filtros ? `<div class="filtros filtros--bandeja" id="correo-filtros">${sel('proveedor', 'Tercero', unicos('proveedor'))}${sel('negocio', 'Negocio', unicos('negocio'))}${sel('tipo', 'Tipo de operación', unicos('tipo'))}${sel('etapa', 'Etapa', unicos('etapa'), 'Todas')}
-    ${sel('agrupar', 'Agrupar por', [['proveedor', 'Tercero'], ['negocio', 'Negocio'], ['tipo', 'Tipo de operación'], ['etapa', 'Etapa']], 'Sin agrupar')}</div>` : ''}
+    ${S.mt.filtros ? `<div class="filtros filtros--bandeja" id="correo-filtros">${sel('proveedor', 'Tercero', unicos('proveedor'))}${sel('negocio', 'Negocio', unicos('negocio'))}${sel('tipo', 'Tipo de operación', unicos('tipo'))}${sel('etapa', 'Etapa', unicos('etapa'), 'Todas')}${sel('urgencia', 'Urgencia', CFG_URGENCIAS, 'Todas')}
+    ${sel('agrupar', 'Agrupar por', [['proveedor', 'Tercero'], ['negocio', 'Negocio'], ['tipo', 'Tipo de operación'], ['etapa', 'Etapa'], ['urgencia', 'Urgencia']], 'Sin agrupar')}</div>` : ''}
     <div class="correo__segunda">${atajosVence(l)}${hayFiltrosBandeja() || b.agrupar ? boton('Quitar filtros', 'band-limpiar', '', 'texto boton--chico', 'x') : ''}
       <div class="selector" role="group" aria-label="Ver las tareas como">${[['tarjetas', 'Lista'], ['tabla', 'Tabla']].map(([k, t]) => `<button type="button" data-act="band-vista" data-id="${k}" aria-pressed="${S.vistaBandeja === k}">${t}</button>`).join('')}</div></div>`;
 }
@@ -107,27 +109,29 @@ function elegir(ids, si) { S.elegidas = si ? [...new Set([...S.elegidas, ...ids]
 const casilla = (atrib, todas, algunas, dice) => `<input type="checkbox" ${atrib} ${todas ? 'checked' : ''} ${!todas && algunas ? 'data-mixta' : ''} aria-label="${dice}">`;
 
 /** Lo que pide atención en una operación: vencida, listas cautelares o el motivo de la devolución. */
-const motivosDe = o => o.modulo ? '' : `${debeJustificar(o) ? `<p class="cola__motivo cola__motivo--vencida">${ico('comentario')}Vencida: explique el motivo al continuar</p>` : ''}${o.listas.resultado === 'posible' ? `<p class="cola__motivo cola__motivo--listas">${ico('escudo')}Posible coincidencia en listas cautelares</p>` : ''}${o.etapa === 'devuelta' ? `<p class="cola__motivo">${ico('devolver')}<span>${esc(o.motivo)}</span></p>` : ''}`;
+const motivosDe = o => o.modulo ? (o.motivo ? `<p class="cola__motivo">${ico('devolver')}<span>${esc(o.motivo)}</span></p>` : '') : `${debeJustificar(o) ? `<p class="cola__motivo cola__motivo--vencida">${ico('comentario')}Vencida: explique el motivo al continuar</p>` : ''}${o.listas.resultado === 'posible' ? `<p class="cola__motivo cola__motivo--listas">${ico('escudo')}Posible coincidencia en listas cautelares</p>` : ''}${o.etapa === 'devuelta' ? `<p class="cola__motivo">${ico('devolver')}<span>${esc(o.motivo)}</span></p>` : ''}`;
 /** Va al final de la fila, a la derecha. Lo que pide datos no se elige: se abre. */
 function casillaDe(o) {
   const c = cierreDe(o);
   return c ? `<label class="cola__casilla" title="Elegir"><input type="checkbox" data-elegir="${o.id}" ${S.elegidas.includes(o.id) ? 'checked' : ''} aria-label="Elegir ${o.id} para ${CIERRES[c].verbo.toLowerCase()}"></label>` : '<span class="cola__casilla" aria-hidden="true"></span>';
 }
 const claseFilaBandeja = o => `${S.vivo.recien === o.id ? 'recien' : ''} ${S.elegidas.includes(o.id) ? 'fila--elegida' : ''} ${o.vista || !abierta(o) ? '' : 'fila--nueva'}`;
+/** Urgencia distinta de Medio, quién la tiene abierta y, en las del equipo, a cargo de quién está. */
+const chipsDe = o => `${modUrgencia(o) === 'medio' ? '' : chipUrgencia(o)}${chipPresencia(o.id)}${S.mt.modulo === 'equipo' ? `<span class="a-cargo">${ico('persona')}${esc(o.modulo ? nombre(o.asig) : responsable(o))}</span>` : ''}`;
 const chipTarea = o => o.modulo ? `<span class="etapa">${ico('doc')}${etapaTexto(o)}</span>` : chipEtapa(o);
 /** Un renglón de la lista. Toda la fila abre el detalle; la acción y la casilla quedan encima. */
 function tarjetaBandeja(o) {
   const v = nivel(o), k = v.fin ? { clave: 'atiempo', icono: 'check' } : NIVELES[v.n];
   return `<li class="cola__fila cola__fila--${k.clave} ${claseFilaBandeja(o)}"><i class="correo__punto correo__punto--${moduloDe(o)}" title="${MOD_MODULOS.find(m => m.id === moduloDe(o)).nombre}"></i>
     <div class="cola__dato"><button type="button" class="cola__abrir" data-act="ver" data-id="${o.id}" aria-label="Abrir ${o.id}: ${esc(asuntoDe(o))}">${esc(asuntoDe(o))}</button><small>${esc(terceroDe(o))}</small>
-      <small><span>${o.id}</span> · <span>${esc(negocioDe(o))}</span> · <span>${esc(tipoTexto(o))}</span></small>${motivosDe(o)}<div class="cola__chips">${chipTarea(o)}</div></div>
+      <small><span>${o.id}</span> · <span>${esc(negocioDe(o))}</span> · <span>${esc(tipoTexto(o))}</span></small>${motivosDe(o)}<div class="cola__chips">${chipTarea(o)}${chipsDe(o)}</div></div>
     ${plazo(o, true, true)}<span class="cola__valor">${dinero(valor(o))}</span><div class="cola__accion">${accionBandeja(o)}</div>${casillaDe(o)}</li>`;
 }
 function filaBandeja(o) {
   const td = (t, h, c = '') => `<td role="cell" data-col="${t}" class="${c}">${h}</td>`, v = nivel(o);
   return `<tr role="row" class="${v.fin ? '' : `fila--${NIVELES[v.n].clave}`} ${claseFilaBandeja(o)}">${td('Plazo', plazo(o))}
     ${td('Operación', `<button type="button" class="enlace" data-act="ver" data-id="${o.id}">${o.id}</button><small>${esc(asuntoDe(o))}</small><small class="tipo-op">${esc(tipoTexto(o))}</small>${motivosDe(o)}`)}
-    ${td('Tercero', `${esc(terceroDe(o))}<small>${esc(negocioDe(o))}</small>`)}${td('Etapa', chipTarea(o))}
+    ${td('Tercero', `${esc(terceroDe(o))}<small>${esc(negocioDe(o))}</small>`)}${td('Etapa', `<div class="cola__chips">${chipTarea(o)}${chipsDe(o)}</div>`)}
     ${td('Valor neto', `<span class="cifra">${dinero(valor(o))}</span>`, 'der')}${td('Acciones', accionBandeja(o))}${td('Elegir', casillaDe(o))}</tr>`;
 }
 function tablaBandeja(todas) {

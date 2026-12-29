@@ -5,6 +5,7 @@ import type {
   Negocio,
   PasoCorregible,
   Proveedor,
+  Urgencia,
   Usuario,
   UsuarioId,
 } from '@/types/pagos';
@@ -261,6 +262,8 @@ interface Extras {
   legalizarAntes?: string;
   /** Llegó del portal de proveedores con la instrucción de pago lista para revisar. */
   precargada?: boolean;
+  /** Si falta, Medio. */
+  urgencia?: Urgencia;
 }
 /** [negocio, proveedor, descripción, base, etapa, responsable, minutos en la etapa, extras] */
 export const SEMILLAS: [string, string, string, number, Etapa, UsuarioId | null, number, Extras][] =
@@ -293,7 +296,7 @@ export const SEMILLAS: [string, string, string, number, Etapa, UsuarioId | null,
       'autorizacion',
       null,
       97,
-      { reg: 'mcastro', com: 'mruiz' },
+      { reg: 'mcastro', com: 'mruiz', urgencia: 'urgente' },
     ],
     [
       'FG-3310',
@@ -362,7 +365,16 @@ export const SEMILLAS: [string, string, string, number, Etapa, UsuarioId | null,
       { reg: 'cortiz' },
     ],
     ['FA-1021', 'P6', 'Arriendo bodega de obra', 11500000, 'registro', 'cortiz', 20, {}],
-    ['FI-2045', 'P3', 'Mantenimiento de paneles', 3200000, 'registro', 'mcastro', 94, {}],
+    [
+      'FI-2045',
+      'P3',
+      'Mantenimiento de paneles',
+      3200000,
+      'registro',
+      'mcastro',
+      94,
+      { urgencia: 'urgente' },
+    ],
     [
       'FG-3310',
       'P4',
@@ -409,7 +421,7 @@ export const SEMILLAS: [string, string, string, number, Etapa, UsuarioId | null,
       'complemento',
       'mcastro',
       38,
-      { reg: 'cortiz', precargada: true },
+      { reg: 'cortiz', precargada: true, urgencia: 'urgente' },
     ],
     [
       'FG-3310',
@@ -489,7 +501,7 @@ export const SEMILLAS: [string, string, string, number, Etapa, UsuarioId | null,
       'complemento',
       'mcastro',
       18,
-      { reg: 'dpena', precargada: true },
+      { reg: 'dpena', precargada: true, urgencia: 'baja' },
     ],
     [
       'FP-4102',
@@ -499,7 +511,7 @@ export const SEMILLAS: [string, string, string, number, Etapa, UsuarioId | null,
       'pagar',
       'jrios',
       58,
-      { reg: 'cortiz', com: 'dpena' },
+      { reg: 'cortiz', com: 'dpena', urgencia: 'urgente' },
     ],
     [
       'FA-1021',

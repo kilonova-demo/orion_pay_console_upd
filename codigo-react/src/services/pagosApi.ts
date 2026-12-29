@@ -10,6 +10,7 @@ import type {
   PasoCorregible,
   Tiempos,
   Tipologia,
+  Urgencia,
   UsuarioId,
 } from '@/types/pagos';
 import { responder } from './mock/asistente';
@@ -97,9 +98,18 @@ export const pagosApi = {
   /** Cierre en bloque: autoriza, envía o paga cada una según el perfil. */
   cerrarVarias: (p: { ids: string[]; usuario: UsuarioId; retraso?: string }) =>
     responderEn(ESCRITURA, () => servidor.cerrarVarias(p.ids, p.usuario, p.retraso)),
-  /** Tareas de Créditos, Compras y Contratos. */
+  /** Tareas de Créditos, Compras, Contratos y Comprobantes. */
   resolverTarea: (p: { id: string; usuario: UsuarioId; como: Resolucion; nota: string }) =>
     responderEn(ESCRITURA, () => servidor.resolverTarea(p.id, p.usuario, p.como, p.nota)),
+  reasignarTarea: (p: { id: string; destino: UsuarioId; usuario: UsuarioId }) =>
+    responderEn(ESCRITURA, () => servidor.reasignarTarea(p.id, p.destino, p.usuario)),
+  tomar: (id: string, usuario: UsuarioId) =>
+    responderEn(ESCRITURA, () => servidor.tomar(id, usuario)),
+  cambiarUrgencia: (p: { id: string; urgencia: Urgencia; usuario: UsuarioId }) =>
+    responderEn(ESCRITURA, () => servidor.cambiarUrgencia(p.id, p.urgencia, p.usuario)),
+  /** Presencia: con un backend real sería un canal en vivo que se libera al desconectarse. */
+  ocupar: (id: string, usuario: UsuarioId) => responderEn(0, () => servidor.ocupar(id, usuario)),
+  soltar: (id: string, usuario: UsuarioId) => responderEn(0, () => servidor.soltar(id, usuario)),
   comentar: (p: {
     id: string;
     usuario: UsuarioId;

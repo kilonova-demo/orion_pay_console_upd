@@ -16,6 +16,10 @@
   display: grid;
   gap: var(--orion-e2);
 }
+.detalle-tarea__tipo small {
+  display: block;
+  color: var(--orion-tinta2);
+}
 .detalle-tarea__nota {
   display: grid;
   gap: var(--orion-e1);
@@ -27,8 +31,14 @@
 }
 .detalle-tarea__pie {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--orion-e3);
   padding: var(--orion-e4) var(--orion-e5);
   border-top: 0.0625rem solid var(--orion-borde);
+}
+@media (max-width: 36rem) {
+  .detalle-tarea__pie .ant-btn {
+    flex: auto;
+  }
 }

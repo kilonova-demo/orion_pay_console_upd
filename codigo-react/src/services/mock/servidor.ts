@@ -4,10 +4,27 @@
  */
 import { dinero, duracion, esHabil, fecha, hora, plural, sumarDias } from '@/domain/formato';
 import {
+  cfgComplemento,
+  cfgExige,
+  cfgPermisosDe,
+  cfgUmbrales,
+} from '@/domain/configuracion/logica';
+import {
+  genteDe,
+  impideTomar,
+  modAbiertaPor,
+  modEtapas,
   modFilas,
+  modNombreUrgencia,
   modPlazo,
+  modPresencia,
+  modReasignar,
+  modRelevos,
   modResolver,
+  modResultado,
   modSembrar,
+  modVencidas,
+  type ContextoTareas,
   type Resolucion,
   type TareaModulo,
 } from '@/domain/modulos';
@@ -57,10 +74,13 @@ import type {
   OperacionVista,
   PaginaOperaciones,
   PasoCorregible,
+  Permiso,
+  Presencia,
   Resultado,
   Sincronizacion,
   Tiempos,
   Tipologia,
+  Urgencia,
   UsuarioId,
 } from '@/types/pagos';
 import {
@@ -94,6 +114,7 @@ let catalogos: Catalogos;
 let ops: Registro[];
 let archivo: Registro[];
 let tareas: TareaModulo[];
+let presencia: Presencia;
 let alertas: AlertaInterna[];
 let avisos: Aviso[];
 let ahora: number;
@@ -121,7 +142,15 @@ function justificar(o: Registro, yo: UsuarioId, texto?: string) {
   o.justificada = true;
 }
 const tareasDe = (u: UsuarioId) => ops.filter((o) => esTareaDe(o, u));
-const esJefe = (u: UsuarioId) => catalogos.usuarios[u].permisos.includes('supervisar');
+/** Los define Configuración › Permisos por rol. */
+const puede = (u: UsuarioId, p: Permiso) => cfgPermisosDe(catalogos.usuarios[u].grupo).includes(p);
+const esJefe = (u: UsuarioId) => puede(u, 'supervisar');
+/** Lo que las reglas de los otros módulos necesitan saber del equipo. */
+const contextoTareas = (): ContextoTareas => ({
+  gente: genteDe(catalogos.usuarios),
+  carga: (u) => tareasDe(u).length + tareas.filter((t) => t.asig === u && !t.cerrada).length,
+  nombre,
+});
 const hexadecimal = (n: number) =>
   Array.from({ length: n }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
 const anotar = (o: Registro, u: UsuarioId, a: string, d = '', h = ahora) =>
@@ -129,7 +158,7 @@ const anotar = (o: Registro, u: UsuarioId, a: string, d = '', h = ahora) =>
 const escribir = (o: Registro, para: string, asunto: string, h = ahora) =>
   o.correos.push({ h, para, asunto });
 const alertar = (
-  o: Registro | null,
+  o: { id: string } | null,
   nivel: Alerta['nivel'],
   msg: string,
   para: (UsuarioId | null)[],
@@ -204,6 +233,7 @@ export function reiniciar(): Resultado {
   avisos = [];
   ahora = HORA_INICIO;
   tareas = modSembrar(HORA_INICIO);
+  presencia = modPresencia(HORA_INICIO);
   secuencia = 130;
   egresos = 2210;
   avisoCierre = false;
@@ -276,6 +306,9 @@ function sembrar(
     medio: 'ACH',
     fecha: conInstruccion ? HOY : '',
     ref: conInstruccion ? `Pago ${desc}` : '',
+    soporteComp: '',
+    notaTes: '',
+    urgencia: x.urgencia ?? 'medio',
     firmas: [],
     motivo: x.motivo ?? '',
     pago: null,
@@ -383,14 +416,18 @@ function sembrarArchivo() {
 
 /* ------------------------------ Alertas ------------------------------ */
 /** Minutos que faltan para vencer al entrar en cada nivel. */
-const umbral = (n: number) => [0, tiempos.informativa, tiempos.advertencia, 0][n];
+const umbralDe = (o: Registro) => {
+  const { informativa, advertencia } = cfgUmbrales(o.tipo, tiempos);
+  return (n: number) => [0, informativa, advertencia, 0][n];
+};
 
 /** Revisa los umbrales cada vez que avanza el reloj. Sin `yo` no genera avisos en pantalla. */
 function evaluar(yo?: UsuarioId) {
   const criticas: Registro[] = [];
   ops.filter(estaAbierta).forEach((o) => {
     const vence = o.ini + plazoDe(o, tiempos);
-    const nivel = nivelSla(vence - ahora, tiempos);
+    const nivel = nivelSla(vence - ahora, cfgUmbrales(o.tipo, tiempos));
+    const umbral = umbralDe(o);
     const quienes = o.etapa === 'autorizacion' ? firmasFaltantes(o) : o.asig ? [o.asig] : [];
     const etapa = ETAPAS[o.etapa].singular;
     for (let n = o.nivelPrevio + 1; n <= nivel; n++) {
@@ -415,11 +452,11 @@ function evaluar(yo?: UsuarioId) {
           3,
           `${etapa}: venció el plazo de ${duracion(plazoDe(o, tiempos))}`,
           quienes,
-          'Escalada a Edgar Moreno',
+          'Aviso a jefatura para reasignar',
           h,
         );
-        escribir(o, 'Edgar Moreno', `Escalamiento: ${o.id} está vencida`, h);
-        anotar(o, 'sistema', 'Escaló por demora', 'A Edgar Moreno', h);
+        escribir(o, 'Jefatura', `${o.id} está vencida: puede reasignarla`, h);
+        anotar(o, 'sistema', 'Avisó para reasignar', 'A jefatura. Queda en Vencidas del equipo', h);
         criticas.push(o);
       }
       o.vista = false;
@@ -436,6 +473,7 @@ function evaluar(yo?: UsuarioId) {
       anotar(o, 'sistema', 'Envió recordatorio periódico', `A ${nombres(quienes)}`, o.recordada);
     }
   });
+  avisarTareasVencidas(yo);
   ops.forEach((o) => o.hist.sort((a, b) => a.h - b.h));
   if (yo && !avisoCierre && ahora >= tiempos.cierreBanco - tiempos.avisoCierre) {
     avisoCierre = true;
@@ -471,6 +509,30 @@ function evaluar(yo?: UsuarioId) {
       `${mias.length} operaciones pasaron a críticas`,
       'Están al inicio de su lista.',
     );
+}
+
+/** Los comprobantes vencidos pasan solos a otra persona, si así está configurado; los demás se avisan. */
+function avisarTareasVencidas(yo?: UsuarioId) {
+  modVencidas(tareas, ahora, contextoTareas()).forEach(({ t, de, a }) => {
+    const etapa = modEtapas(t)[t.etapa];
+    alertar(
+      t,
+      a ? 2 : 3,
+      a
+        ? `${etapa}: venció y pasó de ${nombre(de)} a ${nombre(a)}`
+        : `${etapa}: venció el plazo de ${duracion(t.plazoMin)}`,
+      a ? [a, de] : [de],
+      a ? `Aviso a ${nombre(a)}` : 'Aviso a jefatura para reasignar',
+      t.ini + t.plazoMin,
+    );
+    if (yo && (esJefe(yo) || yo === de || yo === a))
+      avisar(
+        a ? 'advertencia' : 'critica',
+        a ? `${t.id} se reasignó por vencimiento` : `${t.id} se venció`,
+        a ? `Pasó de ${nombre(de)} a ${nombre(a)}.` : `${t.tercero} · ${nombre(de)}`,
+        t.id,
+      );
+  });
 }
 
 /* ------------------------------ Listas cautelares ------------------------------ */
@@ -527,9 +589,10 @@ function enviarRegistro(o: Registro, yo: UsuarioId) {
     corrige ? 'Revalidó la solicitud' : 'Validó la solicitud',
     'Datos completos',
   );
-  // Segregación: quien registra no completa la misma operación
-  const sigue =
-    o.quien.complemento && o.quien.complemento !== yo
+  // Sin confirmación de otra persona, quien registra también completa
+  const sigue = !cfgExige('registrar-complementar')
+    ? yo
+    : o.quien.complemento && o.quien.complemento !== yo
       ? o.quien.complemento
       : menosCarga('analista', yo);
   o.motivo = '';
@@ -548,7 +611,7 @@ function enviarRegistro(o: Registro, yo: UsuarioId) {
   avisar(
     'exito',
     'Registro enviado',
-    `${nombre(sigue)} continúa con la instrucción de pago.`,
+    `${sigue === yo ? 'Usted' : nombre(sigue)} continúa con la instrucción de pago.`,
     o.id,
   );
 }
@@ -648,7 +711,7 @@ function devolver(o: Registro, yo: UsuarioId, paso: PasoCorregible, motivo: stri
     `Solicitud de corrección a ${nombre(a)}`,
   );
   escribir(o, nombre(a), `${o.id} requiere corrección: ${motivo}`);
-  avisar('advertencia', 'Corrección solicitada', `${nombre(a)} recibió el motivo por correo.`);
+  avisar('advertencia', 'Corrección solicitada', `${nombre(a)} recibió el motivo.`);
 }
 function rechazar(o: Registro, yo: UsuarioId, motivo: string) {
   anotar(o, yo, 'Rechazó', motivo);
@@ -686,7 +749,13 @@ function pagar(o: Registro, yo: UsuarioId, ref: string, dia: string) {
 }
 
 /* ------------------------------ Consultas ------------------------------ */
-export const obtenerCatalogos = (): Catalogos => structuredClone(catalogos);
+export function obtenerCatalogos(): Catalogos {
+  const c = structuredClone(catalogos);
+  Object.values(c.usuarios).forEach((u) => {
+    u.permisos = cfgPermisosDe(u.grupo) as Permiso[];
+  });
+  return c;
+}
 export const obtenerJornada = (): Jornada => ({
   ahora,
   tiempos: structuredClone(tiempos),
@@ -696,6 +765,7 @@ export const obtenerJornada = (): Jornada => ({
     ...structuredClone(t),
     plazo: modPlazo(t, ahora, tiempos, duracion),
   })),
+  presencia: structuredClone(presencia),
 });
 export const obtenerOperacion = (id: string) => aVista(buscar(id));
 /** Filas de una consulta, en el orden de sus columnas. */
@@ -775,12 +845,13 @@ export function obtenerAlertas(yo: UsuarioId): Alerta[] {
   return alertas
     .filter((a) => esJefe(yo) || a.para.includes(yo))
     .map((a) => {
-      const o = a.op ? buscar(a.op) : null;
+      const t = tareas.find((x) => x.id === a.op);
+      const o = a.op && !t ? buscar(a.op) : null;
       return {
         ...a,
         para: [...a.para],
-        proveedorNombre: o ? proveedorDe(o).nombre : '',
-        valor: o ? valorDe(o) : 0,
+        proveedorNombre: t?.tercero ?? (o ? proveedorDe(o).nombre : ''),
+        valor: t?.valor ?? (o ? valorDe(o) : 0),
       };
     });
 }
@@ -848,7 +919,7 @@ export const guardarTiempos = (nuevos: Tiempos, yo: UsuarioId) =>
   conAvisos(() => {
     tiempos = structuredClone(nuevos);
     ops.filter(estaAbierta).forEach((o) => {
-      const nivel = nivelSla(o.ini + plazoDe(o, tiempos) - ahora, tiempos);
+      const nivel = nivelSla(o.ini + plazoDe(o, tiempos) - ahora, cfgUmbrales(o.tipo, tiempos));
       o.nivelPrevio = Math.min(o.nivelPrevio, nivel);
     });
     evaluar(yo);
@@ -920,8 +991,7 @@ export const enviarOperacion = (d: Borrador, yo: UsuarioId) =>
     if (doble) errores.numero = `Esta factura ya existe como ${doble.id}.`;
     if (Object.keys(errores).length) throw new ErrorValidacion(errores);
     if (d.id && buscar(d.id).asig !== yo) throw new Error('Esta tarea ya no está a su cargo.');
-    if (paso === 'pagar' && !catalogos.usuarios[yo].permisos.includes('pagar'))
-      throw new Error('Solo tesorería confirma pagos.');
+    if (paso === 'pagar' && !puede(yo, 'pagar')) throw new Error('Solo tesorería confirma pagos.');
     const o = consolidar(d, yo);
     justificar(o, yo, d.justificacion);
     if (paso === 'registro') enviarRegistro(o, yo);
@@ -987,7 +1057,7 @@ export const resolverListas = (id: string, yo: UsuarioId, homonimo: boolean, tex
       3,
       'Pago detenido por coincidencia en listas cautelares',
       [o.quien.registro],
-      'Escalada a Edgar Moreno',
+      'Aviso a jefatura',
     );
     escribir(o, 'Edgar Moreno', `${o.id} se detuvo por coincidencia en listas cautelares`);
     avisar(
@@ -1000,7 +1070,12 @@ export const resolverListas = (id: string, yo: UsuarioId, homonimo: boolean, tex
 export const reasignar = (ids: string[], destino: UsuarioId, yo: UsuarioId) =>
   conAvisos(() => {
     const l = ids.map(buscar);
-    const choque = l.find((o) => pasoDe(o) === 'complemento' && o.quien.registro === destino);
+    const choque = l.find(
+      (o) =>
+        cfgExige('registrar-complementar') &&
+        pasoDe(o) === 'complemento' &&
+        o.quien.registro === destino,
+    );
     if (choque)
       throw new Error(
         `${nombre(destino)} registró ${choque.id}, así que otra persona debe completarla. Quítela de la lista o elija a alguien más.`,
@@ -1033,7 +1108,7 @@ export const recordar = (id: string, yo: UsuarioId) =>
       faltan,
       `Recordatorio a ${nombres(faltan)}`,
     );
-    avisar('exito', 'Recordatorio enviado', `${nombres(faltan)} lo recibió por correo.`);
+    avisar('exito', 'Recordatorio enviado', `${nombres(faltan)} lo recibió en sus alertas.`);
   });
 
 /** Autorización en bloque: firma todas las elegidas que esperan a esta persona. */
@@ -1067,7 +1142,7 @@ const HECHOS: Record<Cierre, [string, string]> = {
  */
 export const cerrarVarias = (ids: string[], yo: UsuarioId, retraso?: string) =>
   conAvisos(() => {
-    const puedePagar = catalogos.usuarios[yo].permisos.includes('pagar');
+    const puedePagar = puede(yo, 'pagar');
     const l = ids
       .map(buscar)
       .map((o) => ({ o, c: cierreDe(aVista(o), yo, puedePagar) }))
@@ -1153,28 +1228,87 @@ export const guardarTipologias = (nuevas: Record<string, Tipologia>, yo: Usuario
     );
   });
 
-/** Aprueba o devuelve una tarea de Créditos, Compras o Contratos. */
+/** Aprueba, devuelve o rechaza una tarea de Créditos, Compras, Contratos o Comprobantes. */
 export const resolverTarea = (id: string, yo: UsuarioId, como: Resolucion, nota: string) =>
   conAvisos(() => {
-    const t = tareas.find((x) => x.id === id);
-    if (!t) throw new Error(`No existe la tarea ${id}.`);
-    const error = modResolver(t, como, nota, yo, ahora);
+    const t = buscarTarea(id);
+    const error = modResolver(t, como, nota, yo, ahora, contextoTareas());
     if (error) throw new ErrorValidacion({ nota: error });
+    avisar('exito', ...modResultado(t, como, nombre));
+  });
+function buscarTarea(id: string) {
+  const t = tareas.find((x) => x.id === id);
+  if (!t) throw new Error(`No existe la tarea ${id}.`);
+  return t;
+}
+export const reasignarTarea = (id: string, destino: UsuarioId, yo: UsuarioId) =>
+  conAvisos(() => {
+    const t = buscarTarea(id);
+    if (!esJefe(yo)) throw new Error('Solo jefatura reasigna tareas.');
+    if (t.cerrada || !modRelevos(t, contextoTareas().gente).includes(destino))
+      throw new Error(`${nombre(destino)} ya no puede atender esta tarea.`);
+    modReasignar(t, destino, yo, ahora, nombre);
+    alertar(t, 1, 'Le reasignaron una tarea', [destino], `Asignación a ${nombre(destino)}`);
     avisar(
       'exito',
-      como === 'aprobar' ? 'Tarea finalizada' : 'Tarea devuelta',
-      `${id}. La encuentra en Consultas.`,
+      'Tarea reasignada',
+      `Ahora a cargo de ${nombre(destino)}. El plazo no se reinicia.`,
     );
+  });
+/** Una persona del mismo rol toma una tarea vencida de su equipo. */
+export const tomar = (id: string, yo: UsuarioId) =>
+  conAvisos(() => {
+    const t = tareas.find((x) => x.id === id);
+    const o = t ? undefined : buscar(id);
+    const impide = impideTomar(
+      {
+        tarea: t && { ...t, plazo: modPlazo(t, ahora, tiempos, duracion) },
+        operacion: o && aVista(o),
+      },
+      catalogos.usuarios,
+      yo,
+    );
+    if (impide) return void avisar('info', 'No puede tomar esta tarea', impide);
+    if (t) modReasignar(t, yo, yo, ahora, nombre);
+    else if (o) {
+      anotar(o, yo, 'Tomó la operación', `Estaba a cargo de ${nombre(o.asig)}`);
+      alertar(o, 1, `${nombre(yo)} tomó la operación`, [o.asig], `Aviso a ${nombre(o.asig)}`);
+      o.asig = yo;
+    }
+    avisar(
+      'exito',
+      'La tarea quedó a su cargo',
+      `${id} ya está en Mis tareas. El plazo no se reinicia.`,
+    );
+  });
+/** La urgencia es a criterio de la persona: ordena la lista, pero no cambia el plazo. */
+export const cambiarUrgencia = (id: string, urgencia: Urgencia, yo: UsuarioId) =>
+  conAvisos(() => {
+    const x = tareas.find((t) => t.id === id) ?? buscar(id);
+    x.hist.push({
+      h: ahora,
+      u: yo,
+      a: 'Cambió la urgencia',
+      d: `De ${modNombreUrgencia(x.urgencia)} a ${modNombreUrgencia(urgencia)}`,
+    });
+    x.urgencia = urgencia;
+    avisar('exito', 'Urgencia actualizada', `${id}: ${modNombreUrgencia(urgencia)}.`);
+  });
+/** Quien abre un detalle queda como presente, salvo que otra persona ya lo tenga abierto. */
+export const ocupar = (id: string, yo: UsuarioId) =>
+  conAvisos(() => {
+    if (!modAbiertaPor(presencia, id, yo, ahora)) presencia[id] = { u: yo, h: ahora };
+  });
+export const soltar = (id: string, yo: UsuarioId) =>
+  conAvisos(() => {
+    if (presencia[id]?.u === yo) delete presencia[id];
   });
 
 export const marcarVista = (id: string, yo: UsuarioId) =>
   conAvisos(() => {
     const tarea = tareas.find((t) => t.id === id);
-    if (tarea) {
-      tarea.vista = true;
-      return;
-    }
-    buscar(id).vista = true;
+    if (tarea) tarea.vista ||= tarea.asig === yo;
+    else buscar(id).vista = true;
     alertas.forEach((a) => {
       if (a.op === id && (esJefe(yo) || a.para.includes(yo))) a.leida = true;
     });
@@ -1239,8 +1373,11 @@ function simularActividad(yo: UsuarioId): { noticia: string; reciente: string } 
       const saldos = obtenerSaldos(d.id);
       d = sugerirInstruccion(d, catalogos);
       d.cuentaOrigen ||= [...negocio.cuentas].sort((a, b) => saldos[b.id] - saldos[a.id])[0].id;
-      d.cuentaBen ||=
-        catalogos.proveedores[d.proveedor].cuentas.find((c) => c.estado === 'Validada')?.id ?? '';
+      if (cfgComplemento(d.tipo, 'soporteComp') === 'Obligatorio')
+        d.soporteComp ||= 'soporte-pago.pdf';
+      if (cfgComplemento(d.tipo, 'cuentaBen') !== 'No pide')
+        d.cuentaBen ||=
+          catalogos.proveedores[d.proveedor].cuentas.find((c) => c.estado === 'Validada')?.id ?? '';
       d.medio = sugerirMedio(d, catalogos);
     }
     if (etapa !== 'pagar' && Object.keys(validar(d, catalogos, obtenerSaldos(d.id))).length)
@@ -1291,7 +1428,7 @@ export function sincronizar(yo: UsuarioId, conActividad: boolean): Sincronizacio
 export const contexto = () => ({
   ahora,
   tiempos,
-  catalogos,
+  catalogos: obtenerCatalogos(),
   hora: hora(ahora),
   fechaHoy: fecha(HOY),
   tareasDe,

@@ -1,29 +1,62 @@
-import { CheckOutlined, FileTextOutlined, RollbackOutlined } from '@ant-design/icons';
-import { Button, Descriptions, Input, Modal, Steps, Tag, Timeline } from 'antd';
+import {
+  CheckOutlined,
+  FileTextOutlined,
+  RollbackOutlined,
+  TeamOutlined,
+  UserOutlined,
+} from '@ant-design/icons';
+import {
+  Alert,
+  Button,
+  Descriptions,
+  Input,
+  Modal,
+  Select,
+  Steps,
+  Tag,
+  Timeline,
+  type DescriptionsProps,
+} from 'antd';
 import { useEffect, useState } from 'react';
 import { Recorrido } from '@/components/DetalleOperacion/DetalleOperacion';
 import { IndicadorPlazo } from '@/components/IndicadorPlazo/IndicadorPlazo';
-import { dinero, hora } from '@/domain/formato';
+import { BloquePresencia } from '@/components/Presencia/Presencia';
+import { CampoUrgencia } from '@/components/Urgencia/Urgencia';
+import { dinero, hora, plural } from '@/domain/formato';
 import {
-  MOD_ETAPAS,
+  cbNombreTipo,
+  controlDe,
+  genteDe,
   MOD_PENDIENTE,
+  modAcciones,
+  modEtapas,
+  modRelevos,
   modVerbo,
   nombreModulo,
+  tareasDe,
   type Resolucion,
   type TareaModuloVista,
 } from '@/domain/modulos';
 import { NIVELES } from '@/domain/parametros';
-import { useCatalogos, useJornada, useMarcarVista, useResolverTarea } from '@/hooks/usePagos';
+import {
+  useCatalogos,
+  useJornada,
+  useMarcarVista,
+  useOcupar,
+  useReasignarTarea,
+  useResolverTarea,
+  useTomar,
+} from '@/hooks/usePagos';
 import { AvisoPendiente } from '@/pages/Configuracion/Pendiente';
 import { usePaneles } from '@/providers/PanelesProvider';
 import { useUsuario } from '@/providers/SesionProvider';
 import { ErrorValidacion } from '@/services/pagosApi';
 import './DetalleTarea.css';
 
-/** Detalle de una tarea de Créditos, Compras o Contratos, con sus acciones. */
+/** Detalle de una tarea de Créditos, Compras, Contratos o Comprobantes, con sus acciones. */
 export function DetalleTarea() {
   const { panel, cerrar, verOperacion } = usePaneles();
-  const { id: usuario } = useUsuario();
+  const { id: usuario, esJefe } = useUsuario();
   const { data } = useJornada();
   const { mutate: marcarVista } = useMarcarVista();
   const id = panel?.tipo === 'tarea' && 'id' in panel ? panel.id : undefined;
@@ -33,6 +66,7 @@ export function DetalleTarea() {
   useEffect(() => {
     if (id) marcarVista({ id, usuario });
   }, [id, usuario, marcarVista]);
+  useOcupar(id, usuario);
 
   if (!t) return null;
   return (
@@ -57,14 +91,21 @@ export function DetalleTarea() {
     >
       <div className="detalle-operacion__estado">
         <Tag bordered={false} icon={<FileTextOutlined />} className="etiqueta-etapa">
-          {MOD_ETAPAS[t.modulo][t.etapa]}
+          {modEtapas(t)[t.etapa]}
         </Tag>
         <IndicadorPlazo
           operacion={{
             plazo: t.plazo,
             vista: true,
-            etapa: t.cerrada?.como === 'devolver' ? 'rechazada' : 'pagada',
+            etapa: ['devolver', 'rechazar'].includes(t.cerrada?.como ?? '')
+              ? 'rechazada'
+              : 'pagada',
           }}
+        />
+        <CampoUrgencia
+          id={t.id}
+          urgencia={t.urgencia}
+          puede={!t.cerrada && (t.asig === usuario || esJefe)}
         />
         {recorrido && <Recorrido id={t.id} lista={recorrido} alIr={verOperacion} />}
       </div>
@@ -74,13 +115,28 @@ export function DetalleTarea() {
 }
 
 function Contenido({ tarea: t, alCerrar }: { tarea: TareaModuloVista; alCerrar: () => void }) {
-  const { nombreDe } = useCatalogos();
-  const { id: usuario } = useUsuario();
+  const { usuarios, nombreDe } = useCatalogos();
+  const { id: usuario, esJefe } = useUsuario();
+  const { data } = useJornada();
   const resolver = useResolverTarea();
+  const reasignar = useReasignarTarea();
+  const tomar = useTomar();
+  const [elegido, setElegido] = useState<string>();
   const [nota, setNota] = useState('');
   const [error, setError] = useState('');
   const mia = t.asig === usuario && !t.cerrada;
-  const devuelta = t.cerrada?.como === 'devolver';
+  const cb = t.modulo === 'comprobantes';
+  const etapas = modEtapas(t);
+  const acciones = mia ? modAcciones(t) : [];
+  const relevos = mia || t.cerrada ? [] : modRelevos(t, genteDe(usuarios));
+  const destino = elegido ?? relevos[0];
+  // Por corregir: la devolvieron o la rechazaron
+  const devuelta = !!t.motivo || ['devolver', 'rechazar'].includes(t.cerrada?.como ?? '');
+  const ayudaNota = !acciones.length
+    ? '(opcional)'
+    : acciones.includes('rechazar')
+      ? '(obligatorio para devolver o rechazar)'
+      : '(obligatorio para devolver)';
   const terminar = (como: Resolucion) =>
     resolver.mutate(
       { id: t.id, usuario, como, nota },
@@ -90,13 +146,24 @@ function Contenido({ tarea: t, alCerrar }: { tarea: TareaModuloVista; alCerrar: 
           setError(e instanceof ErrorValidacion ? Object.values(e.errores)[0] : e.message),
       },
     );
-  const datos: [string, string][] = [
+  const datos: DescriptionsProps['items'] = [
     ['Tercero', t.tercero],
     ['Negocio', t.negocio],
     ['Iniciada por', nombreDe(t.inicia)],
     ['Responsable', nombreDe(t.asig)],
     ...t.datos,
-  ];
+  ].map(([label, children]) => ({ key: label, label, children }));
+  if (cb)
+    datos.unshift({
+      key: 'tipo',
+      label: 'Tipo de comprobante',
+      children: (
+        <span className="detalle-tarea__tipo">
+          {cbNombreTipo(t)}
+          <small>{controlDe(t)}</small>
+        </span>
+      ),
+    });
   const marca = (i: number) => {
     if (i < t.etapa || (i === t.etapa && t.cerrada && !devuelta)) return <CheckOutlined />;
     return i === t.etapa && devuelta ? <RollbackOutlined /> : <span>{i + 1}</span>;
@@ -105,16 +172,26 @@ function Contenido({ tarea: t, alCerrar }: { tarea: TareaModuloVista; alCerrar: 
   return (
     <>
       <div className="detalle-tarea" tabIndex={0} role="group" aria-label="Detalle de la tarea">
-        <AvisoPendiente texto={MOD_PENDIENTE} />
+        <BloquePresencia id={t.id} />
+        {!cb && <AvisoPendiente texto={MOD_PENDIENTE} />}
+        {t.motivo && (
+          <Alert
+            className="detalle-operacion__correccion"
+            type="info"
+            showIcon
+            message="Corrección solicitada"
+            description={t.motivo}
+          />
+        )}
         <Steps
           className={`recorrido ${devuelta ? 'recorrido--devuelta' : ''}`}
           size="small"
           labelPlacement="vertical"
           responsive={false}
           current={t.etapa}
-          items={MOD_ETAPAS[t.modulo].map((title, i) => ({
+          items={etapas.map((title, i) => ({
             title,
-            description: i === t.etapa ? nombreDe(t.asig) : '',
+            description: i === t.etapa && !(cb && t.cerrada) ? nombreDe(t.asig) : '',
             icon: <span className="recorrido__marca">{marca(i)}</span>,
           }))}
         />
@@ -126,7 +203,7 @@ function Contenido({ tarea: t, alCerrar }: { tarea: TareaModuloVista; alCerrar: 
             size="small"
             colon={false}
             column={{ xs: 1, sm: 3 }}
-            items={datos.map(([label, children]) => ({ key: label, label, children }))}
+            items={datos}
           />
         </section>
         <section>
@@ -162,7 +239,7 @@ function Contenido({ tarea: t, alCerrar }: { tarea: TareaModuloVista; alCerrar: 
         {mia && (
           <label className="detalle-tarea__nota">
             <span>
-              Comentario <small>(obligatorio para devolver)</small>
+              Comentario <small>{ayudaNota}</small>
             </span>
             <Input.TextArea
               rows={2}
@@ -181,17 +258,37 @@ function Contenido({ tarea: t, alCerrar }: { tarea: TareaModuloVista; alCerrar: 
             )}
           </label>
         )}
+        {esJefe && data && relevos.length > 0 && (
+          <label className="detalle-tarea__nota">
+            <span>Pasar a otra persona</span>
+            <Select
+              value={destino}
+              onChange={setElegido}
+              options={relevos.map((u) => ({
+                value: u,
+                label: `${nombreDe(u)} (${plural(tareasDe(data, usuarios, u).length, 'tarea', 'tareas')})`,
+              }))}
+            />
+          </label>
+        )}
       </div>
       <footer className="detalle-tarea__pie">
         {mia ? (
           <>
-            <Button
-              icon={<RollbackOutlined />}
-              disabled={resolver.isPending}
-              onClick={() => terminar('devolver')}
-            >
-              Devolver
-            </Button>
+            {acciones.includes('rechazar') && (
+              <Button danger disabled={resolver.isPending} onClick={() => terminar('rechazar')}>
+                Rechazar
+              </Button>
+            )}
+            {acciones.includes('devolver') && (
+              <Button
+                icon={<RollbackOutlined />}
+                disabled={resolver.isPending}
+                onClick={() => terminar('devolver')}
+              >
+                Devolver
+              </Button>
+            )}
             <Button
               type="primary"
               icon={<CheckOutlined />}
@@ -202,7 +299,31 @@ function Contenido({ tarea: t, alCerrar }: { tarea: TareaModuloVista; alCerrar: 
             </Button>
           </>
         ) : (
-          <Button onClick={alCerrar}>Cerrar</Button>
+          <>
+            <Button onClick={alCerrar}>Cerrar</Button>
+            {esJefe && destino && (
+              <Button
+                type="primary"
+                icon={<TeamOutlined />}
+                loading={reasignar.isPending}
+                onClick={() =>
+                  reasignar.mutate({ id: t.id, destino, usuario }, { onSuccess: alCerrar })
+                }
+              >
+                Reasignar
+              </Button>
+            )}
+            {!esJefe && t.plazo.nivel === 3 && relevos.includes(usuario) && (
+              <Button
+                type="primary"
+                icon={<UserOutlined />}
+                loading={tomar.isPending}
+                onClick={() => tomar.mutate({ id: t.id, usuario }, { onSuccess: alCerrar })}
+              >
+                Tomar la tarea
+              </Button>
+            )}
+          </>
         )}
       </footer>
     </>

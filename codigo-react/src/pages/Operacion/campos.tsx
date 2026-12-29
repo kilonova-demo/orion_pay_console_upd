@@ -28,10 +28,14 @@ export const CampoFecha = ({
 );
 
 /** Guarda los nombres de los archivos. En producción aquí va la carga al servidor. */
-export const CampoSoporte = ({ id, onChange }: Control) => (
+export const CampoSoporte = ({
+  id,
+  onChange,
+  tipos = '.pdf,.xml',
+}: Control & { tipos?: string }) => (
   <Upload
     multiple
-    accept=".pdf,.xml"
+    accept={tipos}
     showUploadList={false}
     beforeUpload={(_, archivos) => {
       onChange?.(archivos.map((a) => a.name).join(', '));

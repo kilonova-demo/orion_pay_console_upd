@@ -1,4 +1,5 @@
 import {
+  BellOutlined,
   CheckOutlined,
   CloseOutlined,
   CommentOutlined,
@@ -8,6 +9,8 @@ import {
   RollbackOutlined,
   SafetyCertificateOutlined,
   SearchOutlined,
+  TeamOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
 import {
   Button,
@@ -32,12 +35,22 @@ import {
   opcionesOrden,
   ordenDesde,
 } from '@/components/OrdenTabla/ordenTabla';
+import { ChipPresencia } from '@/components/Presencia/Presencia';
+import { ChipUrgencia } from '@/components/Urgencia/Urgencia';
+import { CFG_URGENCIAS } from '@/domain/configuracion';
 import { dinero, llano, plural } from '@/domain/formato';
-import { MOD_VENCE, nombreModulo, ordenarTareas, type Tarea } from '@/domain/modulos';
+import {
+  impideTomar,
+  MOD_VENCE,
+  modNombreUrgencia,
+  nombreModulo,
+  ordenarTareas,
+  type Tarea,
+} from '@/domain/modulos';
 import { NIVELES } from '@/domain/parametros';
 import { cierreDe, debeJustificar, ORDEN_ATAJOS, ORDEN_INICIAL } from '@/domain/reglas';
 import { tipoDe } from '@/domain/tipologias';
-import { useCerrarVarias } from '@/hooks/usePagos';
+import { useCatalogos, useCerrarVarias, useRecordar, useTomar } from '@/hooks/usePagos';
 import { usePaneles } from '@/providers/PanelesProvider';
 import { almacen } from '@/providers/PreferenciasProvider';
 import { useUsuario } from '@/providers/SesionProvider';
@@ -57,15 +70,17 @@ interface FiltrosBandeja {
   negocio: string;
   tipo: string;
   etapa: string;
+  urgencia: string;
   vence: string;
 }
-type Agrupar = '' | 'proveedor' | 'negocio' | 'tipo' | 'etapa';
+type Agrupar = '' | 'proveedor' | 'negocio' | 'tipo' | 'etapa' | 'urgencia';
 const SIN_FILTROS: FiltrosBandeja = {
   q: '',
   proveedor: '',
   negocio: '',
   tipo: '',
   etapa: '',
+  urgencia: '',
   vence: '',
 };
 
@@ -75,6 +90,7 @@ const CLAVE: Record<Exclude<Agrupar, ''>, (t: Tarea) => string> = {
   negocio: (t) => t.negocio,
   tipo: (t) => t.tipo,
   etapa: (t) => t.etapa,
+  urgencia: (t) => modNombreUrgencia(t.urgencia),
 };
 const CAMPOS = Object.keys(CLAVE) as Exclude<Agrupar, ''>[];
 const CIERRES: Record<Cierre, string> = {
@@ -98,9 +114,19 @@ const esGrupo = (f: Fila): f is Grupo => 'grupo' in f;
 type Vista = 'tarjetas' | 'tabla';
 const POR_PAGINA = 10;
 
-export function TablaBandeja({ tareas }: { tareas: Tarea[] }) {
+export function TablaBandeja({
+  tareas,
+  equipo = false,
+}: {
+  tareas: Tarea[];
+  /** Vencidas a cargo de otras personas: se toman o se reasignan. */
+  equipo?: boolean;
+}) {
   const usuario = useUsuario();
-  const { verOperacion, fijarRecorrido } = usePaneles();
+  const { usuarios } = useCatalogos();
+  const recordar = useRecordar();
+  const tomar = useTomar();
+  const { verOperacion, fijarRecorrido, abrirReasignar } = usePaneles();
   const { reciente } = useTiempoReal();
   const [filtros, setFiltros] = useState(SIN_FILTROS);
   const [agrupar, setAgrupar] = useState<Agrupar>('');
@@ -206,19 +232,30 @@ export function TablaBandeja({ tareas }: { tareas: Tarea[] }) {
       <span className="bandeja__casilla" aria-hidden="true" />
     );
   };
-  const accion = (t: Tarea) =>
-    t.operacion ? (
-      <AccionOperacion operacion={t.operacion} />
-    ) : (
-      <Button
-        size="small"
-        icon={<EyeOutlined />}
-        aria-label={`Ver ${t.id}`}
-        onClick={() => alAbrir(t)}
-      >
-        Ver
-      </Button>
-    );
+  const boton = (texto: string, icono: ReactNode, t: Tarea, hacer: () => void) => (
+    <Button size="small" icon={icono} aria-label={`${texto} ${t.id}`} onClick={hacer}>
+      {texto}
+    </Button>
+  );
+  const accion = (t: Tarea) => {
+    const o = t.operacion;
+    if (equipo && usuario.esJefe) {
+      if (o?.etapa === 'autorizacion')
+        return boton('Recordar', <BellOutlined />, t, () =>
+          recordar.mutate({ id: t.id, usuario: usuario.id }),
+        );
+      const de = o?.asig;
+      return boton('Reasignar', <TeamOutlined />, t, () =>
+        de ? abrirReasignar(de, [t.id]) : alAbrir(t),
+      );
+    }
+    if (equipo && !impideTomar(t, usuarios, usuario.id))
+      return boton('Tomar', <UserOutlined />, t, () =>
+        tomar.mutate({ id: t.id, usuario: usuario.id }),
+      );
+    if (o && !equipo) return <AccionOperacion operacion={o} />;
+    return boton('Ver', <EyeOutlined />, t, () => alAbrir(t));
+  };
   const etapa = (t: Tarea) => (
     <div className="bandeja__chips">
       {t.operacion ? (
@@ -227,6 +264,13 @@ export function TablaBandeja({ tareas }: { tareas: Tarea[] }) {
         <Tag bordered={false} icon={<FileTextOutlined />} className="etiqueta-etapa">
           {t.etapa}
         </Tag>
+      )}
+      {t.urgencia !== 'medio' && <ChipUrgencia urgencia={t.urgencia} />}
+      <ChipPresencia id={t.id} />
+      {equipo && (
+        <span className="bandeja__a-cargo">
+          <UserOutlined /> {t.responsable}
+        </span>
       )}
     </div>
   );
@@ -300,7 +344,7 @@ export function TablaBandeja({ tareas }: { tareas: Tarea[] }) {
             </Button>
             <small>{t.asunto}</small>
             <small className="tipo-operacion">{t.tipo}</small>
-            {t.operacion && <Motivos operacion={t.operacion} />}
+            <Motivos tarea={t} />
           </>
         ),
     },
@@ -382,6 +426,12 @@ export function TablaBandeja({ tareas }: { tareas: Tarea[] }) {
           {filtro('negocio', 'Negocio', opciones('negocio'))}
           {filtro('tipo', 'Tipo de operación', opciones('tipo'))}
           {filtro('etapa', 'Etapa', opciones('etapa'), 'Todas')}
+          {filtro(
+            'urgencia',
+            'Urgencia',
+            CFG_URGENCIAS.map(([, nombre]) => ({ value: nombre, label: nombre })),
+            'Todas',
+          )}
           <label className="bandeja__filtro">
             Agrupar por
             <Select<Agrupar>
@@ -394,6 +444,7 @@ export function TablaBandeja({ tareas }: { tareas: Tarea[] }) {
                 { value: 'negocio', label: 'Negocio' },
                 { value: 'tipo', label: 'Tipo de operación' },
                 { value: 'etapa', label: 'Etapa' },
+                { value: 'urgencia', label: 'Urgencia' },
               ]}
             />
           </label>
@@ -556,7 +607,13 @@ export function TablaBandeja({ tareas }: { tareas: Tarea[] }) {
 }
 
 /** Lo que pide atención: vencida, listas cautelares o el motivo de la devolución. */
-function Motivos({ operacion: o }: { operacion: OperacionVista }) {
+function Motivos({ tarea: { operacion: o, motivo } }: { tarea: Tarea }) {
+  if (!o)
+    return motivo ? (
+      <p className="bandeja__motivo">
+        <RollbackOutlined /> {motivo}
+      </p>
+    ) : null;
   return (
     <>
       {debeJustificar(o) && (
@@ -632,7 +689,7 @@ function Renglon({
           {' · '}
           <span>{t.tipo}</span>
         </small>
-        {t.operacion && <Motivos operacion={t.operacion} />}
+        <Motivos tarea={t} />
         {etapa}
       </div>
       <PlazoTarea tarea={t} />

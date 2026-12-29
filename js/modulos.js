@@ -13,31 +13,74 @@ const tareaModulo = id => S.tareas.find(t => t.id === id);
 const terceroDe = o => o.modulo ? o.tercero : PROVEEDORES[o.proveedor].nombre;
 const negocioDe = o => o.modulo ? o.negocio : NEGOCIOS[o.negocio].nombre;
 const tipoTexto = o => o.modulo ? MOD_MODULOS.find(m => m.id === o.modulo).nombre : tipoDe(o).nombre;
-const etapaTexto = o => o.modulo ? MOD_ETAPAS[o.modulo][o.etapa] : nombreEtapa(o.etapa);
+const etapaTexto = o => o.modulo ? modEtapas(o)[o.etapa] : nombreEtapa(o.etapa);
 const asuntoDe = o => o.modulo ? o.titulo : o.lineas[0].desc;
 const moduloDe = o => o.modulo || 'pagos';
 function nivelTarea(t) { const p = modPlazo(t, S.ahora, S.tiempos, duracion); return { n: p.nivel, txt: p.texto, pct: p.porcentaje, fin: p.cerrada }; }
 
 /* ---- Solo lo asignado a la persona y sin terminar ---- */
 const misTareas = u => [...tareas(u), ...S.tareas.filter(t => t.asig === u && !t.cerrada)];
-const tareasEnTipo = () => misTareas(S.usuario).filter(o => !S.mt.modulo || moduloDe(o) === S.mt.modulo);
+const genteRoles = () => Object.entries(USUARIOS).map(([id, u]) => ({ id, grupo: u.grupo }));
+const contextoTareas = () => ({ gente: genteRoles(), carga: u => misTareas(u).length, nombre });
+/** Vencidas de otras personas: jefatura ve todas; los demás, las de su mismo rol. */
+function vencidasEquipo(u = S.usuario) {
+  const mias = misTareas(u), grupo = USUARIOS[u].grupo, visible = o => !mias.includes(o) && (esJefe() || USUARIOS[o.asig]?.grupo === grupo);
+  return [...S.ops.filter(o => abierta(o) && nivelPlazo(o) === 3), ...S.tareas.filter(t => !t.cerrada && nivelTarea(t).n === 3)].filter(visible);
+}
+/** Por qué no puede tomarla; vacío si puede. */
+function impideTomar(o) {
+  if (o.modulo) return modRelevos(o, genteRoles()).includes(S.usuario) ? '' : 'Ya intervino en este trámite o su rol no atiende esta etapa.';
+  if (o.etapa === 'autorizacion') return 'La firma no se puede tomar: la da la persona asignada.';
+  return pasoDe(o) === 'complemento' && o.quien.registro === S.usuario && cfgExige('registrar-complementar') ? 'Usted la registró: otra persona debe completarla.' : '';
+}
+function tomarTarea(id) {
+  const o = tareaModulo(id) || op(id), no = impideTomar(o);
+  if (no) return aviso('info', 'No puede tomar esta tarea', no);
+  if (o.modulo) modReasignar(o, S.usuario, S.usuario, S.ahora, nombre);
+  else { anotar(o, S.usuario, 'Tomó la operación', `Estaba a cargo de ${nombre(o.asig)}`); alertar(o, 1, `${nombre(S.usuario)} tomó la operación`, [o.asig], `Aviso a ${nombre(o.asig)}`); o.asig = S.usuario; }
+  S.mt.modulo = ''; cerrarDialogos(); pintarTodo();
+  aviso('exito', 'La tarea quedó a su cargo', `${o.id} ya está en Mis tareas. El plazo no se reinicia.`);
+}
+function reasignarTarea(id) {
+  const t = tareaModulo(id), a = $('#tarea-destino').value;
+  modReasignar(t, a, S.usuario, S.ahora, nombre); cerrarDialogos(); pintarTodo();
+  aviso('exito', 'Tarea reasignada', `Ahora a cargo de ${nombre(a)}. El plazo no se reinicia.`);
+}
+/* ---- Urgencia a criterio de la persona ---- */
+const chipUrgencia = o => `<span class="urgencia urgencia--${modUrgencia(o)}">${ico('bandera')}${modNombreUrgencia(modUrgencia(o))}</span>`;
+const opcionesUrgencia = v => CFG_URGENCIAS.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('');
+const campoUrgencia = (o, si) => si ? `<label class="urgencia-campo">${ico('bandera')}Urgencia <select data-urgencia="${o.id}">${opcionesUrgencia(modUrgencia(o))}</select></label>` : chipUrgencia(o);
+function cambiarUrgencia(id, v) {
+  const o = tareaModulo(id) || op(id), antes = modNombreUrgencia(modUrgencia(o));
+  o.urgencia = v; anotar(o, S.usuario, 'Cambió la urgencia', `De ${antes} a ${modNombreUrgencia(v)}`);
+  pintarTodo(); aviso('exito', 'Urgencia actualizada', `${o.id}: ${modNombreUrgencia(v)}.`);
+}
+/* ---- Presencia: quién tiene abierto el detalle ---- */
+const abiertaPor = id => modAbiertaPor(S.presencia, id, S.usuario, S.ahora);
+function ocupar(id) { soltar(); if (!abiertaPor(id)) S.presencia[id] = { u: S.usuario, h: S.ahora }; }
+function soltar() { Object.keys(S.presencia).forEach(id => { if (S.presencia[id].u === S.usuario) delete S.presencia[id]; }); }
+const chipPresencia = id => { const p = abiertaPor(id); return p ? `<span class="presencia-chip"><i class="usuario__cara" aria-hidden="true">${USUARIOS[p.u].ini}</i>${nombre(p.u)} la tiene abierta</span>` : ''; };
+const bloquePresencia = id => { const p = abiertaPor(id); return p ? `<p class="presencia" role="status"><span class="usuario__cara" aria-hidden="true">${USUARIOS[p.u].ini}</span><span><strong>${nombre(p.u)} la tiene abierta desde la ${hora(p.h)}</strong> Puede consultarla. Antes de cambiarla, confirme que no la estén editando.</span></p>` : ''; };
+
+const tareasEnTipo = () => S.mt.modulo === 'equipo' ? vencidasEquipo() : misTareas(S.usuario).filter(o => !S.mt.modulo || moduloDe(o) === S.mt.modulo);
 
 function vistaBandeja() {
   const u = S.usuario, l = misTareas(u), nom = nombre(u).split(' ')[0];
   const saludo = S.ahora < 720 ? 'Buenos días' : S.ahora < 1140 ? 'Buenas tardes' : 'Buenas noches';
-  const tipos = [{ id: '', nombre: 'Todos' }, ...MOD_MODULOS];
+  const tipos = [{ id: '', nombre: 'Todos' }, ...MOD_MODULOS, { id: 'equipo', nombre: 'Vencidas del equipo' }];
   return portada('Mis tareas', `${saludo}, ${nom}. ${textoCierre()}`, puede('registrar') ? boton('Nueva operación', 'nueva', '', 'claro', 'mas') : '', 'portada--corta') + `
   <section class="panel panel--sube correo" aria-labelledby="t-cola">
     <nav class="correo__tipos" aria-label="Tipo de tarea"><ul>${tipos.map(m => {
-      const n = l.filter(o => !m.id || moduloDe(o) === m.id).length;
-      return `<li><button type="button" data-act="mt-modulo" data-id="${m.id}" aria-pressed="${S.mt.modulo === m.id}" class="correo__tipo"><i class="correo__punto correo__punto--${m.id || 'todos'}" aria-hidden="true"></i><span>${m.nombre}</span><b>${n}</b></button></li>`;
+      const n = m.id === 'equipo' ? vencidasEquipo().length : l.filter(o => !m.id || moduloDe(o) === m.id).length;
+      return `<li ${m.id === 'equipo' ? 'class="correo__equipo"' : ''}><button type="button" data-act="mt-modulo" data-id="${m.id}" aria-pressed="${S.mt.modulo === m.id}" class="correo__tipo"><i class="correo__punto correo__punto--${m.id || 'todos'}" aria-hidden="true"></i><span>${m.nombre}</span><b>${n}</b></button></li>`;
     }).join('')}</ul></nav>
     <div class="correo__lista"><h2 id="t-cola" class="solo-lector" tabindex="-1">${tipos.find(m => m.id === S.mt.modulo).nombre}</h2>
       <div id="cola">${colaTareas()}</div></div></section>`;
 }
 function colaTareas() {
   const l = tareasEnTipo();
-  if (l.length) return tablaBandeja(l);
+  if (l.length) return (S.mt.modulo === 'equipo' ? `<p class="correo__nota">${esJefe() ? 'Se vencieron a cargo de otra persona. Reasígnelas o envíe un recordatorio.' : 'Se vencieron a cargo de alguien de su equipo. Puede tomarlas.'}</p>` : '') + tablaBandeja(l);
+  if (S.mt.modulo === 'equipo') return vacio('Su equipo está al día', 'Aquí aparece lo que se vence a cargo de otra persona.');
   return S.mt.modulo && misTareas(S.usuario).length ? vacio('Nada de este tipo', 'Elija otro tipo a la izquierda o vea todos.') : vacio('No tiene tareas pendientes', 'Le avisaremos cuando le asignen una.');
 }
 /** Atajos de vencimiento, con cuántas hay de cada uno. */
@@ -45,30 +88,33 @@ const atajosVence = l => `<div class="correo__atajos" role="group" aria-label="V
 
 /* ---- Detalle de una tarea de otro módulo ---- */
 function verTarea(id) {
-  const t = tareaModulo(id), v = nivel(t), mia = t.asig === S.usuario && !t.cerrada, etapas = MOD_ETAPAS[t.modulo];
+  const t = tareaModulo(id), v = nivel(t), mia = t.asig === S.usuario && !t.cerrada, etapas = modEtapas(t), cb = t.modulo === 'comprobantes', abiertaYo = !t.cerrada;
+  const relevos = abiertaYo && !mia ? modRelevos(t, genteRoles()) : [], acciones = mia ? modAcciones(t) : [];
   if (dlgAlertas.open) dlgAlertas.close();
-  t.vista = true;
+  if (mia) t.vista = true;
+  ocupar(id);
   Object.assign(dlg.dataset, { op: '', pest: '', nivel: v.fin ? 'fin' : NIVELES[v.n].clave });
   const pasos = etapas.map((e, i) => {
-    const est = i < t.etapa || i === t.etapa && t.cerrada?.como === 'aprobar' ? 'hecho' : i === t.etapa ? (t.cerrada ? 'devuelto' : 'actual') : 'pendiente';
-    return `<li class="cinturon__paso es-${est}" ${i === t.etapa ? 'aria-current="step"' : ''}><span class="cinturon__estrella">${est === 'hecho' ? ico('check') : est === 'devuelto' ? ico('devolver') : i + 1}</span><strong>${e}</strong><small>${i === t.etapa ? esc(nombre(t.asig)) : ''}</small><span class="solo-lector">${{ hecho: 'Completado', devuelto: 'Por corregir', actual: 'En curso', pendiente: 'Pendiente' }[est]}</span></li>`;
+    const est = i < t.etapa || i === t.etapa && ['aprobar', 'contabilizar'].includes(t.cerrada?.como) ? 'hecho' : i === t.etapa ? (t.cerrada || t.motivo ? 'devuelto' : 'actual') : 'pendiente';
+    return `<li class="cinturon__paso es-${est}" ${i === t.etapa ? 'aria-current="step"' : ''}><span class="cinturon__estrella">${est === 'hecho' ? ico('check') : est === 'devuelto' ? ico('devolver') : i + 1}</span><strong>${e}</strong><small>${i === t.etapa && !(cb && t.cerrada) ? esc(nombre(t.asig)) : ''}</small><span class="solo-lector">${{ hecho: 'Completado', devuelto: 'Por corregir', actual: 'En curso', pendiente: 'Pendiente' }[est]}</span></li>`;
   }).join('');
   mostrar(dlg, cabezaDlg(esc(t.titulo), `${t.id} · ${tipoTexto(t)}`, `<p class="dialogo__valor">${dinero(t.valor)}</p>`) + `
-    <div class="dialogo__estado"><span class="etapa">${ico('doc')}${etapaTexto(t)}</span>${plazo(t, false)}${recorridoDe(id)}</div>
+    <div class="dialogo__estado"><span class="etapa">${ico('doc')}${etapaTexto(t)}</span>${plazo(t, false)}${campoUrgencia(t, abiertaYo && (mia || esJefe()))}${recorridoDe(id)}</div>
     <form class="dialogo__form" id="form-tarea" data-id="${t.id}" novalidate><div class="dialogo__cuerpo" tabindex="0" aria-label="Detalle de la tarea">
-      ${avisoPendiente(MOD_PENDIENTE)}<ol class="cinturon" aria-label="Avance de la tarea">${pasos}</ol>
-      <h3>Datos</h3><dl class="datos">${dato('Tercero', esc(t.tercero))}${dato('Negocio', esc(t.negocio))}${dato('Iniciada por', esc(nombre(t.inicia)))}${dato('Responsable', esc(nombre(t.asig)))}${t.datos.map(([k, x]) => dato(k, esc(x))).join('')}</dl>
+      ${bloquePresencia(id)}${cb ? '' : avisoPendiente(MOD_PENDIENTE)}${t.motivo ? `<div class="mensaje mensaje--devuelta">${ico('devolver')}<div><strong>Corrección solicitada</strong><p>${esc(t.motivo)}</p></div></div>` : ''}<ol class="cinturon cinturon--tarea" aria-label="Avance de la tarea">${pasos}</ol>
+      <h3>Datos</h3><dl class="datos">${cb ? dato('Tipo de comprobante', `${esc(cbNombreTipo(t))}<small>${esc(cfgTexto('tipos-comprobante', { k: 'nivel', calc: 'nivelesControl' }, { v: cbTipo(t) }))}</small>`) : ''}${dato('Tercero', esc(t.tercero))}${dato('Negocio', esc(t.negocio))}${dato('Iniciada por', esc(nombre(t.inicia)))}${dato('Responsable', esc(nombre(t.asig)))}${t.datos.map(([k, x]) => dato(k, esc(x))).join('')}</dl>
       <h3>Documentos</h3><ul class="tarea__documentos">${t.documentos.map(d => `<li>${ico('doc')}${esc(d)}</li>`).join('')}</ul>
       <h3>Historial</h3><ol class="linea-tiempo">${[...t.hist].reverse().map(h => `<li class="${h.u === 'sistema' ? 'auto' : ''}"><time>${hora(h.h)}</time><div><strong>${esc(h.a)}</strong><small>${esc(nombre(h.u))}</small>${h.d ? `<p>${esc(h.d)}</p>` : ''}</div></li>`).join('')}</ol>
-      ${mia ? `<div class="campo"><label for="tarea-nota">Comentario <span class="opcional">(obligatorio para devolver)</span></label><textarea id="tarea-nota" rows="2" maxlength="500" aria-describedby="tarea-error"></textarea><p class="campo__error" id="tarea-error" role="alert" hidden></p></div>` : ''}</div>
-    <footer class="dialogo__pie">${mia ? `${boton('Devolver', 'tarea-devolver', t.id, 'suave', 'devolver')}<button type="submit" class="boton boton--primario">${ico('check')}${modVerbo(t)}</button>` : boton('Cerrar', 'cerrar', '', 'suave')}</footer></form>`);
+      ${mia ? `<div class="campo"><label for="tarea-nota">Comentario <span class="opcional">${acciones.length ? acciones.length > 1 ? '(obligatorio para devolver o rechazar)' : '(obligatorio para devolver)' : '(opcional)'}</span></label><textarea id="tarea-nota" rows="2" maxlength="500" aria-describedby="tarea-error"></textarea><p class="campo__error" id="tarea-error" role="alert" hidden></p></div>` : ''}
+      ${esJefe() && relevos.length ? `<div class="campo"><label for="tarea-destino">Pasar a otra persona</label><select id="tarea-destino">${relevos.map(u => `<option value="${u}">${nombre(u)} (${plural(misTareas(u).length, 'tarea', 'tareas')})</option>`).join('')}</select></div>` : ''}</div>
+    <footer class="dialogo__pie">${mia ? `${acciones.includes('rechazar') ? boton('Rechazar', 'tarea-rechazar', t.id, 'peligro') : ''}${acciones.includes('devolver') ? boton('Devolver', 'tarea-devolver', t.id, 'suave', 'devolver') : ''}<button type="submit" class="boton boton--primario">${ico('check')}${modVerbo(t)}</button>` : boton('Cerrar', 'cerrar', '', 'suave') + (esJefe() && relevos.length ? boton('Reasignar', 'tarea-reasignar', t.id, 'primario', 'repartir') : v.n === 3 && relevos.includes(S.usuario) ? boton('Tomar la tarea', 'tomar', t.id, 'primario', 'persona') : '')}</footer></form>`);
   pintarTodo();
 }
 function resolverTarea(id, como) {
-  const t = tareaModulo(id), error = modResolver(t, como, $('#tarea-nota').value, S.usuario, S.ahora);
+  const t = tareaModulo(id), error = modResolver(t, como, $('#tarea-nota').value, S.usuario, S.ahora, contextoTareas());
   if (error) { const e = $('#tarea-error'); e.hidden = false; e.textContent = error; $('#tarea-nota').setAttribute('aria-invalid', 'true'); return $('#tarea-nota').focus(); }
   cerrarDialogos(); pintarTodo();
-  aviso('exito', como === 'aprobar' ? 'Tarea finalizada' : 'Tarea devuelta', `${t.id}. La encuentra en Consultas.`);
+  aviso('exito', ...modResultado(t, como, nombre));
 }
 
 /* ---- Transacciones y Consultas: cuadrícula de opciones por grupo ---- */
@@ -141,7 +187,7 @@ const ACCIONES_MODULOS = {
   'mt-vence': k => { S.band.alerta = S.band.alerta === k ? '' : k; pintarTodo(); },
   'mt-filtros': () => { S.mt.filtros = !S.mt.filtros; pintarTodo(); },
   'mt-ninguna': () => { S.elegidas = []; pintarTodo(); $('[data-elegir-todas]')?.focus(); },
-  'tarea-devolver': id => resolverTarea(id, 'devolver'),
+  'tarea-devolver': id => resolverTarea(id, 'devolver'), 'tarea-rechazar': id => resolverTarea(id, 'rechazar'), 'tarea-reasignar': reasignarTarea, tomar: tomarTarea,
   'abrir-opcion': abrirOpcion,
   'cuad-ver': k => { S.cuad.ver = k; pintarTodo(); },
   'con-orden': i => { const c = S.con; c.dir = c.col === +i && c.dir === 'asc' ? 'desc' : 'asc'; c.col = +i; pintarTodo(); },

@@ -1,5 +1,6 @@
 import { CheckCircleOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import { Descriptions } from 'antd';
+import { cfgComplemento } from '@/domain/configuracion/logica';
 import { fecha, hora } from '@/domain/formato';
 import { MEDIOS, TIPOS_DOC } from '@/domain/parametros';
 import { useCatalogos } from '@/hooks/usePagos';
@@ -50,7 +51,7 @@ export function DatosInstruccion({ operacion: o }: { operacion: Operacion }) {
   const { negocios, proveedores } = useCatalogos();
   const origen = negocios[o.negocio].cuentas.find((c) => c.id === o.cuentaOrigen);
   const destino = proveedores[o.proveedor].cuentas.find((c) => c.id === o.cuentaBen);
-  if (!origen || !destino) return null;
+  if (!origen) return null;
   return (
     <Descriptions
       className="datos-operacion"
@@ -64,19 +65,31 @@ export function DatosInstruccion({ operacion: o }: { operacion: Operacion }) {
           label: 'Sale de',
           children: <ConNota texto={`${origen.banco} ${origen.num}`} nota={origen.tipo} />,
         },
-        {
-          key: 'destino',
-          label: 'Llega a',
-          children: (
-            <ConNota
-              texto={`${destino.banco} ${destino.num}`}
-              nota={`${destino.tipo}, cuenta validada`}
-            />
-          ),
-        },
-        { key: 'medio', label: 'Medio', children: MEDIOS[o.medio] },
+        ...(destino
+          ? [
+              {
+                key: 'destino',
+                label: 'Llega a',
+                children: (
+                  <ConNota
+                    texto={`${destino.banco} ${destino.num}`}
+                    nota={`${destino.tipo}, cuenta validada`}
+                  />
+                ),
+              },
+            ]
+          : []),
+        ...(cfgComplemento(o.tipo, 'medio') === 'No pide'
+          ? []
+          : [{ key: 'medio', label: 'Medio', children: MEDIOS[o.medio] }]),
         { key: 'fecha', label: 'Fecha de pago', children: fecha(o.fecha) },
-        { key: 'ref', label: 'Referencia', children: o.ref },
+        ...(
+          [
+            ['ref', 'Referencia', o.ref],
+            ['soporteComp', 'Soporte del pago', o.soporteComp],
+            ['notaTes', 'Nota para tesorería', o.notaTes],
+          ] as const
+        ).flatMap(([key, label, children]) => (children ? [{ key, label, children }] : [])),
         ...(o.pago
           ? [
               {

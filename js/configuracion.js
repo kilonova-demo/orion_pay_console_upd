@@ -89,14 +89,14 @@ function formularioTiempos() {
   const campoTiempo = (k, v, et, ayuda) => `<div class="campo"><label for="t-${k}">${et}</label><span class="con-unidad"><input id="t-${k}" name="${k}" type="number" min="5" max="1440" step="5" required value="${v}" aria-describedby="t-${k}-a"><span aria-hidden="true">min</span></span><p class="campo__ayuda" id="t-${k}-a">${ayuda}</p></div>`;
   return `<form id="form-tiempos" novalidate>
     <h2>Plazo de cada etapa</h2><div class="tiempos__campos">${ETAPAS_ABIERTAS.map(e => campoTiempo(e, t.plazos[e], nombreEtapa(e), `Equivale a ${duracion(t.plazos[e])}`)).join('')}</div>
-    <h2>Cuándo avisar</h2><div class="tiempos__campos">${campoTiempo('informativa', t.informativa, 'Alerta informativa', 'Antes de vencer')}${campoTiempo('advertencia', t.advertencia, 'Alerta de advertencia', 'Antes de vencer, con correo')}${campoTiempo('recordatorioCada', t.recordatorioCada, 'Repetir recordatorio', 'Mientras falte una firma')}
+    <h2>Cuándo avisar</h2><div class="tiempos__campos">${campoTiempo('informativa', t.informativa, 'Alerta informativa', 'Antes de vencer')}${campoTiempo('advertencia', t.advertencia, 'Alerta de advertencia', 'Antes de vencer, con recordatorio')}${campoTiempo('recordatorioCada', t.recordatorioCada, 'Repetir recordatorio', 'Mientras falte una firma')}
       <div class="campo"><label for="t-cierreBanco">Cierre bancario</label><select id="t-cierreBanco" name="cierreBanco" aria-describedby="t-cierre-a">${[14, 14.5, 15, 15.5, 16, 16.5, 17].map(h => `<option value="${h * 60}" ${h * 60 === t.cierreBanco ? 'selected' : ''}>${hora(h * 60)}</option>`).join('')}</select><p class="campo__ayuda" id="t-cierre-a">Último momento para pagar</p></div>${campoTiempo('avisoCierre', t.avisoCierre, 'Aviso de cierre', 'Antes del cierre bancario')}</div>
     <p class="tiempos__ejemplo" id="tiempos-ejemplo">${ejemploTiempos(t)}</p><p class="campo__error" id="tiempos-error" role="alert" hidden></p>
     <div class="tiempos__acciones">${boton('Volver a los valores iniciales', 'tiempos-iniciales')}<button type="submit" class="boton boton--primario">Guardar tiempos</button></div></form>`;
 }
 function ejemploTiempos(t) {
   const llega = 9 * 60, vence = llega + t.plazos.autorizacion;
-  return `Ejemplo: una autorización que llega a las ${hora(llega)} avisa a las <strong>${hora(vence - t.informativa)}</strong>, pasa a advertencia a las <strong>${hora(vence - t.advertencia)}</strong> y se escala a jefatura a las <strong>${hora(vence)}</strong>`;
+  return `Ejemplo: una autorización que llega a las ${hora(llega)} avisa a las <strong>${hora(vence - t.informativa)}</strong>, pasa a advertencia a las <strong>${hora(vence - t.advertencia)}</strong> y al vencer avisa a jefatura para reasignar, a las <strong>${hora(vence)}</strong>`;
 }
 /** Lee el formulario sin guardarlo, para actualizar las ayudas mientras se escribe. */
 function leerTiempos(form) {

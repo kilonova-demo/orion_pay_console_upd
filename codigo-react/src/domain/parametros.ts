@@ -26,7 +26,7 @@ export const CARGA_ALTA = 4;
 export const TIEMPOS_INICIALES: Tiempos = {
   plazos: { registro: 120, complemento: 120, autorizacion: 120, devuelta: 120, pagar: 120 },
   informativa: 30, // faltan 30 min: aviso dentro de la plataforma
-  advertencia: 20, // faltan 20 min: primer correo, recordatorio
+  advertencia: 20, // faltan 20 min: primer recordatorio
   recordatorioCada: 20, // recordatorio periódico de aprobación después del primero
   cierreBanco: 15 * 60, // 3:00 p. m.
   avisoCierre: 30, // media hora antes del cierre, todo lo abierto es advertencia

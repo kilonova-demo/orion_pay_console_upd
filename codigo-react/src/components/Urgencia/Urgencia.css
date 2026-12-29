@@ -1,0 +1,23 @@
+/* La urgencia no usa rojo ni ámbar: esos colores son del plazo */
+.urgencia {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--orion-tinta2);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.urgencia--urgente {
+  padding: 0.125rem var(--orion-e2);
+  border-radius: 0.375rem;
+  background: var(--orion-tinta);
+  color: var(--orion-panel);
+  font-weight: 600;
+}
+.urgencia-campo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--orion-e2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}

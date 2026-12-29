@@ -1,9 +1,14 @@
-import type { Movimiento, Permiso, Plazo, UsuarioId } from '@/types/pagos';
+import type { Movimiento, Permiso, Plazo, Urgencia, UsuarioId } from '@/types/pagos';
 
-export type Modulo = 'creditos' | 'pagos' | 'compras' | 'contratos';
-export type Resolucion = 'aprobar' | 'devolver';
+export type Modulo = 'creditos' | 'pagos' | 'compras' | 'contratos' | 'comprobantes';
+export type Resolucion = 'aprobar' | 'devolver' | 'rechazar';
 
-/** Tarea de Créditos, Compras o Contratos. Pagos tiene sus propias operaciones. */
+/** Etapa de un comprobante. Las propias del cliente llevan la clave `propia-n`. */
+export interface PasoComprobante {
+  clave: string;
+  nombre: string;
+}
+/** Tarea de Créditos, Compras, Contratos o Comprobantes. Pagos tiene sus propias operaciones. */
 export interface TareaModulo {
   id: string;
   modulo: Exclude<Modulo, 'pagos'>;
@@ -19,9 +24,24 @@ export interface TareaModulo {
   inicia: UsuarioId;
   datos: [string, string][];
   documentos: string[];
+  urgencia: Urgencia;
+  /** Qué se debe corregir, si la devolvieron. */
+  motivo: string;
+  /** Solo en comprobantes: código del tipo, su recorrido y quiénes ya decidieron. */
+  tipo?: string;
+  pasos?: PasoComprobante[];
+  decidieron?: UsuarioId[];
   vista: boolean;
-  cerrada: { como: Resolucion; u: UsuarioId; h: number } | null;
+  /** Ya se avisó que está vencida. */
+  avisada: boolean;
+  cerrada: { como: Resolucion | 'contabilizar'; u: UsuarioId; h: number } | null;
   hist: Movimiento[];
+}
+/** Quién puede atender y con qué carga: lo que las reglas necesitan saber del equipo. */
+export interface ContextoTareas {
+  gente: { id: UsuarioId; grupo: string }[];
+  carga: (u: UsuarioId) => number;
+  nombre: (u: UsuarioId) => string;
 }
 /** Lo que entrega la API: la tarea y su plazo calculado. */
 export interface TareaModuloVista extends TareaModulo {

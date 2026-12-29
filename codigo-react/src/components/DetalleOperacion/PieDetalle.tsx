@@ -1,18 +1,20 @@
 import {
   ArrowRightOutlined,
+  BellOutlined,
   CheckOutlined,
   CommentOutlined,
   FileTextOutlined,
-  MailOutlined,
   RollbackOutlined,
   TeamOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
 import { Button, Form, Input, Radio } from 'antd';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dinero } from '@/domain/formato';
-import { debeJustificar, estaAbierta, firmaPendiente } from '@/domain/reglas';
-import { useCatalogos, useDecidir, useRecordar } from '@/hooks/usePagos';
+import { impideTomar } from '@/domain/modulos';
+import { debeJustificar, estaAbierta, firmaPendiente, vencioPlazo } from '@/domain/reglas';
+import { useCatalogos, useDecidir, useRecordar, useTomar } from '@/hooks/usePagos';
 import { ErrorValidacion } from '@/services/pagosApi';
 import { FormularioSeguimiento } from './FormularioSeguimiento';
 import { usePaneles } from '@/providers/PanelesProvider';
@@ -39,6 +41,8 @@ export function PieDetalle({
   const { cerrar, abrirReasignar } = usePaneles();
   const navegar = useNavigate();
   const recordar = useRecordar();
+  const tomar = useTomar();
+  const { usuarios } = useCatalogos();
   const [decision, setDecision] = useState<Decision | null>(null);
   const [seguimiento, setSeguimiento] = useState(false);
 
@@ -104,7 +108,7 @@ export function PieDetalle({
         {reporte}
         <Button
           type="primary"
-          icon={<MailOutlined />}
+          icon={<BellOutlined />}
           loading={recordar.isPending}
           onClick={() => recordar.mutate({ id: o.id, usuario: usuario.id }, { onSuccess: cerrar })}
         >
@@ -124,10 +128,25 @@ export function PieDetalle({
       </div>
     );
   }
+  const tomable =
+    vencioPlazo(o) &&
+    !!o.asig &&
+    usuarios[o.asig].grupo === usuario.grupo &&
+    !impideTomar({ operacion: o }, usuarios, usuario.id);
   return (
     <div className="pie-detalle">
       {reporte}
       <Button onClick={cerrar}>Cerrar</Button>
+      {tomable && (
+        <Button
+          type="primary"
+          icon={<UserOutlined />}
+          loading={tomar.isPending}
+          onClick={() => tomar.mutate({ id: o.id, usuario: usuario.id }, { onSuccess: cerrar })}
+        >
+          Tomar la tarea
+        </Button>
+      )}
     </div>
   );
 }

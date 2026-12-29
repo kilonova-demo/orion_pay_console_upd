@@ -80,7 +80,7 @@ export function guardar(p: {
   padre: number | null;
   usuario: UsuarioId;
 }) {
-  const { errores, registro, cambios, nuevo } = reglas.cfgGuardar(
+  const { errores, registro, cambios, nuevo, pendiente } = reglas.cfgGuardar(
     p.tabla,
     p.n,
     p.valores,
@@ -88,7 +88,7 @@ export function guardar(p: {
     p.padre,
   );
   if (errores || !registro) throw new ErrorValidacion(errores ?? {});
-  return { registro, cambios: cambios ?? [], nuevo: !!nuevo };
+  return { registro, cambios: cambios ?? [], nuevo: !!nuevo, pendiente: !!pendiente };
 }
 export function eliminar(p: { tabla: string; n: number }) {
   if (!reglas.cfgEliminar(p.tabla, p.n))
@@ -111,6 +111,7 @@ export function cambiarEnLinea(p: {
 }) {
   const error = reglas.cfgCambiarEnLinea(p.tabla, p.n, p.campo, p.valor, contexto(p.usuario));
   if (error) throw new Error(error);
+  return { pendiente: reglas.cfgEnEspera(p.tabla, p.n) };
 }
 export function transitar(p: {
   tabla: string;

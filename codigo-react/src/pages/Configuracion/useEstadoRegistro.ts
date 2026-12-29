@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { CFG_TABLAS, type Registro, type Transicion } from '@/domain/configuracion';
 import { useCambiarActivo, useConfiguracion, useTransitarRegistro } from '@/hooks/usePagos';
 import { useUsuario } from '@/providers/SesionProvider';
+import { CAMBIO_PENDIENTE } from './cambioPendiente';
 
 export interface PedidoMotivo {
   titulo: string;
@@ -31,8 +32,9 @@ export function useEstadoRegistro(alTerminar?: () => void) {
       activar.mutate(
         { tabla, n: r.n, activo, motivo: texto, usuario },
         {
-          onSuccess: () => {
+          onSuccess: (queda) => {
             cerrar();
+            if (queda.activo !== activo) return notification.info(CAMBIO_PENDIENTE);
             notification.success({
               message: activo ? 'Registro activo' : 'Registro deshabilitado',
               description: `«${titulo}» ${activo ? 'vuelve a aparecer' : 'ya no aparece'} en las listas. El cambio se guardó al instante.`,

@@ -1,6 +1,7 @@
 import { CloseOutlined, FileTextOutlined, PlusOutlined } from '@ant-design/icons';
 import { App, Button, Card, Col, Form, Input, InputNumber, Row, Select } from 'antd';
 import { EstadoVacio } from '@/components/EstadoVacio/EstadoVacio';
+import { OPCIONES_URGENCIA } from '@/components/Urgencia/Urgencia';
 import { dinero } from '@/domain/formato';
 import { CONCEPTOS, HOY, TIPOS_DOC } from '@/domain/parametros';
 import { ANTICIPOS, RUBROS, SECCIONES, tiene, tipologias } from '@/domain/tipologias';
@@ -104,6 +105,18 @@ export function SeccionRegistro({
           options={opciones(tipologias())}
         />
       </Form.Item>
+      <Row gutter={16}>
+        <Col xs={24} md={12}>
+          <Form.Item
+            name="urgencia"
+            label="Urgencia"
+            required
+            extra="A su criterio. El color del plazo se calcula aparte."
+          >
+            <Select options={OPCIONES_URGENCIA} />
+          </Form.Item>
+        </Col>
+      </Row>
     </Card>
   );
   if (!d.tipo)

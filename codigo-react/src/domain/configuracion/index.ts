@@ -12,6 +12,7 @@ export {
   CFG_PRUEBAS,
   CFG_TABLAS,
   CFG_TIPOS,
+  CFG_URGENCIAS,
 } from './datos';
 
 export const FAVORITOS_INICIALES = ['tipologias', 'tiempos', 'parametros', 'monedas'];

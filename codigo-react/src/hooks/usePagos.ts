@@ -1,6 +1,7 @@
 /** Consultas y acciones de pagos. Todo acceso a datos pasa por TanStack Query. */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Resolucion } from '@/domain/modulos';
+import { useEffect } from 'react';
+import { modAbiertaPor, type Resolucion } from '@/domain/modulos';
 import { pagosApi } from '@/services/pagosApi';
 import type {
   Borrador,
@@ -11,6 +12,7 @@ import type {
   Resultado,
   Tiempos,
   Tipologia,
+  Urgencia,
   UsuarioId,
 } from '@/types/pagos';
 import { useAvisos } from './useAvisos';
@@ -98,12 +100,20 @@ export function useLimitesInicio() {
   return { favoritos: valor('favoritos', 10), recientes: valor('recientes', 5) };
 }
 
-/** Cambios de configuración: al terminar se vuelven a leer los catálogos. */
+/**
+ * Cambios de configuración: al terminar se vuelve a leer todo, porque los permisos, los plazos y
+ * los recorridos salen de ahí. También si hubo error: pudo quedar un cambio por confirmar.
+ */
 function useCambioConfiguracion<V, R>(mutationFn: (v: V) => Promise<R>) {
   const cliente = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: () => cliente.invalidateQueries({ queryKey: claves.configuracion }),
+    onSettled: () =>
+      Promise.all(
+        [claves.configuracion, claves.catalogos, claves.pagos].map((queryKey) =>
+          cliente.invalidateQueries({ queryKey }),
+        ),
+      ),
   });
 }
 export const useGuardarRegistro = () => useCambioConfiguracion(pagosApi.guardarRegistro);
@@ -162,6 +172,31 @@ export const useResolverTarea = () =>
   useAccion((p: { id: string; usuario: UsuarioId; como: Resolucion; nota: string }) =>
     pagosApi.resolverTarea(p),
   );
+export const useReasignarTarea = () =>
+  useAccion((p: { id: string; destino: UsuarioId; usuario: UsuarioId }) =>
+    pagosApi.reasignarTarea(p),
+  );
+export const useTomar = () =>
+  useAccion((p: { id: string; usuario: UsuarioId }) => pagosApi.tomar(p.id, p.usuario));
+export const useCambiarUrgencia = () =>
+  useAccion((p: { id: string; urgencia: Urgencia; usuario: UsuarioId }) =>
+    pagosApi.cambiarUrgencia(p),
+  );
+/** La otra persona que tiene abierto el detalle, si la hay. */
+export function useAbiertaPor(id: string | undefined, usuario: UsuarioId) {
+  const { data } = useJornada();
+  return (id && data && modAbiertaPor(data.presencia, id, usuario, data.ahora)) || null;
+}
+/** Mientras el detalle está abierto, los demás ven que esta persona lo tiene. */
+export function useOcupar(id: string | undefined, usuario: UsuarioId) {
+  const cliente = useQueryClient();
+  useEffect(() => {
+    if (!id) return;
+    const releer = () => cliente.invalidateQueries({ queryKey: claves.jornada });
+    void pagosApi.ocupar(id, usuario).then(releer);
+    return () => void pagosApi.soltar(id, usuario).then(releer);
+  }, [id, usuario, cliente]);
+}
 export const useComentar = () =>
   useAccion(
     (p: {

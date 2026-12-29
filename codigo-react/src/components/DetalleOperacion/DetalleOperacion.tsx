@@ -1,4 +1,4 @@
-import { LeftOutlined, MailOutlined, RightOutlined } from '@ant-design/icons';
+import { BellOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { Alert, Button, Descriptions, Modal, Segmented, Skeleton, Tabs, Timeline } from 'antd';
 import { useEffect, useState } from 'react';
 import { ComprobanteContable } from '@/components/ComprobanteContable/ComprobanteContable';
@@ -7,14 +7,16 @@ import { EstadoVacio } from '@/components/EstadoVacio/EstadoVacio';
 import { EtiquetaEtapa } from '@/components/EtiquetaEtapa/EtiquetaEtapa';
 import { IndicadorPlazo } from '@/components/IndicadorPlazo/IndicadorPlazo';
 import { ListasCautelares } from '@/components/ListasCautelares/ListasCautelares';
+import { BloquePresencia } from '@/components/Presencia/Presencia';
 import { RecorridoOperacion } from '@/components/RecorridoOperacion/RecorridoOperacion';
 import { ReporteOperacion } from '@/components/ReporteOperacion/ReporteOperacion';
+import { CampoUrgencia } from '@/components/Urgencia/Urgencia';
 import { VisorReporte } from '@/components/VisorReporte/VisorReporte';
 import { comprobantesDe, type Comprobante } from '@/domain/contabilidad';
 import { dinero, fecha, hora } from '@/domain/formato';
 import { NIVELES } from '@/domain/parametros';
-import { liquidar } from '@/domain/reglas';
-import { useCatalogos, useMarcarVista, useOperacion } from '@/hooks/usePagos';
+import { esTareaDe, estaAbierta, liquidar } from '@/domain/reglas';
+import { useCatalogos, useMarcarVista, useOcupar, useOperacion } from '@/hooks/usePagos';
 import { usePaneles } from '@/providers/PanelesProvider';
 import { useUsuario } from '@/providers/SesionProvider';
 import type { OperacionVista } from '@/types/pagos';
@@ -25,7 +27,7 @@ import './DetalleOperacion.css';
 /** Detalle de una operación, con las acciones que permite el perfil. */
 export function DetalleOperacion() {
   const { panel, cerrar, verOperacion } = usePaneles();
-  const { id: usuario } = useUsuario();
+  const { id: usuario, esJefe } = useUsuario();
   const abierto = panel?.tipo === 'detalle';
   const recorrido = abierto && 'recorrido' in panel ? panel.recorrido : undefined;
   // Conserva la última operación mientras el diálogo termina de cerrarse
@@ -34,6 +36,7 @@ export function DetalleOperacion() {
   const idActual = abierto && 'id' in panel ? panel.id : id;
   const { data: o } = useOperacion(idActual);
   const { mutate: marcarVista } = useMarcarVista();
+  useOcupar(abierto ? idActual : undefined, usuario);
 
   useEffect(() => {
     if (!abierto || !idActual) return;
@@ -79,6 +82,11 @@ export function DetalleOperacion() {
             <div className="detalle-operacion__estado">
               <EtiquetaEtapa etapa={o.etapa} />
               <IndicadorPlazo operacion={o} />
+              <CampoUrgencia
+                id={o.id}
+                urgencia={o.urgencia}
+                puede={estaAbierta(o) && (esJefe || esTareaDe(o, usuario))}
+              />
               {recorrido && <Recorrido id={o.id} lista={recorrido} alIr={verOperacion} />}
             </div>
             <Tabs
@@ -90,7 +98,7 @@ export function DetalleOperacion() {
                 { key: 'historial', label: 'Historial', children: <Historial operacion={o} /> },
                 {
                   key: 'correos',
-                  label: `Correos (${o.correos.length})`,
+                  label: `Avisos (${o.correos.length})`,
                   children: <Correos operacion={o} />,
                 },
               ]}
@@ -164,6 +172,7 @@ function Resumen({ operacion: o }: Props) {
   const rechazada = o.etapa === 'rechazada';
   return (
     <div className="detalle-operacion__resumen">
+      <BloquePresencia id={o.id} />
       {o.motivo && (
         <Alert
           className={rechazada ? '' : 'detalle-operacion__correccion'}
@@ -186,7 +195,7 @@ function Resumen({ operacion: o }: Props) {
         <h3>Factura</h3>
         <DatosFactura operacion={o} />
       </section>
-      {o.cuentaOrigen && o.cuentaBen && (
+      {o.cuentaOrigen && (
         <section>
           <h3>Instrucción de pago</h3>
           <DatosInstruccion operacion={o} />
@@ -278,13 +287,13 @@ function Historial({ operacion: o }: Props) {
 function Correos({ operacion: o }: Props) {
   if (!o.correos.length)
     return (
-      <EstadoVacio titulo="Sin correos todavía" detalle="Aquí queda copia de cada aviso enviado." />
+      <EstadoVacio titulo="Sin avisos todavía" detalle="Aquí queda copia de cada aviso enviado." />
     );
   return (
     <ul className="detalle-operacion__correos">
       {[...o.correos].reverse().map((c, i) => (
         <li key={i}>
-          <MailOutlined />
+          <BellOutlined />
           <div>
             <strong>{c.asunto}</strong>
             <small>

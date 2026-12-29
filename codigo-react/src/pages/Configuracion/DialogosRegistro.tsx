@@ -22,6 +22,7 @@ import {
 } from '@/hooks/usePagos';
 import { useUsuario } from '@/providers/SesionProvider';
 import { ErrorValidacion } from '@/services/pagosApi';
+import { CAMBIO_PENDIENTE } from './cambioPendiente';
 import { CamposFormulario, limpiarDependientes, mostrarErrores } from './CamposFormulario';
 import { BotonesFlujo, FichaRegistro } from './FichaRegistro';
 import { AvisoPendiente } from './Pendiente';
@@ -123,9 +124,10 @@ export function DialogoEditar({
         usuario,
       },
       {
-        onSuccess: ({ registro, cambios, nuevo }) => {
+        onSuccess: ({ registro, cambios, nuevo, pendiente }) => {
           const titulo = cfg.titulo(tabla, registro);
           alCerrar();
+          if (pendiente) return notification.info(CAMBIO_PENDIENTE);
           alGuardar?.(registro, nuevo);
           if (nuevo)
             notification.success({

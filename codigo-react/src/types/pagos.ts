@@ -10,8 +10,22 @@ export type EtapaAbierta = Exclude<Etapa, 'pagada' | 'rechazada'>;
 export type Paso = 'registro' | 'complemento' | 'pagar';
 export type PasoCorregible = 'registro' | 'complemento';
 export type Permiso =
-  'analizar' | 'supervisar' | 'configurar' | 'autorizar' | 'registrar' | 'complementar' | 'pagar';
+  | 'analizar'
+  | 'supervisar'
+  | 'configurar'
+  | 'autorizar'
+  | 'registrar'
+  | 'complementar'
+  | 'pagar'
+  | 'cb-elaborar'
+  | 'cb-revisar'
+  | 'cb-autorizar'
+  | 'cb-rechazar';
 export type Grupo = 'gerencia' | 'jefe' | 'autoriza' | 'analista' | 'tesoreria';
+/** La elige la persona, a su criterio. No cambia el plazo. */
+export type Urgencia = 'urgente' | 'medio' | 'baja';
+/** Quién tiene abierto cada detalle y desde qué minuto. */
+export type Presencia = Record<string, { u: UsuarioId; h: number }>;
 /** 0 a tiempo, 1 informativa, 2 advertencia, 3 crítica. */
 export type Nivel = 0 | 1 | 2 | 3;
 
@@ -122,13 +136,11 @@ export type Seccion =
   | 'amortizacion'
   | 'servicio'
   | 'autorizacion';
-/** Tipo de operación (tipología): qué pide el formulario, sus plazos y si se autoriza. */
+/** Tipo de operación (tipología): qué pide el formulario y si se autoriza. Sus plazos: Tiempos y semáforo por tipo. */
 export interface Tipologia {
   nombre: string;
   detalle: string;
   secciones: Seccion[];
-  /** Plazo por etapa en minutos; si falta, el de Tiempos y alertas. */
-  plazos?: Partial<Record<EtapaAbierta, number>>;
   /** Mínimo de firmas sin importar el monto. */
   firmasMin?: number;
 }
@@ -170,6 +182,10 @@ export interface Operacion {
   medio: string;
   fecha: string;
   ref: string;
+  /** Nombres de los archivos que soportan la instrucción de pago. */
+  soporteComp: string;
+  notaTes: string;
+  urgencia: Urgencia;
   firmas: Firma[];
   motivo: string;
   pago: Pago | null;
@@ -250,8 +266,9 @@ export interface Jornada {
   tiempos: Tiempos;
   tipologias: Record<string, Tipologia>;
   operaciones: OperacionVista[];
-  /** Tareas de Créditos, Compras y Contratos. */
+  /** Tareas de Créditos, Compras, Contratos y Comprobantes. */
   tareas: TareaModuloVista[];
+  presencia: Presencia;
 }
 
 export type Orden = 'urgencia' | 'valor' | 'recientes';

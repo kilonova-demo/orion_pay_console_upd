@@ -76,7 +76,7 @@ export function FormularioTipologias() {
             render: (_, t) =>
               data && (
                 <>
-                  {duracion(tiempoObjetivo(t, data.tiempos))}
+                  {duracion(tiempoObjetivo(t.id, t, data.tiempos))}
                   <small className="tipologias__detalle">
                     {t.secciones.includes('autorizacion')
                       ? 'Firmas según monto'

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useBlocker, useNavigate } from 'react-router-dom';
 import { ListasCautelares } from '@/components/ListasCautelares/ListasCautelares';
 import { Pagina } from '@/components/Pagina/Pagina';
+import { BloquePresencia } from '@/components/Presencia/Presencia';
 import { RecorridoOperacion } from '@/components/RecorridoOperacion/RecorridoOperacion';
 import { sumarDias } from '@/domain/formato';
 import { pasoDe, sugerirMedio, validar, type Errores } from '@/domain/reglas';
@@ -11,6 +12,7 @@ import {
   useCatalogos,
   useEnviarOperacion,
   useGuardarOperacion,
+  useOcupar,
   useOperacion,
   useSaldos,
 } from '@/hooks/usePagos';
@@ -55,6 +57,7 @@ export function FormularioOperacion({ inicial, responsable }: Props) {
   const { data: saldos = {} } = useSaldos(inicial.id);
   // La revisión en listas se guarda aparte: siempre se lee la vigente
   const { data: vigente } = useOperacion(inicial.id || undefined);
+  useOcupar(inicial.id || undefined, responsable);
   const { notification } = App.useApp();
   const navegar = useNavigate();
   const enviar = useEnviarOperacion();
@@ -184,6 +187,7 @@ export function FormularioOperacion({ inicial, responsable }: Props) {
           onValuesChange={alCambiar}
           onFinish={alEnviar}
         >
+          {inicial.id && <BloquePresencia id={inicial.id} />}
           {lista.length > 0 && (
             <div ref={resumen} tabIndex={-1} className="formulario-operacion__errores">
               <Alert

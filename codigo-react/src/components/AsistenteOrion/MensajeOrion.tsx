@@ -12,7 +12,7 @@ import type { RespuestaAsistente } from '@/types/pagos';
 
 const EXPLICACION = [
   [3, 'Venció el plazo. Se avisa a jefatura.'],
-  [2, 'Está por vencer. Se envía un correo.'],
+  [2, 'Está por vencer. Se envía un recordatorio.'],
   [1, 'Conviene tenerla presente.'],
 ] as const;
 

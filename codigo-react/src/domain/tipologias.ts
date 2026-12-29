@@ -1,13 +1,14 @@
 /**
  * Tipos de operación (tipologías). Acordado en las sesiones del 21 de diciembre:
- * un proceso tiene varios tipos; cada tipo prende o apaga secciones del formulario,
- * define su tiempo objetivo y si requiere autorización. Jefatura los cambia en
- * Configuración › Tipos de operación.
+ * un proceso tiene varios tipos; cada tipo prende o apaga secciones del formulario y
+ * define si requiere autorización. Jefatura los cambia en Configuración › Tipos de
+ * operación; sus plazos y alertas están en Tiempos y semáforo por tipo.
  *
  * Los tipos vigentes viven aquí y los cambia el servidor simulado con
  * `fijarTipologias`. Con una API real llegarían en la jornada (`Jornada.tipologias`).
  */
 import type { EtapaAbierta, Operacion, Seccion, Tiempos, Tipologia } from '@/types/pagos';
+import { cfgPlazoEtapa } from './configuracion/logica';
 
 export const SECCIONES: Record<Seccion, { nombre: string; detalle: string }> = {
   factura: { nombre: 'Factura', detalle: 'Documento, CUFE, fechas y soporte' },
@@ -24,15 +25,6 @@ export const SECCIONES: Record<Seccion, { nombre: string; detalle: string }> = {
 };
 export const ORDEN_SECCIONES = Object.keys(SECCIONES) as Seccion[];
 
-const minutos = (m: number) => ({
-  registro: m,
-  complemento: m,
-  autorizacion: m,
-  devuelta: m,
-  pagar: m,
-});
-
-/** Plazos: minutos por etapa. Si un tipo no los trae, usa los de "Tiempos y alertas". */
 export const TIPOLOGIAS_INICIALES: Record<string, Tipologia> = {
   PSC: {
     nombre: 'Pago sin contrato ni presupuesto',
@@ -54,7 +46,6 @@ export const TIPOLOGIAS_INICIALES: Record<string, Tipologia> = {
     nombre: 'Anticipo',
     detalle: 'Giro antes de recibir la factura',
     secciones: ['contrato', 'anticipo', 'autorizacion'],
-    plazos: minutos(20),
   },
   LEG: {
     nombre: 'Legalización de anticipo',
@@ -65,13 +56,11 @@ export const TIPOLOGIAS_INICIALES: Record<string, Tipologia> = {
     nombre: 'Servicios públicos',
     detalle: 'Agua, energía y gas. Sin autorización',
     secciones: ['factura', 'servicio'],
-    plazos: minutos(10),
   },
   GIR: {
     nombre: 'Giro sin factura',
     detalle: 'Restitución de aportes y otros giros',
     secciones: ['autorizacion'],
-    plazos: minutos(20),
   },
 };
 
@@ -121,13 +110,13 @@ export const firmantes = (n: number) =>
 export const textoFirmas = (n: number) =>
   n === 0 ? 'Sin autorización' : n === 1 ? '1 firma' : `${n} firmas`;
 
-/** Plazo de la etapa para este tipo, sin prórroga. */
-export const plazoTipo = (o: Pick<Operacion, 'tipo' | 'etapa'>, t: Tiempos) =>
-  tipoDe(o).plazos?.[o.etapa as EtapaAbierta] ?? t.plazos[o.etapa as EtapaAbierta];
+/** Plazo de la etapa para este tipo, o el general, sin prórroga. */
+export const plazoTipo = (o: Pick<Operacion, 'tipo' | 'etapa' | 'paso'>, t: Tiempos) =>
+  cfgPlazoEtapa(o.tipo, o.etapa, o.paso, t.plazos);
 
 /** Suma de los plazos de las etapas que recorre el tipo. */
-export function tiempoObjetivo(tp: Tipologia, t: Tiempos) {
+export function tiempoObjetivo(id: string, tp: Tipologia, t: Tiempos) {
   const etapas: EtapaAbierta[] = ['registro', 'complemento', 'pagar'];
   if (tp.secciones.includes('autorizacion')) etapas.splice(2, 0, 'autorizacion');
-  return etapas.reduce((s, e) => s + (tp.plazos?.[e] ?? t.plazos[e]), 0);
+  return etapas.reduce((s, e) => s + cfgPlazoEtapa(id, e, null, t.plazos), 0);
 }

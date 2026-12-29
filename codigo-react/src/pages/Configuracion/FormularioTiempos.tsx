@@ -65,7 +65,7 @@ function Formulario({ tiempos }: { tiempos: Tiempos }) {
           <Form.Item
             name="advertencia"
             label="Alerta de advertencia"
-            extra="Antes de vencer, con correo"
+            extra="Antes de vencer, con recordatorio"
             dependencies={['informativa']}
             rules={[
               { required: true, message: 'Indique los minutos.' },
@@ -90,8 +90,8 @@ function Formulario({ tiempos }: { tiempos: Tiempos }) {
         <p className="tiempos__ejemplo">
           Ejemplo: una autorización que llega a las {hora(EJEMPLO)} avisa a las{' '}
           <strong>{hora(EJEMPLO + plazo - v.informativa)}</strong>, pasa a advertencia a las{' '}
-          <strong>{hora(EJEMPLO + plazo - v.advertencia)}</strong> y se escala a jefatura a las{' '}
-          <strong>{hora(EJEMPLO + plazo)}</strong>
+          <strong>{hora(EJEMPLO + plazo - v.advertencia)}</strong> y al vencer avisa a jefatura para
+          reasignar, a las <strong>{hora(EJEMPLO + plazo)}</strong>
         </p>
       )}
       <div className="tiempos__acciones">

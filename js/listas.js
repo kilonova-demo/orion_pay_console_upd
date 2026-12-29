@@ -88,7 +88,7 @@ function resolverListas(f) {
     return $('#listas').focus({ preventScroll: true });
   }
   o.motivo = `Coincidencia confirmada en listas cautelares. ${texto}`; mover(o, 'rechazada', null);
-  alertar(o, 3, 'Pago detenido por coincidencia en listas cautelares', [o.quien.registro], 'Escalada a Edgar Moreno');
+  alertar(o, 3, 'Pago detenido por coincidencia en listas cautelares', [o.quien.registro], 'Aviso a jefatura');
   escribir(o, 'Edgar Moreno', `${o.id} se detuvo por coincidencia en listas cautelares`);
   aviso('advertencia', 'Pago detenido', 'La operación quedó cerrada y jefatura recibió el aviso.');
   S.sucio = false; S.borrador = null; cerrarDialogos(); S.vista = 'bandeja'; pintarTodo(); entrar();

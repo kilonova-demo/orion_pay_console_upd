@@ -1,6 +1,6 @@
 # ORION · Pago a proveedores (consola actualizada)
 
-Maqueta funcional de ORION para el módulo de pago a proveedores, por Kilonova Soft. Versión del 23 de diciembre de 2026.
+Maqueta funcional de ORION para el módulo de pago a proveedores, por Kilonova Soft. Versión del 29 de diciembre de 2026.
 
 ## Qué hay en el repositorio
 
@@ -26,11 +26,17 @@ La entrada es la corporativa. Para ver las otras dos propuestas, agregue `?intro
 
 ## Novedades de esta versión
 
+- Diseño del flujo: tipos de comprobante, secciones y complemento por tipo, etapas y roles por etapa.
+- Tiempos y semáforo: un valor general y otro por tipo.
+- Módulos de ORION, permisos por rol, confirmación de otra persona y tipos de negocio con sus subtipos.
+- Urgencia de cada tarea: Urgente, Medio o Puede esperar.
+- Aviso cuando otra persona tiene abierta la misma tarea.
+- Asignación automática al vencer una tarea y listas cautelares.
 - Mis tareas reemplaza a la bandeja y muestra solo lo pendiente de cada persona: tipos a la izquierda (Créditos, Pagos, Compras y Contratos), lista al lado, selección a la derecha y detalle en ventana.
 - Transacciones y Consultas: todas las opciones a la vista, en cuadrícula y por grupos.
 - El tipo de operación se elige en una lista desplegable.
 - Entrada corporativa con ocho conceptos; cada uno explica qué significa al pasar el cursor o con Tab.
-- Configuración completa en una sola entrada del menú, agrupada en General, Flujos y automatizaciones, y Terceros: 35 pantallas.
+- Configuración completa en una sola entrada del menú, agrupada en General, Flujos y automatizaciones, y Terceros.
 - Todas las tablas de configuración tienen Ver, Editar y Eliminar, flechas de orden, filtros, búsqueda con sugerencias y formulario de alta.
 - Un buscador encuentra cualquier configuración, parámetro o registro.
 - Parámetros con bitácora, editor de mensajes, calendario de festivos, canales con aprobación y asistente para vincular terceros.

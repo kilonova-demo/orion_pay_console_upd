@@ -1501,3 +1501,21 @@ label.cola__casilla { cursor: pointer; } label.cola__casilla:hover { background:
   .cola__orden { flex: 1; } .cola__orden select { flex: 1; }
   .riel button { padding-inline: 0; font-size: .625rem; }
 }
+
+/* ---- Urgencia a criterio, presencia y vencidas del equipo (28-dic-2026) ----
+   La urgencia no usa rojo ni ámbar: esos colores son del plazo. */
+.urgencia { display: inline-flex; align-items: center; gap: .25rem; color: var(--tinta-2); font-size: .75rem; font-weight: 500; }
+.urgencia--urgente { padding: .125rem var(--e-2); border-radius: .375rem; background: var(--tinta); color: var(--panel); font-weight: 600; }
+.urgencia-campo { display: inline-flex; align-items: center; gap: var(--e-2); font-size: .8125rem; font-weight: 500; }
+.urgencia-campo select { min-height: 2.25rem; }
+.presencia { display: flex; align-items: center; gap: var(--e-3); margin: 0 0 var(--e-4); padding: var(--e-3); border-radius: var(--radio-s); background: var(--acento-suave); font-size: .875rem; }
+.presencia strong { display: block; color: var(--acento-texto); }
+.presencia .usuario__cara { flex: none; }
+.presencia-chip, .a-cargo { display: inline-flex; align-items: center; gap: .375rem; color: var(--tinta-2); font-size: .75rem; }
+.presencia-chip .usuario__cara { width: 1.375rem; height: 1.375rem; font-size: .5625rem; font-style: normal; }
+.correo__equipo { margin-top: var(--e-2); padding-top: var(--e-2); border-top: .0625rem solid var(--borde); }
+.correo__nota { margin-bottom: var(--e-3); color: var(--tinta-2); font-size: .875rem; }
+.correo__punto--comprobantes { --tipo: #4b6a88; }
+@media (max-width: 64rem) { .correo__equipo { margin-top: 0; padding: 0 0 0 var(--e-2); border-top: 0; border-left: .0625rem solid var(--borde); } }
+/* El recorrido de una tarea puede tener más o menos de cuatro etapas */
+@media (min-width: 48.0625rem) { .cinturon--tarea { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }

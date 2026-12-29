@@ -30,11 +30,27 @@ const CFG_TIPOS = [
 
 const CFG_PROPUESTA = 'Es una propuesta de la maqueta. Falta validarla con negocio: depende del modelo de flujo que se está definiendo.';
 
+/* Decisiones de la sesión del 28-dic-2026: roles, urgencia y flujos que usan varias tablas */
+const CFG_ROLES = [['analista', 'Analista'], ['autoriza', 'Autorización'], ['jefe', 'Jefatura'], ['tesoreria', 'Tesorería'], ['gerencia', 'Gerencia'], ['auditoria', 'Auditoría']];
+const CFG_NOMBRES_ROL = CFG_ROLES.map(r => r[1]);
+/** Urgencia a criterio de la persona. No es el semáforo: ese lo calcula el plazo. */
+const CFG_URGENCIAS = [['urgente', 'Urgente'], ['medio', 'Medio'], ['baja', 'Puede esperar']];
+const CFG_FLUJO_PAGO = 'Pago a proveedores';
+const CFG_FLUJO_COMPROBANTE = 'Comprobantes contables';
+const CFG_FLUJOS_ETAPA = [CFG_FLUJO_PAGO, CFG_FLUJO_COMPROBANTE];
+/** Campos del complemento que cada tipo de operación pide, deja opcionales o no muestra. */
+const CFG_COMPLEMENTO = [['cuentaBen', 'Cuenta del proveedor'], ['medio', 'Medio de pago'], ['ref', 'Referencia para el proveedor'], ['soporteComp', 'Soporte del pago'], ['notaTes', 'Nota para tesorería']];
+
 /* id, título, detalle, y opciones: tablas (pestañas), pend, aviso, vista */
 const CFG_GRUPOS = [
   ['general', 'Parámetros y mensajes', [
     ['parametros', 'Parámetros generales', 'Valores globales que cambian el comportamiento de la aplicación y el registro de sus cambios', { vista: 'parametros', tablas: ['parametros', 'bitacora'], pend: 'Falta definir el editor del horario de acceso y el de sus excepciones por fecha, y los mínimos y máximos de cada número.' }],
     ['mensajes', 'Mensajes de error', 'Texto que ve cada persona cuando una operación falla, en español e inglés']]],
+  ['general', 'Módulos, permisos y control', [
+    ['modulos', 'Módulos de ORION', 'Qué módulos usa la entidad y de cuáles depende cada uno', { pend: 'Falta definir la activación según la licencia. Aquí se propone qué es base y qué se integra después.' }],
+    ['permisos', 'Permisos por rol', 'Qué puede hacer cada rol en cada módulo', { aviso: 'Marque o desmarque para cambiar un permiso: se guarda al instante. «Modificado» señala lo que ya no tiene el valor base.' }],
+    ['doble-control', 'Confirmación de otra persona', 'En qué funciones una persona pide el cambio y otra lo confirma', { tablas: ['doble-control', 'confirmaciones'], aviso: 'En la maqueta ya responden «Cambiar permisos de un rol», «Cambiar la configuración de los flujos» y «Completar una operación que registró la misma persona». Las demás usarán la misma regla.' }],
+    ['tipos-negocio', 'Tipos de negocio', 'Qué datos y qué revisiones usa cada modelo de negocio']]],
   ['general', 'Ubicación', [
     ['paises', 'Países', 'Catálogo de países conforme al estándar ISO 3166-1'],
     ['departamentos', 'Departamentos', 'Divisiones administrativas de primer nivel de cada país'],
@@ -57,18 +73,21 @@ const CFG_GRUPOS = [
   ['proceso', 'Diseño del flujo', [
     ['flujos', 'Flujos por módulo', 'Qué flujo usa cada módulo y su versión vigente', { pend: CFG_PROPUESTA }],
     ['tipologias', 'Tipos de operación', 'Qué pide cada tipo y si se autoriza'],
-    ['etapas', 'Etapas del flujo', 'Orden, pasos condicionales y reasignación', { pend: CFG_PROPUESTA }],
-    ['roles-etapa', 'Roles por etapa', 'Quién atiende cada etapa y hasta qué monto', { pend: CFG_PROPUESTA }]]],
+    ['complemento', 'Complemento por tipo', 'Qué datos pide el complemento en cada tipo de operación y cuáles son obligatorios'],
+    ['tipos-comprobante', 'Tipos de comprobante', 'Cuántos niveles de control tiene cada comprobante contable: ninguno, uno o dos'],
+    ['etapas', 'Etapas del flujo', 'Orden, pasos condicionales y etapas propias', { aviso: 'Una etapa que agregue al flujo de comprobantes se aplica a los que se envíen desde ese momento. Asígnele su rol en Roles por etapa.' }],
+    ['roles-etapa', 'Roles por etapa', 'Quién atiende cada etapa, y desde y hasta qué monto']]],
   ['proceso', 'Tiempos', [
-    ['tiempos', 'Tiempos y alertas', 'Plazo de cada etapa y cuándo avisar'],
+    ['tiempos', 'Tiempos y alertas', 'Plazo general de cada etapa y cuándo avisar'],
+    ['semaforo', 'Tiempos y semáforo por tipo', 'Plazo propio de cada tipo de operación y en qué momento cambia de color'],
     ['horario', 'Horario de operación', 'Días y horas en que corre el reloj', { pend: CFG_PROPUESTA }]]],
   ['proceso', 'Autorización y control', [
     ['reglas', 'Reglas de autorización', 'Firmas y roles según negocio y monto', { pend: CFG_PROPUESTA }],
     ['excepciones', 'Excepciones por persona', 'Montos o negocios especiales de una persona', { pend: CFG_PROPUESTA }],
     ['cautelares', 'Listas cautelares', 'Qué listas se consultan y cuándo', { pend: 'No aparece en la configuración actual. Falta definir dónde se administra y con qué porcentaje de parecido avisa.' }]]],
   ['proceso', 'Automatizaciones', [
-    ['asignacion', 'Asignación automática', 'A quién le llega cada tarea sin que alguien la reparta', { pend: CFG_PROPUESTA }],
-    ['notificaciones', 'Notificaciones automáticas', 'Qué evento avisa, a quién y por qué medio', { pend: CFG_PROPUESTA }],
+    ['asignacion', 'Asignación automática', 'A quién le llega cada tarea y qué pasa si se vence', { aviso: 'Hoy se aplica a los comprobantes contables: reparte entre quienes pueden atender la etapa y, si se vence, la pasa a otra persona. En los demás módulos es una propuesta.' }],
+    ['notificaciones', 'Notificaciones automáticas', 'Qué evento avisa y a quién', { aviso: 'Los avisos llegan solo dentro de la plataforma.' }],
     ['programadas', 'Operaciones programadas', 'Lo que se crea solo en una fecha, como arriendos y servicios', { pend: CFG_PROPUESTA }]]],
   ['terceros', 'Reglas de vinculación', [
     ['lineas', 'Líneas de negocio', 'Parte del negocio en la que participa un tercero', { aviso: 'Las líneas de negocio se cargan con un proceso técnico. Aquí solo se consultan.' }],
@@ -131,6 +150,7 @@ const CFG_LISTAS = [
   ['Tipo de persona', 'PERSON_TYPE', false, [], 'Natural|Jurídica|Fideicomiso'],
   ['Tipo de sociedad', 'COMPANY_TYPE', true, [], 'S.A.S.|S.A.|Ltda.|Comandita por Acciones|Comandita Simple|Colectiva|Sucursal de sociedad extranjera|Empresa unipersonal|Cooperativa|Fundación / ESAL|Entidad pública|Otra']
 ];
+const cfgSiEnLinea = (k, t, x = {}) => cfgCampo(k, t, 'si', { enLinea: 1, ...x });
 const cfgValoresLista = n => CFG_LISTAS.find(l => l[0] === n)[4].split('|').map(v => v.split('=')[0]);
 const cfgClave = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
 
@@ -298,18 +318,18 @@ const CFG_TABLAS = {
   /* ---- Flujos y automatizaciones: propuestas de la maqueta, pendientes de definición ---- */
   flujos: {
     nombre: 'Flujos por módulo', nuevo: 'Nuevo flujo', estado: 1, filtros: ['modulo'],
-    campos: [cfgCampo('modulo', 'Módulo', 'lista', { req: 1, ops: ['Pagos', 'Créditos', 'Compras', 'Contratos'] }), cfgCampo('nombre', 'Flujo', 'texto', { req: 1, max: 80, principal: 1, unico: 1 }), cfgCampo('version', 'Versión', 'numero', { req: 1, min: 1, max: 99, inicial: 1 }), cfgCampo('inicia', 'Cómo inicia', 'lista', { req: 1, ops: ['Registro manual', 'Portal de proveedores', 'Programación', 'Otra aplicación'] })],
-    filas: [['Pagos', 'Pago a proveedores', 1, 'Portal de proveedores'], ['Créditos', 'Otorgamiento de crédito', 1, 'Registro manual'], ['Compras', 'Compra con cotizaciones', 1, 'Registro manual'], ['Contratos', 'Elaboración y firma', 1, 'Registro manual']]
+    campos: [cfgCampo('modulo', 'Módulo', 'lista', { req: 1, ops: ['Pagos', 'Comprobantes', 'Créditos', 'Compras', 'Contratos'] }), cfgCampo('nombre', 'Flujo', 'texto', { req: 1, max: 80, principal: 1, unico: 1 }), cfgCampo('version', 'Versión', 'numero', { req: 1, min: 1, max: 99, inicial: 1 }), cfgCampo('inicia', 'Cómo inicia', 'lista', { req: 1, ops: ['Registro manual', 'Portal de proveedores', 'Programación', 'Otra aplicación'] })],
+    filas: [['Pagos', 'Pago a proveedores', 1, 'Portal de proveedores'], ['Comprobantes', 'Comprobantes contables', 1, 'Registro manual'], ['Créditos', 'Otorgamiento de crédito', 1, 'Registro manual'], ['Compras', 'Compra con cotizaciones', 1, 'Registro manual'], ['Contratos', 'Elaboración y firma', 1, 'Registro manual']]
   },
   asignacion: {
     nombre: 'Asignación automática', nuevo: 'Nueva regla de asignación', estado: 1, filtros: ['modulo'],
-    campos: [cfgCampo('modulo', 'Módulo', 'lista', { req: 1, ops: ['Pagos', 'Créditos', 'Compras', 'Contratos'] }), cfgCampo('cuando', 'Cuándo', 'texto', { req: 1, max: 120, principal: 1 }), cfgCampo('grupo', 'Grupo que recibe', 'texto', { req: 1, max: 60 }), cfgCampo('reparto', 'Cómo reparte', 'lista', { req: 1, ops: ['Menor carga', 'Por turnos', 'Persona fija'] })],
-    filas: [['Pagos', 'Llega una factura', 'Cuentas por pagar', 'Menor carga'], ['Pagos', 'La operación queda autorizada', 'Tesorería', 'Menor carga'], ['Créditos', 'Llega una solicitud', 'Análisis de crédito', 'Por turnos'], ['Contratos', 'El borrador está listo', 'Jurídica', 'Persona fija']]
+    campos: [cfgCampo('modulo', 'Módulo', 'lista', { req: 1, ops: ['Pagos', 'Comprobantes', 'Créditos', 'Compras', 'Contratos'] }), cfgCampo('cuando', 'Cuándo', 'texto', { req: 1, max: 120, principal: 1 }), cfgCampo('grupo', 'Grupo que recibe', 'texto', { req: 1, max: 60 }), cfgCampo('reparto', 'Cómo reparte', 'lista', { req: 1, ops: ['Menor carga', 'Por turnos', 'Persona fija'] }), cfgCampo('vence', 'Si se vence', 'lista', { req: 1, inicial: 'Avisar para reasignar', ops: ['Avisar para reasignar', 'Reasignar automáticamente'] })],
+    filas: [['Comprobantes', 'Un comprobante llega a una etapa', 'Quienes pueden atender la etapa', 'Menor carga', 'Reasignar automáticamente', { clave: 'comprobantes' }], ['Pagos', 'Llega una factura', 'Cuentas por pagar', 'Menor carga', 'Avisar para reasignar'], ['Pagos', 'La operación queda autorizada', 'Tesorería', 'Menor carga', 'Avisar para reasignar'], ['Créditos', 'Llega una solicitud', 'Análisis de crédito', 'Por turnos', 'Avisar para reasignar'], ['Contratos', 'El borrador está listo', 'Jurídica', 'Persona fija', 'Avisar para reasignar']]
   },
   notificaciones: {
-    nombre: 'Notificaciones automáticas', nuevo: 'Nueva notificación', estado: 1, filtros: ['medio'],
-    campos: [cfgCampo('evento', 'Evento', 'texto', { req: 1, max: 120, principal: 1 }), cfgCampo('para', 'Para', 'texto', { req: 1, max: 80 }), cfgCampo('medio', 'Medio', 'lista', { req: 1, ops: ['Plataforma', 'Correo', 'Plataforma y correo'] }), cfgCampo('repite', 'Se repite', 'si')],
-    filas: [['Una tarea entra en advertencia', 'Responsable', 'Plataforma y correo', true], ['Una tarea se vence', 'Jefatura', 'Plataforma y correo', false], ['Se confirma un pago', 'Proveedor', 'Correo', false], ['Falta una firma', 'Quien autoriza', 'Correo', true]]
+    nombre: 'Notificaciones automáticas', nuevo: 'Nueva notificación', estado: 1, filtros: ['nivel'],
+    campos: [cfgCampo('evento', 'Evento', 'texto', { req: 1, max: 120, principal: 1 }), cfgCampo('para', 'Para', 'texto', { req: 1, max: 80 }), cfgCampo('nivel', 'Nivel', 'lista', { req: 1, ops: ['Informativa', 'Advertencia', 'Crítica'] }), cfgCampo('repite', 'Se repite', 'si')],
+    filas: [['Le asignan una tarea', 'Responsable', 'Informativa', false], ['Una tarea entra en advertencia', 'Responsable', 'Advertencia', true], ['Una tarea se vence', 'Responsable y jefatura', 'Crítica', false], ['Se reasigna una tarea', 'Quien la recibe y quien la tenía', 'Informativa', false], ['Le devuelven una tarea', 'Quien debe corregir', 'Advertencia', false], ['Se cierra una tarea', 'Quien la inició', 'Informativa', false], ['Falta una firma', 'Quien autoriza', 'Advertencia', true]]
   },
   programadas: {
     nombre: 'Operaciones programadas', nuevo: 'Nueva programación', estado: 1, filtros: ['cada'],
@@ -317,9 +337,10 @@ const CFG_TABLAS = {
     filas: [['Arriendo sala de ventas', 'Pago con contrato', 'Mensual', 1, '2027-01-04'], ['Vigilancia Torre A', 'Pago sin contrato ni presupuesto', 'Quincenal', 15, '2026-12-30'], ['Energía oficina principal', 'Servicios públicos', 'Mensual', 20, '2026-12-18']]
   },
   etapas: {
-    nombre: 'Etapas del flujo', nuevo: 'Nueva etapa', estado: 1, orden: ['orden', 'asc'],
-    campos: [cfgCampo('orden', 'Orden', 'texto', { req: 1, max: 4, unico: 1 }), cfgCampo('etapa', 'Etapa', 'texto', { req: 1, principal: 1 }), cfgCampo('cuando', 'Cuándo aplica', 'texto', { req: 1, max: 120 }), cfgCampo('reasignar', 'Permite reasignar', 'si')],
-    filas: [['1', 'Registro', 'Siempre', true], ['2', 'Complemento', 'Siempre', true], ['2a', 'Revisión de cumplimiento', 'Solo si hay coincidencia en listas cautelares', false], ['3', 'Autorización', 'Si el tipo de operación la pide', false], ['4', 'Pago', 'Siempre, en tesorería', true]]
+    nombre: 'Etapas del flujo', nuevo: 'Nueva etapa', estado: 1, orden: ['flujo', 'asc'], luego: 'orden', filtros: ['flujo'],
+    campos: [cfgCampo('flujo', 'Flujo', 'lista', { req: 1, ops: CFG_FLUJOS_ETAPA, inicial: CFG_FLUJO_COMPROBANTE }), cfgCampo('orden', 'Orden', 'texto', { req: 1, max: 4, unico: 'flujo', ayuda: 'Para ponerla entre la 2 y la 3 use 2a.' }), cfgCampo('etapa', 'Etapa', 'texto', { req: 1, max: 60, principal: 1, unico: 'flujo' }), cfgCampo('cuando', 'Cuándo aplica', 'texto', { req: 1, max: 120 }), cfgCampo('reasignar', 'Permite reasignar', 'si')],
+    filas: [...[['1', 'Registro', 'Siempre', true], ['2', 'Complemento', 'Siempre', true], ['2a', 'Revisión de cumplimiento', 'Solo si hay coincidencia en listas cautelares', false], ['3', 'Autorización', 'Si el tipo de operación la pide', false], ['4', 'Pago', 'Siempre, en tesorería', true]].map(f => [CFG_FLUJO_PAGO, ...f]),
+      ...[['1', 'Elaboración', 'Siempre', true], ['2', 'Revisión', 'Si el tipo de comprobante la pide', true], ['3', 'Autorización', 'Si el tipo de comprobante la pide', true], ['4', 'Contabilización', 'Siempre, la hace el sistema', false]].map((f, i) => [CFG_FLUJO_COMPROBANTE, ...f, { clave: ['elaboracion', 'revision', 'autorizacion', 'contabilizacion'][i] }])]
   },
   horario: {
     nombre: 'Horario de operación', nuevo: 'Nueva franja', estado: 1,
@@ -332,9 +353,77 @@ const CFG_TABLAS = {
     filas: [['Todos', 0, 10000000, 1, 'Autorizador del negocio'], ['Todos', 10000001, '', 2, 'Autorizador del negocio y jefatura de operaciones'], ['Fiducia de inversión', 500000001, '', 3, 'Autorizador, jefatura y gerencia (obligatorio)'], ['Servicios públicos', 0, '', 0, 'No requiere']]
   },
   'roles-etapa': {
-    nombre: 'Roles por etapa', nuevo: 'Nuevo rol por etapa', estado: 1, filtros: ['etapa'],
-    campos: [cfgCampo('etapa', 'Etapa', 'lista', { req: 1, ref: ['etapas', 'etapa', ['etapa']] }), cfgCampo('rol', 'Rol', 'texto', { req: 1, principal: 1 }), cfgMonto('monto', 'Monto máximo', { ayuda: 'Vacío significa sin tope.' }), cfgCampo('reparto', 'Reparto', 'texto', { req: 1, max: 120 })],
-    filas: [['Registro', 'Analista de operaciones', '', 'Menor carga'], ['Complemento', 'Analista de operaciones', '', 'Menor carga, distinto de quien registró'], ['Autorización', 'Autorizador del negocio', 10000000, 'Todos a la vez'], ['Autorización', 'Jefatura de operaciones', 500000000, 'Todos a la vez'], ['Pago', 'Tesorería', '', 'Según liquidez y prioridad']]
+    nombre: 'Roles por etapa', nuevo: 'Nuevo rol por etapa', estado: 1, orden: ['flujo', 'asc'], filtros: ['flujo', 'etapa'],
+    campos: [cfgCampo('flujo', 'Flujo', 'lista', { req: 1, ops: CFG_FLUJOS_ETAPA, inicial: CFG_FLUJO_COMPROBANTE }), cfgCampo('etapa', 'Etapa', 'lista', { req: 1, principal: 1, ref: ['etapas', 'etapa', ['etapa']], dep: ['flujo', 'flujo'] }), cfgCampo('rol', 'Rol', 'lista', { req: 1, ops: CFG_NOMBRES_ROL }), cfgMonto('minimo', 'Monto mínimo', { vacio: 'Sin mínimo', ayuda: 'Vacío significa sin mínimo.' }), cfgMonto('monto', 'Monto máximo', { vacio: 'Sin tope', ayuda: 'Vacío significa sin tope.' }), cfgCampo('reparto', 'Reparto', 'lista', { req: 1, inicial: 'Menor carga', ops: ['Menor carga', 'Por turnos', 'Todos a la vez'] })],
+    filas: [...[['Registro', 'Analista', '', '', 'Menor carga'], ['Complemento', 'Analista', '', '', 'Menor carga'], ['Autorización', 'Autorización', '', '', 'Todos a la vez'], ['Autorización', 'Jefatura', 10000001, 500000000, 'Todos a la vez'], ['Pago', 'Tesorería', '', '', 'Menor carga']].map(f => [CFG_FLUJO_PAGO, ...f]),
+      ...[['Elaboración', 'Analista', '', '', 'Menor carga'], ['Revisión', 'Analista', '', '', 'Menor carga'], ['Autorización', 'Autorización', '', '', 'Menor carga'], ['Autorización', 'Jefatura', 5000000, '', 'Menor carga']].map(f => [CFG_FLUJO_COMPROBANTE, ...f])]
+  },
+  /* ---- Sesión del 28-dic-2026 ---- */
+  'tipos-comprobante': {
+    nombre: 'Tipos de comprobante', nuevo: 'Nuevo tipo de comprobante', estado: 1, filtros: ['tipo', 'nivel'],
+    aviso: 'Un nivel: deje marcada solo Revisión o solo Autorización. El cambio rige para los comprobantes que se envíen desde ese momento.',
+    campos: [cfgCampo('codigo', 'Código', 'texto', { req: 1, unico: 1, fijo: 1, patron: '^\\d{4}$', ayuda: 'Cuatro dígitos.' }), cfgCampo('descripcion', 'Descripción', 'texto', { req: 1, max: 100, principal: 1 }), cfgCampo('tipo', 'Tipo', 'lista', { req: 1, col: false, inicial: 'Manual', ops: ['Manual', 'Automático'] }), cfgCampo('modulo', 'Módulo', 'lista', { req: 1, col: false, ref: ['modulos', 'modulo', ['modulo']] }), cfgCampo('uso', 'Uso', 'lista', { req: 1, col: false, inicial: 'General', ops: ['General', 'Apertura', 'Ajuste', 'Anulación', 'Cierre'] }),
+      cfgCampo('nivel', 'Control', 'texto', { form: false, calc: 'nivelesControl' }), cfgSiEnLinea('revision', 'Revisión', { si: ['tipo', ['Manual']] }), cfgSiEnLinea('autorizacion', 'Autorización', { si: ['tipo', ['Manual']] }), cfgSiEnLinea('misma', 'Misma persona', { si: ['tipo', ['Manual']], ayuda: 'Activo: si su rol atiende la etapa, la tarea le queda a quien elaboró el comprobante. Inactivo: siempre va a otra persona.' }), cfgCampo('plazo', 'Plazo (min)', 'numero', { req: 1, min: 5, max: 1440, inicial: 120, ayuda: 'Minutos para atender cada etapa.' }), cfgCampo('anulacion', 'Comprobante de anulación', 'lista', { col: false, ref: ['tipos-comprobante', 'codigo', ['codigo', 'descripcion']], soloSi: ['uso', 'Anulación'], activos: 1, ayuda: 'Opcional. Sin él, sus comprobantes no se pueden anular.' })],
+    filas: [['0001', 'Comprobante general', 'Manual', 'Contabilidad', 'General', '', true, true, false, 120, '0009'], ['0002', 'Causación de gastos', 'Manual', 'Contabilidad', 'General', '', false, true, false, 120, '0009'], ['0003', 'Reclasificación de cuentas', 'Manual', 'Contabilidad', 'Ajuste', '', false, false, false, 60, '0009'], ['0004', 'Ajuste menor', 'Manual', 'Contabilidad', 'Ajuste', '', true, false, true, 60, ''], ['0005', 'Provisión mensual', 'Automático', 'Contabilidad', 'Cierre', '', false, false, false, 120, ''], ['0009', 'Anulación de comprobante', 'Manual', 'Contabilidad', 'Anulación', '', true, true, false, 60, '']]
+  },
+  complemento: {
+    nombre: 'Complemento por tipo', sinNuevo: 'Hay una fila por cada tipo de operación.', sinEliminar: 'Hay una fila por cada tipo de operación.',
+    aviso: 'La cuenta de origen y la fecha de pago van siempre. Lo demás puede ser obligatorio, opcional o no pedirse.',
+    campos: [cfgCampo('tipo', 'Tipo de operación', 'texto', { fijo: 1, calculado: 1, principal: 1 }), ...CFG_COMPLEMENTO.map(([k, t]) => cfgCampo(k, t, 'lista', { req: 1, ops: ['Obligatorio', 'Opcional', 'No pide'] }))],
+    filas: [['Pago sin contrato ni presupuesto', 'OOONP', 'PSC'], ['Pago con contrato', 'OOOPP', 'PCO'], ['Pago con contrato y presupuesto', 'OOOOP', 'PCP'], ['Anticipo', 'OOOPP', 'ANT'], ['Legalización de anticipo', 'OOPPP', 'LEG'], ['Servicios públicos', 'NNONP', 'SPU'], ['Giro sin factura', 'OOOOP', 'GIR']].map(([t, r, clave]) => [t, ...[...r].map(x => ({ O: 'Obligatorio', P: 'Opcional', N: 'No pide' })[x]), { clave }])
+  },
+  semaforo: {
+    nombre: 'Tiempos y semáforo por tipo', sinNuevo: 'Hay una fila por cada tipo de operación.', sinEliminar: 'Hay una fila por cada tipo de operación.',
+    aviso: 'Todo en minutos. «General» usa el valor de Tiempos y alertas. Una devolución usa el plazo del paso al que vuelve. Informativa y Advertencia dicen cuánto antes de vencer cambia el semáforo; al vencer, pasa a crítica.',
+    campos: [cfgCampo('tipo', 'Tipo de operación', 'texto', { fijo: 1, calculado: 1, principal: 1 }), ...[['registro', 'Registro'], ['complemento', 'Complemento'], ['autorizacion', 'Autorización'], ['pagar', 'Pago']].map(([k, t]) => cfgCampo(k, t, 'numero', { min: 5, max: 1440, vacio: 'General' })), cfgCampo('informativa', 'Informativa', 'numero', { min: 2, max: 1440, vacio: 'General', ayuda: 'Minutos antes de vencer.' }), cfgCampo('advertencia', 'Advertencia', 'numero', { min: 1, max: 1440, vacio: 'General', ayuda: 'Minutos antes de vencer. Menor que la informativa.' })],
+    filas: [['Pago sin contrato ni presupuesto', '', '', '', '', '', '', 'PSC'], ['Pago con contrato', '', '', '', '', '', '', 'PCO'], ['Pago con contrato y presupuesto', '', '', '', '', '', '', 'PCP'], ['Anticipo', 20, 20, 20, 20, 10, 5, 'ANT'], ['Legalización de anticipo', '', '', '', '', '', '', 'LEG'], ['Servicios públicos', 10, 10, 10, 10, 5, 2, 'SPU'], ['Giro sin factura', 20, 20, 20, 20, 10, 5, 'GIR']].map(f => [...f.slice(0, 7), { clave: f[7] }])
+  },
+  modulos: {
+    nombre: 'Módulos de ORION', nuevo: 'Nuevo módulo', orden: ['clase', 'desc'], luego: 'modulo', filtros: ['clase'], sinEliminar: 'Los módulos no se eliminan: se desactivan.',
+    campos: [cfgCampo('modulo', 'Módulo', 'texto', { req: 1, max: 60, unico: 1, principal: 1 }), cfgCampo('clase', 'Clase', 'lista', { req: 1, inicial: 'Se integra después', ops: ['Base', 'Se integra después'] }), cfgCampo('detalle', 'Qué incluye', 'texto', { req: 1, max: 160 }), cfgCampo('depende', 'Depende de', 'varios', { ref: ['modulos', 'modulo', ['modulo']] }), cfgSiEnLinea('activo', 'En uso')],
+    filas: [['General', 'Base', 'Parámetros, países, monedas y listas', [], true], ['Seguridad', 'Base', 'Personas, roles y permisos', [], true], ['Terceros', 'Base', 'Personas, empresas y sus cuentas', ['General'], true], ['Flujos y tareas', 'Base', 'Etapas, tiempos, bandeja y avisos', ['General', 'Seguridad'], true], ['Negocios', 'Se integra después', 'Tipos de negocio y fideicomisos', ['Terceros'], true], ['Contabilidad', 'Se integra después', 'Cuentas, comprobantes y saldos', ['Negocios', 'Flujos y tareas'], true], ['Pagos', 'Se integra después', 'Pago a proveedores de punta a punta', ['Contabilidad', 'Terceros'], true], ['Tesorería', 'Se integra después', 'Cuentas bancarias y conciliación', ['Contabilidad'], true], ['Compras', 'Se integra después', 'Cotizaciones y órdenes de compra', ['Terceros', 'Flujos y tareas'], true], ['Contratos', 'Se integra después', 'Elaboración, revisión y firma', ['Terceros', 'Flujos y tareas'], true], ['Créditos', 'Se integra después', 'Solicitud, análisis y desembolso', ['Contabilidad'], true], ['Facturación', 'Se integra después', 'Comisiones y facturas de venta', ['Contabilidad'], false], ['Fondos de inversión', 'Se integra después', 'Aportes, retiros y unidades', ['Contabilidad'], false]]
+  },
+  permisos: {
+    nombre: 'Permisos por rol', orden: ['modulo', 'asc'], filtros: ['modulo', 'cambio'], sinNuevo: 'Las funciones las define cada módulo.', sinEliminar: 'Las funciones las define cada módulo.',
+    campos: [cfgCampo('modulo', 'Módulo', 'texto', { fijo: 1, calculado: 1 }), cfgCampo('funcion', 'Función', 'texto', { fijo: 1, calculado: 1, principal: 1 }), ...CFG_ROLES.map(([k, t]) => cfgSiEnLinea(k, t)), cfgCampo('cambio', 'Valor', 'texto', { form: false, calc: 'permisoCambio' })],
+    // Módulo, función, roles con el permiso base (a analista, z autorización, j jefatura, t tesorería, g gerencia, u auditoría) y permiso que controla en la maqueta
+    filas: [['General', 'Consultar catálogos y parámetros', 'azjtgu'], ['General', 'Cambiar la configuración', 'jg', 'configurar'], ['General', 'Cambiar permisos de un rol', 'jg'], ['General', 'Confirmar cambios de otra persona', 'jg'],
+      ['Terceros', 'Consultar terceros', 'azjtgu'], ['Terceros', 'Vincular y actualizar terceros', 'aj'], ['Terceros', 'Cambiar cuentas bancarias', 'aj'],
+      ['Negocios', 'Consultar negocios', 'azjtgu'], ['Negocios', 'Crear y modificar negocios', 'j'], ['Negocios', 'Asignar negocios a personas', 'j'],
+      ['Pagos', 'Registrar operaciones', 'a', 'registrar'], ['Pagos', 'Completar la instrucción de pago', 'a', 'complementar'], ['Pagos', 'Autorizar operaciones', 'zj', 'autorizar'], ['Pagos', 'Confirmar pagos', 't', 'pagar'], ['Pagos', 'Reasignar y ver a todo el equipo', 'j', 'supervisar'], ['Pagos', 'Ver resultados y cumplimiento', 'g', 'analizar'],
+      ['Comprobantes', 'Elaborar y enviar comprobantes', 'a', 'cb-elaborar'], ['Comprobantes', 'Revisar comprobantes', 'aj', 'cb-revisar'], ['Comprobantes', 'Autorizar comprobantes', 'zj', 'cb-autorizar'], ['Comprobantes', 'Rechazar comprobantes', 'azj', 'cb-rechazar'], ['Comprobantes', 'Anular comprobantes', 'j'],
+      ['Consultas', 'Consultar movimientos y saldos', 'azjtgu'], ['Consultas', 'Consultar el historial', 'jgu'], ['Consultas', 'Generar reportes', 'azjtgu']
+    ].map(([m, f, r, clave = '']) => { const si = CFG_ROLES.map((_, i) => r.includes('azjtgu'[i])); return [m, f, ...si, '', { clave, base: si.map((x, i) => x ? CFG_ROLES[i][0] : '').filter(Boolean) }]; })
+  },
+  'doble-control': {
+    nombre: 'Funciones', nuevo: 'Nueva función', orden: ['modulo', 'asc'], filtros: ['modulo', 'cuando'],
+    campos: [cfgCampo('modulo', 'Módulo', 'texto', { req: 1, max: 60 }), cfgCampo('funcion', 'Función', 'texto', { req: 1, max: 120, principal: 1 }), cfgCampo('cuando', 'Cuándo', 'lista', { req: 1, inicial: 'Siempre', ops: ['Siempre', 'Solo casos sensibles'] }), cfgCampo('caso', 'Caso sensible', 'texto', { max: 120, exigeSensible: 1, ayuda: 'Qué lo hace sensible: un monto, un dato o un estado.' }), cfgSiEnLinea('exige', 'Pide confirmación')],
+    filas: [['General', 'Cambiar permisos de un rol', 'Solo casos sensibles', 'Autorizar, pagar o cambiar la configuración', false, { clave: 'permisos' }], ['Flujos', 'Cambiar la configuración de los flujos', 'Solo casos sensibles', 'Controles, roles y reglas de autorización', false, { clave: 'flujos' }], ['Pagos', 'Completar una operación que registró la misma persona', 'Siempre', '', true, { clave: 'registrar-complementar' }], ['Pagos', 'Reasignar varias operaciones a la vez', 'Siempre', '', false], ['Terceros', 'Cambiar la cuenta bancaria de un tercero', 'Siempre', '', false], ['Negocios', 'Crear o cerrar un negocio', 'Siempre', '', false], ['Comprobantes', 'Anular un comprobante', 'Solo casos sensibles', 'Valor desde $ 50.000.000', false]]
+  },
+  confirmaciones: {
+    nombre: 'Por confirmar', flujo: 'Cambio con doble aprobación', orden: ['cuando', 'desc'], filtros: ['estado'], sinNuevo: 'Aparecen solas cuando alguien pide un cambio que necesita confirmación.', sinEditar: 'Se confirma o se rechaza tal como se pidió.', sinEliminar: 'Quedan en el historial.',
+    campos: [cfgCampo('registro', 'Registro', 'texto', { principal: 1 }), cfgCampo('cambio', 'Qué cambia'), cfgCampo('pidio', 'Pedido por'), cfgCampo('cuando', 'Cuándo', 'momento'), cfgCampo('estado', 'Estado', 'estado', { ops: ['Pendiente de aprobación', 'Aprobado', 'Rechazado', 'Cancelado'] })],
+    filas: []
+  },
+  'tipos-negocio': {
+    nombre: 'Tipos de negocio', nuevo: 'Nuevo tipo de negocio', estado: 1, hijos: ['negocio-subtipos', 'negocio-variables', 'negocio-revisiones'],
+    campos: [cfgCampo('codigo', 'Código', 'texto', { req: 1, fijo: 1, unico: 1, mayus: 1, patron: '^[A-Z]{3}$', ayuda: 'Tres letras.' }), cfgCampo('nombre', 'Nombre', 'texto', { req: 1, max: 100, unico: 1, principal: 1 }), cfgCampo('variables', 'Variables activas', 'texto', { form: false, calc: 'variablesNegocio' }), cfgCampo('revisiones', 'Revisiones', 'texto', { form: false, calc: 'revisionesNegocio' }), cfgDescripcion(300)],
+    filas: [['INM', 'Inmobiliario', '', '', 'Proyectos de construcción y venta'], ['ADM', 'Administración y pagos', '', '', 'Recursos con destino definido'], ['INV', 'Inversión', '', '', 'Recursos para invertir'], ['GAR', 'Garantía', '', '', 'Bienes que respaldan una obligación']]
+  },
+  'negocio-subtipos': {
+    nombre: 'Subtipos', nuevo: 'Nuevo subtipo', padre: ['tipos-negocio', 'codigo'], estado: 1,
+    campos: [cfgCampo('codigo', 'Código', 'texto', { req: 1, max: 5, mayus: 1, unico: 1, fijo: 1, ej: '01', patron: '^[A-Z0-9]{1,5}$', ayuda: 'Hasta cinco letras o números. Único dentro del tipo.' }), cfgCampo('nombre', 'Nombre', 'texto', { req: 1, max: 100, unico: 1, principal: 1 })],
+    filas: [['INM', '01', 'Preventas'], ['INM', '02', 'Tierras y desarrollo'], ['ADM', '01', 'Administración de recursos'], ['ADM', '02', 'Fuente de pago'], ['INV', '01', 'Portafolio individual'], ['GAR', '01', 'Garantía hipotecaria']]
+  },
+  'negocio-variables': {
+    nombre: 'Variables', nuevo: 'Nueva variable', padre: ['tipos-negocio', 'codigo'],
+    campos: [cfgCampo('variable', 'Variable', 'texto', { req: 1, max: 80, unico: 1, principal: 1 }), cfgCampo('dato', 'Tipo de dato', 'lista', { req: 1, ops: ['Texto', 'Número', 'Valor', 'Fecha', 'Sí/No', 'Lista'] }), cfgSiEnLinea('usa', 'Activa', { inicial: true }), cfgSiEnLinea('obligatoria', 'Obligatoria')],
+    filas: [['Contrato', 'Texto', '1111'], ['Presupuesto', 'Valor', '1110'], ['Centro de costo', 'Lista', '1111'], ['Unidades inmobiliarias', 'Número', '1000'], ['Punto de equilibrio', 'Fecha', '1000'], ['Fideicomitentes', 'Lista', '1111'], ['Política de inversión', 'Lista', '0010'], ['Bien en garantía', 'Texto', '0001'], ['Permite anticipos', 'Sí/No', '1100']].flatMap(([v, d, en]) => ['INM', 'ADM', 'INV', 'GAR'].map((c, i) => [c, v, d, en[i] === '1', en[i] === '1' && ['Contrato', 'Fideicomitentes'].includes(v)]))
+  },
+  'negocio-revisiones': {
+    nombre: 'Etapas y revisiones', nuevo: 'Nueva revisión', padre: ['tipos-negocio', 'codigo'], orden: ['orden', 'asc'],
+    campos: [cfgCampo('orden', 'Orden', 'numero', { req: 1, min: 1, max: 99, inicial: 1 }), cfgCampo('revision', 'Etapa o revisión', 'texto', { req: 1, max: 80, principal: 1 }), cfgCampo('rol', 'Rol que la atiende', 'lista', { req: 1, ops: CFG_NOMBRES_ROL }), cfgSiEnLinea('usa', 'Activa', { inicial: true })],
+    filas: [['INM', 1, 'Revisión jurídica del lote', 'Jefatura', true], ['INM', 2, 'Punto de equilibrio', 'Gerencia', true], ['ADM', 1, 'Revisión del presupuesto', 'Jefatura', true], ['INV', 1, 'Revisión de la política de inversión', 'Gerencia', true], ['GAR', 1, 'Avalúo del bien', 'Jefatura', true]]
   },
   excepciones: {
     nombre: 'Excepciones por persona', nuevo: 'Nueva excepción', estado: 1,
@@ -422,4 +511,4 @@ const CFG_PRUEBAS = {
   }
 };
 
-export { cfgCampo, CFG_TIPOS, CFG_PROPUESTA, CFG_GRUPOS, CFG_PANTALLAS, CFG_PERSONA, cfgPais, cfgCodigoPais, cfgCodigoGuion, cfgPersona, cfgDescripcion, cfgMonto, CFG_DIAS, CFG_NO_BORRA, CFG_EXIGENCIAS, CFG_ESTADOS, cfgSimple, CFG_FLUJOS, CFG_NOMBRES_FLUJO, CFG_LISTAS, cfgValoresLista, cfgClave, CFG_TABLAS, CFG_PARAMETROS, CFG_PRUEBAS };
+export { cfgCampo, CFG_TIPOS, CFG_PROPUESTA, CFG_ROLES, CFG_NOMBRES_ROL, CFG_URGENCIAS, CFG_FLUJO_PAGO, CFG_FLUJO_COMPROBANTE, CFG_FLUJOS_ETAPA, CFG_COMPLEMENTO, CFG_GRUPOS, CFG_PANTALLAS, CFG_PERSONA, cfgPais, cfgCodigoPais, cfgCodigoGuion, cfgPersona, cfgDescripcion, cfgMonto, CFG_DIAS, CFG_NO_BORRA, CFG_EXIGENCIAS, CFG_ESTADOS, cfgSimple, CFG_FLUJOS, CFG_NOMBRES_FLUJO, CFG_LISTAS, cfgSiEnLinea, cfgValoresLista, cfgClave, CFG_TABLAS, CFG_PARAMETROS, CFG_PRUEBAS };

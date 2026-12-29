@@ -5,13 +5,24 @@ import { useNavigate } from 'react-router-dom';
 import { CierreBancario } from '@/components/CierreBancario/CierreBancario';
 import { EstadoVacio } from '@/components/EstadoVacio/EstadoVacio';
 import { Pagina } from '@/components/Pagina/Pagina';
-import { MOD_MODULOS, tareasDe, type Modulo, type Tarea } from '@/domain/modulos';
+import {
+  MOD_MODULOS,
+  tareasDe,
+  vencidasDelEquipo,
+  type Modulo,
+  type Tarea,
+} from '@/domain/modulos';
 import { useCatalogos, useJornada } from '@/hooks/usePagos';
 import { useUsuario } from '@/providers/SesionProvider';
 import { TablaBandeja } from './TablaBandeja';
 import './BandejaPage.css';
 
-const TIPOS: { id: Modulo | ''; nombre: string }[] = [{ id: '', nombre: 'Todos' }, ...MOD_MODULOS];
+type TipoTarea = Modulo | '' | 'equipo';
+const TIPOS: { id: TipoTarea; nombre: string }[] = [
+  { id: '', nombre: 'Todos' },
+  ...MOD_MODULOS,
+  { id: 'equipo', nombre: 'Vencidas del equipo' },
+];
 
 function saludo(ahora: number) {
   if (ahora < 720) return 'Buenos días';
@@ -30,7 +41,7 @@ function MisTareas() {
   const { usuarios } = useCatalogos();
   const { data } = useJornada();
   const navegar = useNavigate();
-  const [modulo, setModulo] = useState<Modulo | ''>('');
+  const [modulo, setModulo] = useState<TipoTarea>('');
 
   if (!data)
     return (
@@ -40,11 +51,20 @@ function MisTareas() {
     );
 
   const tareas = tareasDe(data, usuarios, usuario.id);
-  const deTipo = (l: Tarea[], m: Modulo | '') => (m ? l.filter((t) => t.modulo === m) : l);
-  const lista = deTipo(tareas, modulo);
-  const [titulo, detalle] = tareas.length
-    ? ['Nada de este tipo', 'Elija otro tipo a la izquierda o vea todos.']
-    : ['No tiene tareas pendientes', 'Le avisaremos cuando le asignen una.'];
+  const equipo = vencidasDelEquipo(data, usuarios, usuario.id, usuario.esJefe);
+  const deTipo = (m: TipoTarea): Tarea[] => {
+    if (m === 'equipo') return equipo;
+    return m ? tareas.filter((t) => t.modulo === m) : tareas;
+  };
+  const lista = deTipo(modulo);
+  const vacio = () => {
+    if (modulo === 'equipo')
+      return ['Su equipo está al día', 'Aquí aparece lo que se vence a cargo de otra persona.'];
+    return tareas.length
+      ? ['Nada de este tipo', 'Elija otro tipo a la izquierda o vea todos.']
+      : ['No tiene tareas pendientes', 'Le avisaremos cuando le asignen una.'];
+  };
+  const [titulo, detalle] = vacio();
 
   return (
     <Pagina
@@ -72,7 +92,7 @@ function MisTareas() {
         <nav className="correo__tipos" aria-label="Tipo de tarea">
           <ul>
             {TIPOS.map((t) => (
-              <li key={t.id}>
+              <li key={t.id} className={t.id === 'equipo' ? 'correo__equipo' : undefined}>
                 <button
                   type="button"
                   className="correo__tipo"
@@ -84,7 +104,7 @@ function MisTareas() {
                     aria-hidden="true"
                   />
                   <span>{t.nombre}</span>
-                  <b>{deTipo(tareas, t.id).length}</b>
+                  <b>{deTipo(t.id).length}</b>
                 </button>
               </li>
             ))}
@@ -94,9 +114,16 @@ function MisTareas() {
           <h2 id="titulo-tareas" className="solo-lector">
             {TIPOS.find((t) => t.id === modulo)?.nombre}
           </h2>
+          {modulo === 'equipo' && lista.length > 0 && (
+            <p className="correo__nota">
+              {usuario.esJefe
+                ? 'Se vencieron a cargo de otra persona. Reasígnelas o envíe un recordatorio.'
+                : 'Se vencieron a cargo de alguien de su equipo. Puede tomarlas.'}
+            </p>
+          )}
           {lista.length ? (
             // Al cambiar de tipo se empieza sin filtros ni selección
-            <TablaBandeja key={modulo} tareas={lista} />
+            <TablaBandeja key={modulo} tareas={lista} equipo={modulo === 'equipo'} />
           ) : (
             <EstadoVacio titulo={titulo} detalle={detalle} />
           )}

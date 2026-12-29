@@ -364,6 +364,26 @@ label.bandeja__casilla:hover {
 .correo__punto--contratos {
   --tipo: #7a5af0;
 }
+.correo__punto--comprobantes {
+  --tipo: #4b6a88;
+}
+.correo__equipo {
+  margin-top: var(--orion-e2);
+  padding-top: var(--orion-e2);
+  border-top: 0.0625rem solid var(--orion-borde);
+}
+.correo__nota {
+  margin-bottom: var(--orion-e3);
+  color: var(--orion-tinta2);
+  font-size: 0.875rem;
+}
+.bandeja__a-cargo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--orion-tinta2);
+  font-size: 0.75rem;
+}
 .correo__lista {
   min-width: 0;
   padding: var(--orion-e2) var(--orion-e5) var(--orion-e5);
@@ -415,6 +435,12 @@ label.bandeja__casilla:hover {
   .correo__tipos ul {
     position: static;
     display: flex;
+  }
+  .correo__equipo {
+    margin-top: 0;
+    padding: 0 0 0 var(--orion-e2);
+    border-top: 0;
+    border-left: 0.0625rem solid var(--orion-borde);
   }
   .correo__tipo {
     gap: var(--orion-e2);

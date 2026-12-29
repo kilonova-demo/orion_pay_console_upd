@@ -1,7 +1,9 @@
 /** Tipos de datos.js, que se copia de la versión HTML con herramientas/sincronizar.cjs. */
-import type { Plazo, Tiempos, UsuarioId } from '@/types/pagos';
+import type { Plazo, Presencia, Tiempos, Urgencia, UsuarioId } from '@/types/pagos';
+import type { Valores } from '../configuracion/tipos';
 import type {
   Columna,
+  ContextoTareas,
   DatosConsulta,
   GrupoOpciones,
   IdConsulta,
@@ -13,7 +15,7 @@ import type {
 } from './tipos';
 
 export const MOD_MODULOS: { id: Modulo; nombre: string }[];
-export const MOD_ETAPAS: Record<Exclude<Modulo, 'pagos'>, string[]>;
+export const MOD_ETAPAS: Record<Exclude<Modulo, 'pagos' | 'comprobantes'>, string[]>;
 export const MOD_PENDIENTE: string;
 export const MOD_VENCE: [string, string, number[]][];
 export const MOD_CONSULTAS: GrupoOpciones[];
@@ -25,12 +27,50 @@ export function modPlazo(
   duracion: (minutos: number) => string,
 ): Plazo;
 export function modVerbo(t: TareaModulo): string;
+export function cbTipo(t: TareaModulo): Valores;
+export function cbNombreTipo(t: TareaModulo): string;
+/** Etapas de una tarea: las de su módulo o las de su propio recorrido. */
+export function modEtapas(t: TareaModulo): string[];
+/** Qué más puede hacer quien la tiene, además de aprobar. */
+export function modAcciones(t: TareaModulo): Resolucion[];
+/** A quién se le puede pasar una tarea. */
+export function modRelevos(t: TareaModulo, gente: ContextoTareas['gente']): UsuarioId[];
+export function modReasignar(
+  t: TareaModulo,
+  a: UsuarioId,
+  u: UsuarioId,
+  h: number,
+  nombre: ContextoTareas['nombre'],
+): void;
+/** Lo que se acaba de vencer. `a` vacío: solo se avisó para reasignar. */
+export function modVencidas(
+  tareas: TareaModulo[],
+  ahora: number,
+  ctx: ContextoTareas,
+): { t: TareaModulo; de: UsuarioId; a: UsuarioId }[];
+export function modResultado(
+  t: TareaModulo,
+  como: Resolucion,
+  nombre: ContextoTareas['nombre'],
+): [titulo: string, detalle: string];
+export function modUrgencia(o: { urgencia?: Urgencia }): Urgencia;
+export function modPesoUrgencia(o: { urgencia?: Urgencia }): number;
+export function modNombreUrgencia(u: Urgencia): string;
+export function modPresencia(inicio: number): Presencia;
+/** La otra persona que lo tiene abierto, si la hay. */
+export function modAbiertaPor(
+  presencia: Presencia,
+  id: string,
+  u: UsuarioId,
+  ahora: number,
+): Presencia[string] | null | undefined;
 export function modResolver(
   t: TareaModulo,
   como: Resolucion,
   nota: string,
   u: UsuarioId,
   h: number,
+  ctx: ContextoTareas,
 ): string;
 export function modFiltrar(
   grupos: GrupoOpciones[],
