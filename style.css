@@ -1344,7 +1344,38 @@ th[aria-sort] { padding: 0; }
 .campos-registro { align-items: start; }
 .campos-registro__seccion, .campo--ancho { grid-column: 1 / -1; }
 .campos-registro .campos-registro__seccion { margin: var(--e-2) 0 0; }
-.campo--si { align-self: center; }
+/* Casillas en columnas iguales: las seguidas comparten renglón */
+.casillas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); gap: var(--e-3) var(--e-4); align-items: start; }
+.casillas .casilla { min-height: 2rem; }
+.casillas .campo__ayuda { margin: 0 0 0 calc(1.125rem + var(--e-2)); }
+.casilla input[type="checkbox"] { flex: none; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--acento); }
+.campo__bloqueo { display: flex; align-items: flex-start; gap: var(--e-1); }
+.campo__bloqueo .ico { flex: none; margin-top: .125rem; }
+.campos-registro > .mensaje { margin: 0; }
+.campos-registro :disabled { opacity: .7; cursor: not-allowed; }
+
+/* Grillas dentro de un formulario: niveles y clasificaciones */
+.dialogo:has(.dialogo__form--amplio) { width: min(64rem, calc(100vw - 2rem)); }
+.grilla__tabla { width: 100%; border-collapse: collapse; }
+.grilla__tabla th { padding: var(--e-2) var(--e-3); background: var(--acento-suave); font-size: .8125rem; font-weight: 600; text-align: left; white-space: nowrap; }
+.grilla__tabla td { padding: var(--e-2) var(--e-3); border-top: .0625rem solid var(--borde); vertical-align: middle; }
+.grilla__tabla :is(input[type="text"], select) { width: 100%; min-width: 7rem; }
+.grilla__numero input[type="text"] { min-width: 4rem; max-width: 5rem; }
+.grilla__si input { width: 1.25rem; height: 1.25rem; accent-color: var(--acento); }
+.grilla__quitar { width: 3rem; text-align: right; }
+.grilla__pregunta td > span { margin-right: var(--e-4); font-weight: 500; }
+.grilla__pregunta .boton + .boton { margin-left: var(--e-2); }
+.grilla__pie { margin-top: var(--e-3); }
+.grilla__resumen { margin-top: var(--e-3); }
+.dialogo__pie p[role="alert"] { margin-right: auto; align-self: center; font-weight: 600; }
+
+/* Cuentas y centros: el código se sangra según su nivel */
+.rama { white-space: nowrap; }
+.rama--1 { padding-left: 2rem !important; } .rama--2 { padding-left: 3.25rem !important; } .rama--3 { padding-left: 4.5rem !important; } .rama--4 { padding-left: 5.75rem !important; } .rama--5 { padding-left: 7rem !important; }
+.rama__abrir { display: inline-grid; width: 1.75rem; height: 1.75rem; vertical-align: middle; }
+.rama__abrir .ico { transition: rotate .15s; }
+.rama__abrir[aria-expanded="true"] .ico { rotate: 90deg; }
+.rama__hueco { display: inline-block; width: 1.75rem; }
 .campo legend { font-size: .8125rem; font-weight: 500; }
 .prueba__nota { margin-bottom: var(--e-4); }
 #prueba-resultado { margin-top: var(--e-4); }

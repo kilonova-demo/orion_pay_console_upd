@@ -48,8 +48,8 @@ function Editor({ registro: r, ingles }: { registro: Registro; ingles: boolean }
           setError('');
           if (restaura) setTexto(original);
           notification.success({
-            message: restaura ? 'Mensaje original restaurado' : 'Mensaje guardado',
-            description: 'El cambio quedó en la historia.',
+            message: 'Proceso Exitoso.',
+            description: `${restaura ? 'Se restauró el mensaje original.' : 'Se guardó el mensaje.'} El cambio quedó en la historia.`,
           });
         },
         onError: (e) => setError(e instanceof ErrorValidacion ? e.errores.texto : e.message),

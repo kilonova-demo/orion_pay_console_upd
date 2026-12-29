@@ -3,6 +3,7 @@ import type { Registro, Transicion } from '@/domain/configuracion';
 import { hora } from '@/domain/formato';
 import { useCatalogos, useConfiguracion } from '@/hooks/usePagos';
 import { useUsuario } from '@/providers/SesionProvider';
+import { GrillaLectura } from './GrillaFormulario';
 import './FichaRegistro.css';
 
 export const EstadoFlujo = ({ estado }: { estado: string }) => (
@@ -17,8 +18,9 @@ export function FichaRegistro({ tabla, registro: r }: { tabla: string; registro:
   const { nombreDe } = useCatalogos();
   if (!cfg) return null;
   const vistos = new Set<string>();
-  const campos = cfg
-    .campos(tabla, r.p)
+  const todos = cfg.campos(tabla, r.p);
+  const campos = todos
+    .filter((c) => c.tipo !== 'grilla' && !c.oculto)
     .filter((c) => !['otros', 'capturado'].includes(c.k) && cfg.aplica(c, r.v))
     .filter((c) => !vistos.has(c.t) && vistos.add(c.t));
   return (
@@ -40,6 +42,11 @@ export function FichaRegistro({ tabla, registro: r }: { tabla: string; registro:
             ),
         }))}
       />
+      {todos
+        .filter((c) => c.tipo === 'grilla')
+        .map((c) => (
+          <GrillaLectura key={c.k} tabla={tabla} campo={c} valores={r.v} n={r.n} />
+        ))}
       {r.hist.length > 0 && (
         <>
           <h3 className="ficha-registro__titulo">Historial de cambios</h3>

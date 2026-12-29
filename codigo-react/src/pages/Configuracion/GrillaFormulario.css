@@ -1,0 +1,44 @@
+.grilla__marco {
+  margin-bottom: var(--orion-e3);
+  overflow-x: auto;
+  border-radius: var(--orion-radio-m);
+}
+.grilla__tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+.grilla__tabla th {
+  padding: var(--orion-e2) var(--orion-e3);
+  background: var(--orion-panel2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.grilla__tabla td {
+  padding: var(--orion-e2) var(--orion-e3);
+  border-top: 0.0625rem solid var(--orion-borde);
+}
+.grilla__celda {
+  display: block;
+  min-width: 2rem;
+}
+.grilla__lista.ant-select {
+  width: 100%;
+  min-width: 10rem;
+}
+.grilla__numero.ant-input {
+  width: 4.5rem;
+}
+.grilla__quitar {
+  width: 3rem;
+}
+.grilla__nota {
+  margin-bottom: 0;
+}
+.grilla__resumen {
+  margin-top: var(--orion-e3);
+}
+.grilla__titulo {
+  margin: var(--orion-e5) 0 var(--orion-e3);
+}

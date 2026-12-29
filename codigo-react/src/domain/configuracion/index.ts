@@ -2,7 +2,8 @@
  * Configuración: una sola entrada en el menú y tres tipos (General, Flujos y automatizaciones, y Terceros).
  * Las pantallas, sus tablas y sus campos se definen en datos.js, que comparten las dos versiones.
  */
-import { CFG_PANTALLAS } from './datos';
+import { CFG_PANTALLAS, CFG_PRUEBAS } from './datos';
+import type { AccionPropia, ClavePrueba } from './tipos';
 
 export * from './tipos';
 export {
@@ -14,6 +15,11 @@ export {
   CFG_TIPOS,
   CFG_URGENCIAS,
 } from './datos';
+
+/** Las pruebas abren un formulario que calcula; las demás acciones propias hacen algo. */
+export const esPrueba = (
+  x: [ClavePrueba | AccionPropia, string, string],
+): x is [ClavePrueba, string, string] => x[0] in CFG_PRUEBAS;
 
 export const FAVORITOS_INICIALES = ['tipologias', 'tiempos', 'parametros', 'monedas'];
 export const RECIENTES_INICIALES = ['festivos', 'mensajes', 'terceros'];

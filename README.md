@@ -26,6 +26,11 @@ La entrada es la corporativa. Para ver las otras dos propuestas, agregue `?intro
 
 ## Novedades de esta versión
 
+- Valores de monedas por fecha, con corrección justificada; salario mínimo y festivos.
+- Estructuras contables con niveles, máscara y clasificaciones, su catálogo de cuentas y los planes de centro de costo. Cada catálogo se descarga en Excel.
+- Horario de acceso por franjas y excepciones por fecha.
+- Inactivar, reactivar y eliminar piden confirmación, y dicen qué lo impide cuando no se puede.
+- Formularios en cuadrícula: las casillas de un mismo grupo comparten renglón.
 - Diseño del flujo: tipos de comprobante, secciones y complemento por tipo, etapas y roles por etapa.
 - Tiempos y semáforo: un valor general y otro por tipo.
 - Módulos de ORION, permisos por rol, confirmación de otra persona y tipos de negocio con sus subtipos.

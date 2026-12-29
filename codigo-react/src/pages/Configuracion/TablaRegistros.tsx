@@ -1,13 +1,17 @@
 import {
   CheckOutlined,
   CopyOutlined,
+  DownloadOutlined,
   DeleteOutlined,
   EditOutlined,
   EyeOutlined,
   InfoCircleOutlined,
   PlayCircleOutlined,
   PlusOutlined,
+  RightOutlined,
   SearchOutlined,
+  UndoOutlined,
+  UnorderedListOutlined,
 } from '@ant-design/icons';
 import {
   Alert,
@@ -30,12 +34,16 @@ import '@/components/OrdenTabla/filaPlazo.css';
 import {
   CFG_NOMBRES_FLUJO,
   CFG_TABLAS,
+  esPrueba,
+  type AccionPropia,
   type Campo,
   type ClavePrueba,
   type Registro,
+  type Valores,
   type Vista,
 } from '@/domain/configuracion';
 import { useCambiarEnLinea, useConfiguracion, useCopiarLunes } from '@/hooks/usePagos';
+import { CampoFecha } from '@/pages/Operacion/campos';
 import { useUsuario } from '@/providers/SesionProvider';
 import {
   DialogoEditar,
@@ -53,9 +61,17 @@ import './TablaRegistros.css';
 type Dialogo =
   | { tipo: 'ver' | 'editar' | 'eliminar'; n: number }
   | { tipo: 'probar'; n: number; cual: ClavePrueba }
-  | { tipo: 'nuevo' }
+  | { tipo: 'nuevo'; iniciales?: Valores }
   | null;
 
+const ICONOS: Record<AccionPropia, ReactNode> = {
+  'corregir-valor': <UndoOutlined />,
+  'crear-hija': <PlusOutlined />,
+  'abrir-cuentas': <UnorderedListOutlined />,
+  'abrir-centros': <UnorderedListOutlined />,
+  'descargar-cuentas': <DownloadOutlined />,
+  'descargar-centros': <DownloadOutlined />,
+};
 /** Búsqueda, filtros y orden de cada tabla: se conservan al ir a un detalle y volver. */
 const VISTAS = new Map<string, Vista>();
 
@@ -71,13 +87,13 @@ interface Props {
 /**
  * Tabla de configuración. Todas usan las mismas piezas: búsqueda con sugerencias, filtros,
  * orden por columna y las acciones Ver, Editar y Eliminar. Lo que no se permite se muestra
- * apagado y explica por qué. Lo que está en uso no se borra: se deshabilita.
+ * apagado y explica por qué. Lo que está en uso no se borra: se inactiva.
  */
 export function TablaRegistros({ tabla: id, padre = null, buscado, abierto }: Props) {
   const cfg = useConfiguracion();
   const usuario = useUsuario();
   const navegar = useNavigate();
-  const { notification } = App.useApp();
+  const { notification, modal } = App.useApp();
   const enLinea = useCambiarEnLinea();
   const copiar = useCopiarLunes();
   const [dialogo, setDialogo] = useState<Dialogo>(abierto ? { tipo: 'ver', n: abierto } : null);
@@ -102,8 +118,70 @@ export function TablaRegistros({ tabla: id, padre = null, buscado, abierto }: Pr
   const hayFiltros = !!v.q || Object.values(v.filtros).some(Boolean);
   const cerrar = () => setDialogo(null);
 
+  /** Acciones propias de una tabla: corregir un valor, crear una hija, abrir el catálogo y descargar. */
+  const hacerPropia = (cual: AccionPropia, tabla: string, r: Registro) => {
+    if (cual.startsWith('abrir-'))
+      return navegar(`/configuracion/${tabla}/${r.n}?pestana=${cfg.hijaDe(tabla)}`);
+    if (cual === 'crear-hija')
+      return setDialogo({ tipo: 'nuevo', iniciales: { codigo: cfg.codigoDe(r) } });
+    if (cual === 'corregir-valor')
+      return void modal.confirm({
+        title: `¿Desea corregir ${cfg.frase(tabla, r)}?`,
+        content: 'El valor actual quedará como Corregido.',
+        okText: 'Corregir',
+        cancelText: 'Cancelar',
+        onOk: () =>
+          setDialogo({
+            tipo: 'nuevo',
+            iniciales: { ...r.v, corrige: r.n, valor: '', justificacion: '' },
+          }),
+      });
+    const { nombre, datos } = cfg.excel(tabla, r.n);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(
+      new Blob([datos], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      }),
+    );
+    a.download = nombre;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    notification.success({ message: 'Proceso Exitoso.', description: `Se descargó ${nombre}.` });
+  };
+  const estructura = t.arbol ? cfg.estructuraDe(id) : undefined;
+  const dueno = estructura && padre ? cfg.registro(estructura, padre) : undefined;
+  const descarga = `descargar-${id}` as AccionPropia;
+  const sinDescarga = dueno && estructura ? cfg.sinExtra(descarga, estructura, dueno) : '';
+
   const celda = (c: Campo, r: Registro): ReactNode => {
     const texto = cfg.texto(id, c, r);
+    if (c.mascara) {
+      const { nivel, hijas } = cfg.rama(id, r);
+      const codigo = String(r.v.codigo);
+      const cerrada = v.cerradas.includes(codigo);
+      return (
+        <span className={`registros__rama registros__rama--${nivel}`}>
+          {hijas > 0 && (
+            <Button
+              type="text"
+              size="small"
+              shape="circle"
+              icon={<RightOutlined rotate={cerrada ? 0 : 90} />}
+              aria-expanded={!cerrada}
+              aria-label={`${cerrada ? 'Expandir' : 'Contraer'} ${texto}`}
+              onClick={() =>
+                cambiar({
+                  cerradas: cerrada
+                    ? v.cerradas.filter((x) => x !== codigo)
+                    : [...v.cerradas, codigo],
+                })
+              }
+            />
+          )}
+          <span className="registros__cifra">{texto}</span>
+        </span>
+      );
+    }
     if (c.enLinea && !cfg.aplica(c, r.v)) return <span className="texto-suave">No aplica</span>;
     if (c.enLinea)
       return (
@@ -153,7 +231,7 @@ export function TablaRegistros({ tabla: id, padre = null, buscado, abierto }: Pr
   const orden = (k: string, nombre: string) => ({
     key: k,
     title: nombre,
-    sorter: true,
+    sorter: !t.arbol,
     sortDirections: ['ascend' as const, 'descend' as const, 'ascend' as const],
     sortOrder: v.col === k ? (v.dir === 'asc' ? ('ascend' as const) : ('descend' as const)) : null,
     showSorterTooltip: { title: `Ordenar por ${nombre.toLowerCase()}` },
@@ -210,14 +288,22 @@ export function TablaRegistros({ tabla: id, padre = null, buscado, abierto }: Pr
       fixed: 'right',
       render: (_, r) => (
         <span className="registros__acciones">
-          {t.extra?.map(([cual, dice]) => (
-            <span key={cual}>
-              {accion(
-                dice,
-                cual === 'vista-direccion' ? <EyeOutlined /> : <PlayCircleOutlined />,
-                r,
-                () => setDialogo({ tipo: 'probar', n: r.n, cual }),
-              )}
+          {t.extra?.map((x) => (
+            <span key={x[0]}>
+              {esPrueba(x)
+                ? accion(
+                    x[1],
+                    x[0] === 'vista-direccion' ? <EyeOutlined /> : <PlayCircleOutlined />,
+                    r,
+                    () => setDialogo({ tipo: 'probar', n: r.n, cual: x[0] }),
+                  )
+                : accion(
+                    x[1],
+                    ICONOS[x[0] as AccionPropia],
+                    r,
+                    () => hacerPropia(x[0] as AccionPropia, id, r),
+                    cfg.sinExtra(x[0], id, r),
+                  )}
             </span>
           ))}
           {accion('Ver', <SearchOutlined />, r, () =>
@@ -228,7 +314,7 @@ export function TablaRegistros({ tabla: id, padre = null, buscado, abierto }: Pr
             <EditOutlined />,
             r,
             () => setDialogo({ tipo: 'editar', n: r.n }),
-            cfg.sinEditar(id),
+            cfg.sinEditar(id, r),
           )}
           {accion(
             'Eliminar',
@@ -312,6 +398,19 @@ export function TablaRegistros({ tabla: id, padre = null, buscado, abierto }: Pr
             {nombre}
           </Checkbox>
         ))}
+        {t.rango &&
+          [
+            ['>=', 'Desde'],
+            ['<=', 'Hasta'],
+          ].map(([signo, nombre]) => (
+            <label key={signo} className="registros__filtro">
+              {nombre}
+              <CampoFecha
+                value={v.filtros[t.rango + signo] || undefined}
+                onChange={(x) => cambiar({ filtros: { ...v.filtros, [t.rango + signo]: x ?? '' } })}
+              />
+            </label>
+          ))}
         <span className="registros__botones">
           <Button
             type="link"
@@ -319,6 +418,28 @@ export function TablaRegistros({ tabla: id, padre = null, buscado, abierto }: Pr
           >
             Limpiar
           </Button>
+          {!!t.arbol && (
+            <>
+              <Button type="link" onClick={() => cambiar({ cerradas: [] })}>
+                Expandir todo
+              </Button>
+              <Button type="link" onClick={() => cambiar({ cerradas: cfg.conHijas(id, padre) })}>
+                Contraer todo
+              </Button>
+            </>
+          )}
+          {dueno && estructura && (
+            <Tooltip title={sinDescarga}>
+              <Button
+                icon={<DownloadOutlined />}
+                aria-disabled={!!sinDescarga}
+                className={sinDescarga ? 'apagado' : undefined}
+                onClick={() => !sinDescarga && hacerPropia(descarga, estructura, dueno)}
+              >
+                Descargar
+              </Button>
+            </Tooltip>
+          )}
           {t.copiar && padre !== null && (
             <Button
               icon={<CopyOutlined />}
@@ -384,7 +505,7 @@ export function TablaRegistros({ tabla: id, padre = null, buscado, abierto }: Pr
         locale={{
           emptyText: hayFiltros ? (
             <EstadoVacio
-              titulo="Sin resultados"
+              titulo={t.arbol ? 'No se encuentran coincidencias' : 'Sin resultados'}
               detalle="Pruebe con otra palabra o quite un filtro."
             />
           ) : (
@@ -414,6 +535,7 @@ export function TablaRegistros({ tabla: id, padre = null, buscado, abierto }: Pr
           registro={elegido ?? null}
           padre={padre}
           selector={v.selector}
+          iniciales={dialogo.tipo === 'nuevo' ? dialogo.iniciales : undefined}
           alCerrar={cerrar}
           alGuardar={(r, nuevo) => nuevo && cambiar({ pag: cfg.paginaDe(id, v, padre, r.n) })}
         />

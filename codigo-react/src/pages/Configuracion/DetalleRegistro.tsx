@@ -2,7 +2,7 @@ import { EditOutlined, EyeOutlined, PlayCircleOutlined } from '@ant-design/icons
 import { Button, Tabs } from 'antd';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CFG_TABLAS, type ClavePrueba, type Registro } from '@/domain/configuracion';
+import { CFG_TABLAS, esPrueba, type ClavePrueba, type Registro } from '@/domain/configuracion';
 import { useConfiguracion } from '@/hooks/usePagos';
 import { DialogoEditar, DialogoMotivo, DialogoPrueba, useSubtitulo } from './DialogosRegistro';
 import { EditorMensaje } from './EditorMensaje';
@@ -32,7 +32,7 @@ export function DetalleRegistro({ tabla, registro: r }: { tabla: string; registr
         </div>
         <div className="detalle-registro__acciones">
           <BotonesFlujo tabla={tabla} registro={r} alMover={(x) => estado.transitar(tabla, r, x)} />
-          {t.extra?.map(([cual, dice]) => (
+          {t.extra?.filter(esPrueba).map(([cual, dice]) => (
             <Button
               key={cual}
               icon={cual === 'vista-direccion' ? <EyeOutlined /> : <PlayCircleOutlined />}
@@ -41,6 +41,11 @@ export function DetalleRegistro({ tabla, registro: r }: { tabla: string; registr
               {dice}
             </Button>
           ))}
+          {!!t.estado && (
+            <Button onClick={() => estado.cambiarActivo(tabla, r)}>
+              {r.activo ? 'Inactivar' : 'Reactivar'}
+            </Button>
+          )}
           {!esMensaje && (
             <Button type="primary" icon={<EditOutlined />} onClick={() => setEditando(true)}>
               Editar

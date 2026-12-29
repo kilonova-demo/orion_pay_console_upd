@@ -12,11 +12,11 @@ export interface PedidoMotivo {
   confirmar: (motivo: string) => void;
 }
 
-/** Habilitar, deshabilitar y mover un registro por su flujo. Pide el motivo cuando la regla lo exige. */
+/** Reactivar, inactivar y mover un registro por su flujo. Confirma, o pide el motivo si la regla lo exige. */
 export function useEstadoRegistro(alTerminar?: () => void) {
   const cfg = useConfiguracion();
   const { id: usuario } = useUsuario();
-  const { notification } = App.useApp();
+  const { notification, modal } = App.useApp();
   const activar = useCambiarActivo();
   const mover = useTransitarRegistro();
   const [motivo, setMotivo] = useState<PedidoMotivo | null>(null);
@@ -36,20 +36,42 @@ export function useEstadoRegistro(alTerminar?: () => void) {
             cerrar();
             if (queda.activo !== activo) return notification.info(CAMBIO_PENDIENTE);
             notification.success({
-              message: activo ? 'Registro activo' : 'Registro deshabilitado',
-              description: `«${titulo}» ${activo ? 'vuelve a aparecer' : 'ya no aparece'} en las listas. El cambio se guardó al instante.`,
+              message: 'Proceso Exitoso.',
+              description: `«${titulo}» ${activo ? 'vuelve a aparecer' : 'ya no aparece'} en las listas.`,
             });
           },
+          onError: (e) =>
+            notification.warning({
+              message: 'No se pudo cambiar el estado',
+              description: e.message,
+            }),
         },
       );
     if (!activo && CFG_TABLAS[tabla].motivo)
       setMotivo({
-        titulo: `Deshabilitar ${titulo}`,
+        titulo: `Inactivar ${titulo}`,
         detalle: 'Deja de aparecer en las listas, pero sigue en el historial',
-        verbo: 'Deshabilitar',
+        verbo: 'Inactivar',
         confirmar: hacer,
       });
-    else hacer();
+    else {
+      const p = cfg?.preguntaActivo(tabla, r, activo);
+      const verbo = activo ? 'Reactivar' : 'Inactivar';
+      if (p?.impide)
+        modal.error({
+          title: `No se puede ${verbo.toLowerCase()}`,
+          content: p.impide,
+          okText: 'Cerrar',
+        });
+      else
+        modal.confirm({
+          title: p?.titulo,
+          content: p?.detalle,
+          okText: verbo,
+          cancelText: 'Cancelar',
+          onOk: () => hacer(),
+        });
+    }
   };
 
   const transitar = (tabla: string, r: Registro, t: Transicion) => {

@@ -71,7 +71,7 @@ export function DialogoVer({
         <>
           <Button onClick={alCerrar}>Cerrar</Button>
           <BotonesFlujo tabla={tabla} registro={registro} alMover={alMover} />
-          {!cfg.sinEditar(tabla) && (
+          {!cfg.sinEditar(tabla, registro) && (
             <Button type="primary" icon={<EditOutlined />} onClick={alEditar}>
               Editar
             </Button>
@@ -105,7 +105,7 @@ export function DialogoEditar({
 }) {
   const cfg = useConfiguracion();
   const { id: usuario } = useUsuario();
-  const { notification } = App.useApp();
+  const { notification, modal } = App.useApp();
   const guardar = useGuardarRegistro();
   const [form] = Form.useForm<Valores>();
   const observados = Form.useWatch([], { form, preserve: true }) as Valores | undefined;
@@ -113,7 +113,19 @@ export function DialogoEditar({
   const t = CFG_TABLAS[tabla];
   const partida = r ? r.v : { ...cfg.nuevo(tabla, { p: padre, selector }), ...iniciales };
   const valores = { ...partida, ...observados };
-  const campos = cfg.camposForm(tabla, valores, padre);
+  const campos = cfg.camposForm(tabla, valores, padre, r?.n ?? null);
+  const corrige = !r && !!partida.corrige;
+  const salir = () => {
+    const ahora = { ...partida, ...form.getFieldsValue(true) };
+    if (JSON.stringify(ahora) === JSON.stringify(partida)) return alCerrar();
+    modal.confirm({
+      title: '¿Desea salir sin guardar los cambios?',
+      okText: 'Salir sin guardar',
+      cancelText: 'Seguir editando',
+      okButtonProps: { danger: true },
+      onOk: alCerrar,
+    });
+  };
   const enviar = () =>
     guardar.mutate(
       {
@@ -131,14 +143,14 @@ export function DialogoEditar({
           alGuardar?.(registro, nuevo);
           if (nuevo)
             notification.success({
-              message: 'Registro creado',
+              message: 'Proceso Exitoso.',
               description: `«${titulo}» ya aparece en la lista.`,
             });
           else if (!cambios.length)
             notification.info({ message: 'Sin cambios', description: 'El registro quedó igual.' });
           else
             notification.success({
-              message: 'Cambios guardados',
+              message: 'Proceso Exitoso.',
               description: `${cambios.length === 1 ? 'Cambió' : 'Cambiaron'} ${cambios.join(', ').toLowerCase()}.`,
             });
         },
@@ -148,9 +160,15 @@ export function DialogoEditar({
   return (
     <Modal
       open
-      width={ANCHO}
-      title={r ? `Editar ${cfg.titulo(tabla, r)}` : t.nuevo}
-      onCancel={alCerrar}
+      width={t.amplio ? '64rem' : ANCHO}
+      title={
+        r
+          ? `Editar ${cfg.titulo(tabla, r)}`
+          : corrige
+            ? `Corregir ${cfg.frase(tabla, { v: partida })}`
+            : t.nuevo
+      }
+      onCancel={salir}
       cancelText="Descartar"
       okText={r ? 'Guardar cambios' : t.irA ? 'Crear tercero' : 'Guardar'}
       okButtonProps={{ htmlType: 'submit', form: 'registro', loading: guardar.isPending }}
@@ -164,7 +182,12 @@ export function DialogoEditar({
         layout="vertical"
         requiredMark={false}
         initialValues={partida}
-        onValuesChange={(cambios) => limpiarDependientes(form, campos, cambios)}
+        onValuesChange={(cambios: Valores) => {
+          limpiarDependientes(form, campos, cambios);
+          const [k] = Object.keys(cambios);
+          const v = { ...partida, ...(form.getFieldsValue(true) as Valores) };
+          form.setFieldsValue(cfg.proponer(tabla, k, v, padre, r?.n ?? null));
+        }}
         onFinish={enviar}
       >
         <CamposFormulario
@@ -172,6 +195,8 @@ export function DialogoEditar({
           campos={campos}
           valores={valores}
           editando={!!r}
+          tabla={tabla}
+          n={r?.n ?? null}
           calculado={cfg.completar(tabla, valores, padre)}
         />
       </Form>
@@ -188,6 +213,7 @@ export function DialogoEliminar({
   const cfg = useConfiguracion();
   const { notification } = App.useApp();
   const eliminar = useEliminarRegistro();
+  const { id: usuario } = useUsuario();
   if (!cfg) return null;
   const titulo = cfg.titulo(tabla, r);
   const t = CFG_TABLAS[tabla];
@@ -198,7 +224,7 @@ export function DialogoEliminar({
         title={`No se puede eliminar ${titulo}`}
         onCancel={alCerrar}
         cancelText="Cancelar"
-        okText="Deshabilitar"
+        okText="Inactivar"
         footer={(_, { OkBtn, CancelBtn }) => (
           <>
             <CancelBtn />
@@ -211,10 +237,10 @@ export function DialogoEliminar({
           type="info"
           showIcon
           icon={<WarningOutlined />}
-          message="Este registro está en uso"
+          message={cfg.textoUso(tabla, r)}
           description={
             t.estado
-              ? 'Otros registros lo usan y deben conservarlo. Puede deshabilitarlo: deja de aparecer en las listas, pero sigue en el historial.'
+              ? 'Inactívelo si ya no debe usarse: deja de aparecer en las listas y se conserva en el historial.'
               : 'Otros registros lo usan. Cámbielos antes de eliminarlo.'
           }
         />
@@ -223,19 +249,19 @@ export function DialogoEliminar({
   return (
     <Modal
       open
-      title={`¿Eliminar ${titulo}?`}
+      title={`¿Desea eliminar ${cfg.frase(tabla, r)}?`}
       onCancel={alCerrar}
       cancelText="Cancelar"
       okText="Eliminar"
       okButtonProps={{ danger: true, icon: <DeleteOutlined />, loading: eliminar.isPending }}
       onOk={() =>
         eliminar.mutate(
-          { tabla, n: r.n },
+          { tabla, n: r.n, usuario },
           {
             onSuccess: () => {
               alCerrar();
               notification.success({
-                message: 'Registro eliminado',
+                message: 'Proceso Exitoso.',
                 description: `«${titulo}» ya no está en la lista.`,
               });
             },

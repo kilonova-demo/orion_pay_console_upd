@@ -5,10 +5,13 @@ import type {
   ClavePrueba,
   Contexto,
   Errores,
+  FilaGrilla,
+  Grilla,
   Impacto,
   Opcion,
   Pantalla,
   Parametro,
+  PreguntaActivo,
   Registro,
   Requisito,
   ResultadoPrueba,
@@ -43,7 +46,36 @@ export function cfgSugerencias(
   p: Padre,
   vista: Vista,
 ): { texto: string; detalle: string }[];
-export function cfgCamposForm(id: string, v: Valores, p?: Padre): Campo[];
+export function cfgCamposForm(id: string, v: Valores, p?: Padre, n?: number | null): Campo[];
+export function cfgAvisoBloqueo(campos: Campo[]): string;
+export function cfgProponer(id: string, k: string, v: Valores, p: Padre, n: number | null): Valores;
+export function cfgGrilla(id: string, k: string, v: Valores, n?: number | null): Grilla;
+export function cfgGrillaCambiar(
+  k: string,
+  filas: FilaGrilla[],
+  i: number,
+  col: string,
+  valor: string | boolean,
+): FilaGrilla[];
+export function cfgGrillaAgregar(k: string, filas: FilaGrilla[]): FilaGrilla[];
+export function cfgGrillaQuitar(k: string, filas: FilaGrilla[], i: number): FilaGrilla[];
+export function cfgResumenNiveles(niveles: unknown): {
+  mascara: string;
+  longitud: number;
+  ejemplo: string;
+};
+export function cfgRama(id: string, r: Registro): { nivel: number; hijas: number };
+export function cfgConHijas(id: string, p: Padre): string[];
+export function cfgCodigoDe(r: Registro): string;
+export function cfgFrase(id: string, r: Pick<Registro, 'v'>): string;
+export function cfgTextoUso(id: string, r: Registro): string;
+export function cfgPreguntaActivo(id: string, r: Registro, activo: boolean): PreguntaActivo;
+export function cfgImpideActivo(id: string, r: Registro, activo: boolean): string;
+export function cfgSinExtra(cual: string, id: string, r: Registro): string;
+export function cfgExcel(id: string, n: number): { nombre: string; datos: Uint8Array<ArrayBuffer> };
+export function cfgOpsParametro(x: Parametro): string[] | undefined;
+export const CFG_ARBOL: Record<string, { de: string }>;
+export const CFG_ESTRUCTURAS: Record<string, { hija: string }>;
 export function cfgObligatorio(c: Campo, v: Valores): boolean;
 export function cfgOpciones(c: Campo, v: Valores): Opcion[];
 export function cfgNuevo(id: string, x?: { p?: Padre; selector?: string }): Valores;
@@ -83,9 +115,9 @@ export function cfgComplemento(tipo: string, campo: string): 'Obligatorio' | 'Op
 export function cfgEnUso(id: string, r: Registro): boolean;
 export function cfgSinNuevo(id: string, p: Padre): string;
 export function cfgSinEliminar(id: string, r: Registro): string;
-export function cfgSinEditar(id: string): string;
+export function cfgSinEditar(id: string, r?: Registro): string;
 export function cfgPaginaDe(id: string, vista: Vista, p: Padre, n: number): number;
-export function cfgEliminar(id: string, n: number): boolean;
+export function cfgEliminar(id: string, n: number, ctx?: Contexto): boolean;
 export function cfgCambiarActivo(
   id: string,
   n: number,

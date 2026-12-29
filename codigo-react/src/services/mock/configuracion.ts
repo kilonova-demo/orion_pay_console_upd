@@ -31,6 +31,25 @@ export const leer = () => ({
   parametros: CFG_PARAMETROS,
   parametro: reglas.cfgParametro,
   bloqueo: reglas.cfgBloqueo,
+  textoParametro: reglas.cfgTextoParametro,
+  opsParametro: reglas.cfgOpsParametro,
+  avisoBloqueo: reglas.cfgAvisoBloqueo,
+  proponer: reglas.cfgProponer,
+  grilla: reglas.cfgGrilla,
+  grillaCambiar: reglas.cfgGrillaCambiar,
+  grillaAgregar: reglas.cfgGrillaAgregar,
+  grillaQuitar: reglas.cfgGrillaQuitar,
+  resumenNiveles: reglas.cfgResumenNiveles,
+  rama: reglas.cfgRama,
+  conHijas: reglas.cfgConHijas,
+  codigoDe: reglas.cfgCodigoDe,
+  frase: reglas.cfgFrase,
+  textoUso: reglas.cfgTextoUso,
+  preguntaActivo: reglas.cfgPreguntaActivo,
+  sinExtra: reglas.cfgSinExtra,
+  excel: reglas.cfgExcel,
+  estructuraDe: (tabla: string) => reglas.CFG_ARBOL[tabla]?.de,
+  hijaDe: (tabla: string) => reglas.CFG_ESTRUCTURAS[tabla]?.hija,
   registro: reglas.cfgRegistro,
   registros: reglas.cfgRegistros,
   listar: reglas.cfgListar,
@@ -90,8 +109,8 @@ export function guardar(p: {
   if (errores || !registro) throw new ErrorValidacion(errores ?? {});
   return { registro, cambios: cambios ?? [], nuevo: !!nuevo, pendiente: !!pendiente };
 }
-export function eliminar(p: { tabla: string; n: number }) {
-  if (!reglas.cfgEliminar(p.tabla, p.n))
+export function eliminar(p: { tabla: string; n: number; usuario: UsuarioId }) {
+  if (!reglas.cfgEliminar(p.tabla, p.n, contexto(p.usuario)))
     throw new Error('Este registro está en uso y no se puede eliminar.');
 }
 export const cambiarActivo = (p: {
@@ -100,7 +119,12 @@ export const cambiarActivo = (p: {
   activo: boolean;
   motivo?: string;
   usuario: UsuarioId;
-}) => reglas.cfgCambiarActivo(p.tabla, p.n, p.activo, contexto(p.usuario), p.motivo);
+}) => {
+  const r = reglas.cfgRegistro(p.tabla, p.n);
+  const impide = r && reglas.cfgImpideActivo(p.tabla, r, p.activo);
+  if (impide) throw new Error(impide);
+  return reglas.cfgCambiarActivo(p.tabla, p.n, p.activo, contexto(p.usuario), p.motivo);
+};
 
 export function cambiarEnLinea(p: {
   tabla: string;

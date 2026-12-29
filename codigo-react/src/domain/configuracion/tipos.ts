@@ -10,8 +10,11 @@ export type TipoCampo =
   | 'lista'
   | 'si'
   | 'varios'
-  | 'estado';
-export type Valor = string | number | boolean | string[] | null | undefined;
+  | 'estado'
+  | 'grilla';
+/** Un nivel o una clasificación dentro de una estructura. */
+export type FilaGrilla = Record<string, string | number | boolean>;
+export type Valor = string | number | boolean | string[] | FilaGrilla[] | null | undefined;
 export type Valores = Record<string, Valor>;
 export type Errores = Record<string, string>;
 
@@ -37,6 +40,27 @@ export interface Campo {
   calculado?: number;
   enLinea?: number;
   asistente?: number;
+  /** Código con guiones según los niveles. */
+  mascara?: number;
+  /** Se calcula para la lista; la ficha lo muestra en su grilla. */
+  oculto?: number;
+  /** Texto del botón que agrega una fila a la grilla. */
+  agregar?: string;
+  /** Por qué no se puede cambiar. */
+  bloqueo?: string;
+}
+export interface ColumnaGrilla {
+  k: string;
+  t: string;
+  tipo: 'lee' | 'texto' | 'numero' | 'lista' | 'si';
+  max?: number;
+  ops?: string[];
+}
+export interface Grilla {
+  columnas: ColumnaGrilla[];
+  filas: { v: FilaGrilla; bloqueo: Record<string, string>; quitar: string; pregunta: string }[];
+  /** Por qué no se puede agregar. Vacío si se puede. */
+  agregar: string;
 }
 export interface Opcion {
   value: string;
@@ -69,7 +93,10 @@ export interface Tabla {
   copiar?: string;
   hijos?: string[];
   casillas?: [string, string][];
-  extra?: [ClavePrueba, string, string][];
+  extra?: [ClavePrueba | AccionPropia, string, string][];
+  rango?: string;
+  arbol?: number;
+  amplio?: number;
   irA?: [string, string, string];
 }
 export interface Vista {
@@ -81,6 +108,8 @@ export interface Vista {
   pag: number;
   por: number;
   selector: string;
+  /** Códigos contraídos, en las tablas con sangría. */
+  cerradas: string[];
 }
 export type TipoPantalla = 'general' | 'proceso' | 'terceros';
 export interface Pantalla {
@@ -98,7 +127,7 @@ export interface Parametro {
   id: string;
   nombre: string;
   detalle: string;
-  tipo: 'texto' | 'numero' | 'si';
+  tipo: 'texto' | 'numero' | 'si' | 'lista';
   valor: string | number | boolean;
   pend?: string;
 }
@@ -106,6 +135,19 @@ export interface GrupoParametros {
   grupo: string;
   modulo: string;
   lista: Parametro[];
+}
+export type AccionPropia =
+  | 'corregir-valor'
+  | 'crear-hija'
+  | 'abrir-cuentas'
+  | 'abrir-centros'
+  | 'descargar-cuentas'
+  | 'descargar-centros';
+/** Lo que se pregunta antes de inactivar o reactivar. */
+export interface PreguntaActivo {
+  titulo: string;
+  detalle: string;
+  impide: string;
 }
 export type ClavePrueba = 'probar-identificacion' | 'vista-direccion' | 'probar-canal';
 export interface Prueba {

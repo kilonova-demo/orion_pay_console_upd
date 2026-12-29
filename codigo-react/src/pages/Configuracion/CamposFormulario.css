@@ -23,11 +23,36 @@
 .campos .ant-picker {
   width: 100%;
 }
-.campos .ant-form-item:has(> .ant-row .ant-checkbox-wrapper:only-child) {
-  margin-block: 1.75rem var(--orion-e4);
+/* Casillas en columnas iguales: las seguidas comparten renglón */
+.campos__casillas,
+.campos__casillas.ant-checkbox-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  align-items: start;
+  gap: var(--orion-e2) var(--orion-e4);
 }
-.campos__ancho .ant-form-item {
-  margin-block-start: 0;
+div.campos__casillas {
+  margin-bottom: var(--orion-e4);
+}
+.ant-form-item .campos__casillas.ant-checkbox-group {
+  margin-bottom: 0;
+}
+.campos__casillas > .ant-form-item {
+  margin-bottom: 0;
+}
+.campos__casillas .ant-form-item-extra {
+  padding-left: 1.5rem;
+}
+.campos__aviso.ant-alert {
+  margin-bottom: var(--orion-e4);
+}
+.campos__bloqueo {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--orion-e1);
+}
+.campos__bloqueo .anticon {
+  margin-top: 0.25rem;
 }
 .asistente-direccion {
   margin-bottom: var(--orion-e4);

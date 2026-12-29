@@ -18,7 +18,7 @@ const vistaParametros = () => `<div class="catalogo__barra">${autocompletar('bus
   <label class="casilla"><input type="checkbox" id="par-solo" data-par-solo ${S.config.par.solo ? 'checked' : ''}>Solo modificables</label><span class="catalogo__botones">${boton('Expandir todo', 'par-todos', 'abrir', 'texto')}${boton('Contraer todo', 'par-todos', 'cerrar', 'texto')}</span></div><div id="lista-parametros">${listaParametros()}</div>`;
 function editarParametro(id) {
   const x = cfgParametro(id);
-  nuevoForm('parametro', { id, v: { valor: x.valor, motivo: '' }, campos: () => [cfgCampo('valor', x.tipo === 'si' ? 'Activado' : 'Valor', x.tipo, { req: 1, ayuda: x.detalle, pend: x.pend }), cfgCampo('motivo', 'Motivo', 'area', { req: 1, max: 500, ayuda: 'De 5 a 500 caracteres. Queda en la bitácora de cambios.' })] });
+  nuevoForm('parametro', { id, v: { valor: x.valor, motivo: '' }, campos: () => [cfgCampo('valor', x.tipo === 'si' ? 'Activado' : 'Valor', x.tipo, { req: 1, ops: cfgOpsParametro(x), ayuda: x.detalle, pend: x.pend }), cfgCampo('motivo', 'Motivo', 'area', { req: 1, max: 500, ayuda: 'De 5 a 500 caracteres. Queda en la bitácora de cambios.' })] });
   dlg.dataset.op = '';
   mostrar(dlg, cabezaDlg('Modificar parámetro', esc(x.nombre)) + `<form id="form-parametro" class="dialogo__form" novalidate><div class="dialogo__cuerpo">${cajaCampos('parametro')}</div><footer class="dialogo__pie">${boton('Cancelar', 'cerrar')}<button type="submit" class="boton boton--primario">Guardar</button></footer></form>`);
   $('#parametro-valor').focus();
@@ -27,7 +27,7 @@ function guardarParametro() {
   const F = CFG_FORMS.parametro, res = cfgGuardarParametro(F.id, F.v.valor, F.v.motivo, contexto());
   if (res.errores) return mostrarErrores('parametro', res.errores);
   dlg.close(); pintarTodo();
-  if (res.cambio) aviso('exito', 'Parámetro guardado', 'El cambio quedó en la bitácora.'); else aviso('info', 'Sin cambios', 'El parámetro quedó igual.');
+  if (res.cambio) aviso('exito', 'Proceso Exitoso.', 'El cambio quedó en la bitácora.'); else aviso('info', 'Sin cambios', 'El parámetro quedó igual.');
 }
 
 /* ============================ Editor de mensajes ============================ */
@@ -49,7 +49,7 @@ function guardarMensaje(texto = S.config.msgTexto) {
   S.config.msgError = e; if (!e) S.config.msgClave = '';
   pintarTodo();
   if (e) return $('#msg-texto').focus();
-  aviso('exito', texto && !igual ? 'Mensaje guardado' : 'Mensaje original restaurado', 'El cambio quedó en la historia.');
+  aviso('exito', 'Proceso Exitoso.', texto && !igual ? 'Se guardó el mensaje. El cambio quedó en la historia.' : 'Se restauró el mensaje original. El cambio quedó en la historia.');
 }
 
 /* ============================== Días festivos ============================== */

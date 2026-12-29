@@ -22,12 +22,10 @@ import { CamposFormulario, mostrarErrores } from './CamposFormulario';
 import { EtiquetaPendiente } from './Pendiente';
 import './Parametros.css';
 
-const textoDe = (x: Parametro) =>
-  x.tipo === 'si' ? (x.valor ? 'Activado' : 'Desactivado') : String(x.valor);
-
 /** Parámetros por grupo. Los que dependen de otro se bloquean mientras ese otro esté apagado. */
 export function Parametros({ buscado = '' }: { buscado?: string }) {
   const cfg = useConfiguracion();
+  const textoDe = (x: Parametro) => cfg?.textoParametro(x) ?? '';
   const [q, setQ] = useState(buscado);
   const [solo, setSolo] = useState(false);
   const [cerrados, setCerrados] = useState<string[]>([]);
@@ -143,6 +141,7 @@ function EditarParametro({
   parametro: Parametro;
   alCerrar: () => void;
 }) {
+  const cfg = useConfiguracion();
   const { id: usuario } = useUsuario();
   const { notification } = App.useApp();
   const guardar = useGuardarParametro();
@@ -161,7 +160,7 @@ function EditarParametro({
           alCerrar();
           if (cambio)
             notification.success({
-              message: 'Parámetro guardado',
+              message: 'Proceso Exitoso.',
               description: 'El cambio quedó en la bitácora.',
             });
           else
@@ -199,6 +198,7 @@ function EditarParametro({
               t: x.tipo === 'si' ? 'Activado' : 'Valor',
               tipo: x.tipo,
               req: 1,
+              ops: cfg?.opsParametro(x),
               ayuda: x.detalle,
               pend: x.pend,
             },

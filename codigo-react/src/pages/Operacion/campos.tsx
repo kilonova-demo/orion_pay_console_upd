@@ -16,9 +16,11 @@ export const CampoFecha = ({
   onChange,
   min,
   max,
-}: Control & { min?: string; max?: string }) => (
+  disabled,
+}: Control & { min?: string; max?: string; disabled?: boolean }) => (
   <DatePicker
     id={id}
+    disabled={disabled}
     format="DD/MM/YYYY"
     value={value ? dayjs(value) : null}
     onChange={(d) => onChange?.(d ? d.format('YYYY-MM-DD') : '')}

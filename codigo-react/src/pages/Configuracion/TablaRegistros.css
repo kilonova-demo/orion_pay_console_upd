@@ -49,6 +49,31 @@
 .registros__si .anticon {
   color: var(--orion-exito);
 }
+/* Cuentas y centros: el código se sangra según su nivel; las que no abren dejan el hueco del botón */
+.registros__rama {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--orion-e1);
+  white-space: nowrap;
+}
+.registros__rama > .registros__cifra:first-child {
+  margin-left: 1.75rem;
+}
+.registros__rama--1 {
+  padding-left: 1.25rem;
+}
+.registros__rama--2 {
+  padding-left: 2.5rem;
+}
+.registros__rama--3 {
+  padding-left: 3.75rem;
+}
+.registros__rama--4 {
+  padding-left: 5rem;
+}
+.registros__rama--5 {
+  padding-left: 6.25rem;
+}
 .registros__sub {
   display: block;
   color: var(--orion-tinta2);
