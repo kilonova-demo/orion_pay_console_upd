@@ -1110,7 +1110,7 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target, d = S.borrador;
-  if (entradaConfiguracion(t) || entradaModulos(t)) return;
+  if (entradaConfiguracion(t) || entradaModulos(t) || entradaTipologias(t)) return;
   if (t.dataset.urgencia) return cambiarUrgencia(t.dataset.urgencia, t.value);
   if (t.dataset.listas) { revision[t.dataset.listas] = t.value; if (t.type === 'radio') { revision.error = ''; pintarListas(); } return; }
   if (t.dataset.elegir) { elegir([t.dataset.elegir], t.checked); return pintarTodo(); }

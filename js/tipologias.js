@@ -65,13 +65,34 @@ function formularioTipologias() {
     <p class="texto-suave">Marque qué pide cada tipo de operación. El formulario de <strong>Nueva operación</strong> muestra solo esas secciones. Fideicomiso, beneficiario, moneda y valor van siempre.</p>
     <div class="tabla-marco"><table class="tabla-gerencia matriz"><caption class="solo-lector">Secciones que pide cada tipo de operación</caption>
       <thead><tr><th scope="col">Tipo de operación</th>${Object.entries(SECCIONES).map(([k, s]) => `<th scope="col"><span class="matriz__titulo" data-ayuda="${s.detalle}">${s.nombre}</span></th>`).join('')}<th scope="col" class="der">Tiempo objetivo</th></tr></thead>
-      <tbody>${Object.entries(t).map(([id, x]) => `<tr><th scope="row"><strong>${x.nombre}</strong><small>${x.detalle}</small></th>
+      <tbody>${Object.entries(t).map(([id, x]) => `<tr><th scope="row"><strong>${x.nombre}</strong><small>${x.detalle}</small>${boton('Ver datos', 'tipologias-datos', id, 'texto boton--chico', '', `aria-label="Ver datos de ${x.nombre}"`)}</th>
         ${Object.keys(SECCIONES).map(k => `<td class="matriz__celda"><input type="checkbox" name="${id}" value="${k}" ${x.secciones.includes(k) ? 'checked' : ''} aria-label="${x.nombre}: ${SECCIONES[k].nombre}"></td>`).join('')}
         <td class="der">${duracion(tiempoObjetivo(id, x))}<small>${x.secciones.includes('autorizacion') ? 'Firmas según monto' : 'Sin autorización'}</small></td></tr>`).join('')}</tbody></table></div>
+    <section id="datos-tipo" class="datos-tipo" aria-label="Datos que pide cada tipo">${datosDeTipo(t)}</section>
     <h2>Firmas según el monto</h2>
     <ul class="reglas-firmas">${REGLAS_FIRMAS.map((r, i) => `<li>${ico('escudo')}<span>${i ? `Más de ${dinero(REGLAS_FIRMAS[i - 1].hasta)}` : `Hasta ${dinero(r.hasta)}`}</span><strong>${textoFirmas(r.firmas)}</strong></li>`).join('')}<li>${ico('info')}<span>Pago con contrato y presupuesto</span><strong>Siempre 2 firmas</strong></li></ul>
     <p class="campo__error" id="tipologias-error" role="alert" hidden></p>
     <div class="tiempos__acciones">${boton('Volver a los valores iniciales', 'tipologias-iniciales')}<button type="submit" class="boton boton--primario">Guardar tipos de operación</button></div></form>`;
+}
+/** Qué se llena al registrar el tipo elegido, según las secciones marcadas en la matriz. */
+let tipoConDatos = 'PSC';
+function datosDeTipo(t) {
+  const id = t[tipoConDatos] ? tipoConDatos : Object.keys(t)[0];
+  return `<h2>Datos que pide cada tipo</h2>
+    <p class="texto-suave">Se llenan en Nueva operación y cambian con las casillas. Los datos para pagar están en Complemento por tipo.</p>
+    <label class="datos-tipo__elegir"><span>Tipo de operación</span><select id="datos-tipo-elegido">${Object.entries(t).map(([k, x]) => `<option value="${k}" ${k === id ? 'selected' : ''}>${x.nombre}</option>`).join('')}</select></label>
+    <div class="tabla-marco"><table class="tabla-gerencia tabla-datos"><caption class="solo-lector">Datos que pide el tipo elegido</caption>
+      <thead><tr>${['Sección', 'Dato', 'Tipo de dato', 'Obligatorio', 'Regla'].map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead>
+      <tbody>${cfgDatosDeTipo(id, t[id].secciones).map(g => g.datos.map((d, i) => `<tr>${i ? '' : `<th scope="rowgroup" rowspan="${g.datos.length}">${SECCIONES[g.seccion]?.nombre || 'Siempre'}</th>`}<td>${d.dato}</td><td>${d.tipo}</td><td>${d.opcional ? 'No' : 'Sí'}</td><td>${d.regla || '—'}</td></tr>`).join('')).join('')}</tbody></table></div>`;
+}
+/** Repinta solo los datos: así no se pierden las casillas que aún no se guardan. */
+const pintarDatosDeTipo = () => pintar($('#datos-tipo'), datosDeTipo(S.config.tipos));
+function entradaTipologias(t) {
+  if (t.id === 'datos-tipo-elegido') { tipoConDatos = t.value; pintarDatosDeTipo(); return true; }
+  const form = t.closest('#form-tipologias');
+  if (!form || t.type !== 'checkbox') return false;
+  S.config.tipos[t.name].secciones = new FormData(form).getAll(t.name);
+  pintarDatosDeTipo(); return true;
 }
 function guardarTipologias(form) {
   const t = S.config.tipos, f = new FormData(form);
@@ -80,5 +101,6 @@ function guardarTipologias(form) {
   pintarTodo(); aviso('exito', 'Tipos de operación guardados', 'Nueva operación ya pide las secciones marcadas.');
 }
 const ACCIONES_TIPOLOGIAS = {
+  'tipologias-datos': id => { tipoConDatos = id; pintarDatosDeTipo(); $('#datos-tipo').scrollIntoView({ block: 'start' }); $('#datos-tipo-elegido').focus({ preventScroll: true }); },
   'tipologias-iniciales': () => { S.config.tipos = clonar(TIPOLOGIAS_INICIALES); pintarTodo(); }
 };

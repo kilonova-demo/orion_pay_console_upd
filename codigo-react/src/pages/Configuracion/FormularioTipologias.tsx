@@ -1,6 +1,6 @@
 import { SafetyCertificateOutlined } from '@ant-design/icons';
 import { Button, Checkbox, Table } from 'antd';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { dinero, duracion } from '@/domain/formato';
 import {
   ORDEN_SECCIONES,
@@ -14,6 +14,7 @@ import {
 import { useGuardarTipologias, useJornada } from '@/hooks/usePagos';
 import { useUsuario } from '@/providers/SesionProvider';
 import type { Seccion, Tipologia } from '@/types/pagos';
+import { DatosTipo } from './DatosTipo';
 
 /** Matriz de tipos de operación: qué secciones pide cada uno en Nueva operación. */
 export function FormularioTipologias() {
@@ -23,6 +24,13 @@ export function FormularioTipologias() {
   const [tipos, setTipos] = useState<Record<string, Tipologia>>(() =>
     structuredClone(data?.tipologias ?? tipologias()),
   );
+  const [conDatos, setConDatos] = useState('PSC');
+  const datos = useRef<HTMLElement>(null);
+  const verDatos = (id: string) => {
+    setConDatos(id);
+    datos.current?.scrollIntoView({ block: 'start' });
+    datos.current?.querySelector('input')?.focus({ preventScroll: true });
+  };
   const alternar = (id: string, s: Seccion, si: boolean) =>
     setTipos({
       ...tipos,
@@ -54,6 +62,15 @@ export function FormularioTipologias() {
               <>
                 <strong>{t.nombre}</strong>
                 <small className="tipologias__detalle">{t.detalle}</small>
+                <Button
+                  type="link"
+                  size="small"
+                  className="tipologias__ver"
+                  aria-label={`Ver datos de ${t.nombre}`}
+                  onClick={() => verDatos(t.id)}
+                >
+                  Ver datos
+                </Button>
               </>
             ),
           },
@@ -87,6 +104,7 @@ export function FormularioTipologias() {
           },
         ]}
       />
+      <DatosTipo ref={datos} tipos={tipos} elegido={conDatos} alElegir={setConDatos} />
       <h2 className="tipologias__titulo">Firmas según el monto</h2>
       <ul className="tipologias__reglas">
         {REGLAS_FIRMAS.map((r, i) => (

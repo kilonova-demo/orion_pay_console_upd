@@ -1,0 +1,10 @@
+.datos-tipo {
+  margin-top: var(--orion-e5);
+  scroll-margin-top: 11rem;
+}
+.datos-tipo__elegir {
+  display: grid;
+  gap: var(--orion-e1);
+  max-width: 24rem;
+  margin: var(--orion-e3) 0;
+}

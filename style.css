@@ -1198,6 +1198,11 @@ time { font-variant-numeric: tabular-nums; color: var(--tinta-2); white-space: n
 .matriz__celda input { width: 1.25rem; height: 1.25rem; accent-color: var(--acento); cursor: pointer; }
 .matriz tbody th { text-align: left; min-width: 13rem; }
 .matriz td.der small { display: block; color: var(--tinta-2); font-size: .75rem; }
+.matriz tbody th .boton { margin: var(--e-1) 0 0 calc(var(--e-3) * -1); }
+.datos-tipo { margin: var(--e-5) 0; scroll-margin-top: 11rem; }
+.datos-tipo__elegir { display: grid; gap: var(--e-1); max-width: 24rem; margin: var(--e-3) 0; }
+.tabla-datos th, .tabla-datos td { text-align: left; vertical-align: top; }
+.tabla-datos tbody th { font-weight: 600; }
 .reglas-firmas { display: grid; gap: var(--e-2); margin: var(--e-3) 0 var(--e-5); }
 .reglas-firmas li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) var(--e-4); border: .0625rem solid var(--borde); border-radius: var(--radio-m); }
 .reglas-firmas li span { flex: 1; }

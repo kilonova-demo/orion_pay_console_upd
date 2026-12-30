@@ -47,6 +47,25 @@ const CFG_FLUJOS_ETAPA = [CFG_FLUJO_PAGO, CFG_FLUJO_COMPROBANTE];
 /** Campos del complemento que cada tipo de operación pide, deja opcionales o no muestra. */
 const CFG_COMPLEMENTO = [['cuentaBen', 'Cuenta del proveedor'], ['medio', 'Medio de pago'], ['ref', 'Referencia para el proveedor'], ['soporteComp', 'Soporte del pago'], ['notaTes', 'Nota para tesorería']];
 
+/* Datos que pide el registro según las secciones del tipo: dato, tipo, regla y si es opcional.
+   Deben coincidir con el formulario de Nueva operación y sus validaciones. */
+const CFG_DATOS_SECCION = {
+  factura: [['Tipo de documento', 'Lista', ''], ['Prefijo', 'Texto', 'Hasta 10 caracteres', 1], ['Número', 'Texto', 'Hasta 20 caracteres'], ['CUFE o CUDE', 'Texto', '96 caracteres. No se pide en cuenta de cobro'], ['Emisión', 'Fecha', 'Hasta hoy'], ['Recepción', 'Fecha', 'Entre la emisión y hoy'], ['Vencimiento', 'Fecha', 'Desde la emisión'], ['Soporte (PDF y XML)', 'Archivo', '']],
+  liquidacion: [['Concepto', 'Lista', 'Uno o varios'], ['Valor base', 'Número', 'Mayor que cero'], ['IVA', 'Lista', '0 %, 5 % o 19 %']],
+  contrato: [['Contrato u orden de pago', 'Texto', 'Hasta 30 caracteres']],
+  presupuesto: [['Rubro presupuestal', 'Lista', ''], ['Disponibilidad (CDP)', 'Texto', 'Formato CDP-000']],
+  anticipo: [['Porcentaje del contrato', 'Número', 'De 1 % a 50 %'], ['Legalizar antes del', 'Fecha', 'Posterior a hoy']],
+  amortizacion: [['Anticipo que se legaliza', 'Lista', 'Anticipos con saldo'], ['Valor a amortizar', 'Número', 'Hasta el saldo del anticipo']],
+  servicio: [['Número de cuenta o referencia del servicio', 'Texto', 'Hasta 30 caracteres'], ['Fecha límite de pago', 'Fecha', '']]
+};
+/** Grupos de datos que pide un tipo: los que van siempre y los de sus secciones. */
+function cfgDatosDeTipo(id, secciones) {
+  const siempre = [['Urgencia', 'Lista', ''], ['Fideicomiso', 'Lista', ''], [id === 'GIR' ? 'Beneficiario' : 'Proveedor', 'Lista', ''], ['Moneda', 'Lista', 'Peso colombiano (COP)'], ['Centro de costo', 'Lista', 'Según el fideicomiso'], ['Descripción', 'Texto', 'Hasta 200 caracteres', 1],
+    ...(secciones.includes('liquidacion') ? [] : [['Valor a pagar', 'Número', 'Mayor que cero']]), ['Nota para el equipo', 'Texto', 'Hasta 500 caracteres', 1]];
+  return [['siempre', siempre], ...Object.entries(CFG_DATOS_SECCION).filter(([s]) => secciones.includes(s))]
+    .map(([seccion, datos]) => ({ seccion, datos: datos.map(([dato, tipo, regla, opcional]) => ({ dato, tipo, regla, opcional: !!opcional })) }));
+}
+
 /* id, título, detalle, y opciones: tablas (pestañas), pend, aviso, vista */
 const CFG_GRUPOS = [
   ['general', 'Parámetros y mensajes', [

@@ -1057,6 +1057,15 @@ EN_PATRONES.push(
   [/^Ahora a cargo de (.+)\. El plazo no se reinicia\.$/, 'Now assigned to $1. The deadline does not restart.'], [/^(\d+) de (\d+)$/, '$1 of $2'], [/^(CB-\d+) terminó su recorrido\.$/, '$1 finished its workflow.'], [/^(\S+) se reasignó por vencimiento$/, '$1 was reassigned because it was overdue'], [/^(\S+) se venció$/, '$1 is overdue'], [/^Pasó de (.+) a (.+)\.$/, 'Moved from $1 to $2.']
 );
 
+/* Tipos de operación: datos que pide cada tipo (30-dic-2026) */
+Object.assign(EN, {
+  'Ver datos': 'View fields', 'Datos que pide cada tipo': 'Fields required by each type', 'Datos que pide el tipo elegido': 'Fields required by the selected type', 'Se llenan en Nueva operación y cambian con las casillas. Los datos para pagar están en Complemento por tipo.': 'They are filled in under New transaction and change with the checkboxes. Payment details are in Completion by type.',
+  'Sección': 'Section', 'Dato': 'Field', 'Tipo de dato': 'Data type', 'Regla': 'Rule', 'Siempre': 'Always', 'Archivo': 'File', 'CUFE o CUDE': 'CUFE or CUDE',
+  'Hasta 10 caracteres': 'Up to 10 characters', 'Hasta 20 caracteres': 'Up to 20 characters', 'Hasta 30 caracteres': 'Up to 30 characters', 'Hasta 200 caracteres': 'Up to 200 characters', 'Hasta 500 caracteres': 'Up to 500 characters', '96 caracteres. No se pide en cuenta de cobro': '96 characters. Not required for a collection account',
+  'Hasta hoy': 'Up to today', 'Entre la emisión y hoy': 'Between the issue date and today', 'Desde la emisión': 'From the issue date', 'Uno o varios': 'One or more', 'Mayor que cero': 'Greater than zero', '0 %, 5 % o 19 %': '0%, 5% or 19%', 'Formato CDP-000': 'Format CDP-000', 'De 1 % a 50 %': 'From 1% to 50%', 'Posterior a hoy': 'After today', 'Anticipos con saldo': 'Advances with a balance', 'Hasta el saldo del anticipo': 'Up to the advance balance', 'Según el fideicomiso': 'Depends on the trust'
+});
+EN_PATRONES.unshift([/^Ver datos de (.+)$/, x => `View fields for ${EN[x] || x}`]);
+
 /* Frases que nombran un registro: «la cuenta 1-1», «el país Colombia» */
 const EN_FRASES = [
   [/^el valor de (\S+) del (.+)$/i, 'the value of $1 for $2'], [/^la excepción del (.+)$/i, 'the exception for $1'], [/^la franja (\S+), (.+)$/i, (d, h) => `the ${EN[d] || d} ${h} time range`],

@@ -23,6 +23,9 @@
   color: var(--orion-tinta2);
   font-size: 0.75rem;
 }
+.tipologias__ver.ant-btn {
+  padding-inline: 0;
+}
 .tipologias__titulo {
   margin: var(--orion-e5) 0 var(--orion-e3);
 }

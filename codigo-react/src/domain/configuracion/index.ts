@@ -14,6 +14,7 @@ export {
   CFG_TABLAS,
   CFG_TIPOS,
   CFG_URGENCIAS,
+  cfgDatosDeTipo,
 } from './datos';
 
 /** Las pruebas abren un formulario que calcula; las demás acciones propias hacen algo. */
