@@ -54,7 +54,7 @@ function cfgCamposLista(id, p) {
   const t = CFG_TABLAS[id];
   if (!t.dinamicas || p == null) return t.campos;
   const TIPO = { Texto: 'texto', Número: 'decimal', Fecha: 'fecha', 'Sí/No': 'si', Lista: 'lista' };
-  const extra = cfgDelPadre(t.dinamicas, p).map(({ v: a }) => ({ k: `x_${a.codigo}`, t: a.nombre, tipo: a.tipo === 'Número' && !+a.decimales ? 'numero' : TIPO[a.tipo], req: a.obligatorio, max: +a.longitud || undefined, patron: a.patronValor || undefined, ...(a.tipo === 'Lista' ? { ref: ['lista-valores', 'nombre', ['nombre']], lista: a.referida } : {}) }));
+  const extra = cfgDelPadre(t.dinamicas, p).filter(r => r.activo).map(({ v: a }) => ({ k: `x_${a.codigo}`, t: a.nombre, tipo: a.tipo === 'Número' && !+a.decimales ? 'numero' : TIPO[a.tipo], req: a.obligatorio, max: +a.longitud || undefined, patron: a.patronValor || undefined, ...(a.tipo === 'Lista' ? { ref: ['lista-valores', 'nombre', ['nombre']], lista: a.referida } : {}) }));
   return [t.campos[0], ...extra, ...t.campos.slice(1)];
 }
 const cfgColumnas = (id, p) => cfgCampos(id, p).filter(c => c.col !== false);
@@ -75,8 +75,8 @@ const CFG_CALCULOS = {
   cantCuentas: r => cfgDelPadre('cuentas', r.n).length, cantCentros: r => cfgDelPadre('centros', r.n).length,
   nivelesControl: r => r.v.tipo === 'Automático' ? 'Lo hace el sistema' : ['Sin control', 'Un nivel', 'Dos niveles'][Number(!!r.v.revision) + Number(!!r.v.autorizacion)],
   permisoCambio: r => CFG_ROLES.every(([k]) => !!r.v[k] === r.v.base.includes(k)) ? 'Base' : 'Modificado',
-  variablesNegocio: r => { const l = cfgDelPadre('negocio-variables', r.n); return `${l.filter(x => x.v.usa).length} de ${l.length}`; },
-  revisionesNegocio: r => cfgDelPadre('negocio-revisiones', r.n).filter(x => x.v.usa).length
+  variablesNegocio: r => { const l = cfgDelPadre('negocio-variables', r.n); return `${l.filter(x => x.activo).length} de ${l.length}`; },
+  revisionesNegocio: r => cfgDelPadre('negocio-revisiones', r.n).filter(x => x.activo).length
 };
 const cfgValor = (c, r) => c.calc ? CFG_CALCULOS[c.calc](r) : r.v[c.k];
 /** Valor como se lee en pantalla. */
@@ -234,9 +234,8 @@ const CFG_CRUCES = {
   semaforo: v => ({ ...(v.informativa !== '' && v.advertencia !== '' && +v.advertencia >= +v.informativa && { advertencia: 'Debe ser menor que la informativa.' }) }),
   permisos: v => ({ ...(v.clave === 'configurar' && !v.jefe && { jefe: 'Jefatura debe conservar este permiso: sin él nadie podría volver a dar permisos.' }) }),
   modulos: (v, n) => {
-    const l = cfgRegistros('modulos').filter(r => r.n !== n), falta = (v.depende || []).filter(d => !l.find(r => r.v.modulo === d)?.v.activo), usan = l.filter(r => r.v.activo && (r.v.depende || []).includes(v.modulo)).map(r => r.v.modulo);
-    if (v.activo) return falta.length ? { activo: `Active antes: ${falta.join(', ')}.` } : {};
-    return v.clase === 'Base' ? { activo: 'Es un módulo base: los demás lo necesitan.' } : usan.length ? { activo: `Lo necesitan: ${usan.join(', ')}.` } : {};
+    const falta = n && !cfgRegistro('modulos', n).activo ? '' : cfgModulosInactivos(v);
+    return falta ? { depende: falta } : {};
   },
   'doble-control': v => ({ ...(v.cuando === 'Solo casos sensibles' && !v.caso && { caso: 'Indique cuál es el caso sensible.' }) }),
   reglas: v => ({ ...(v.hasta !== '' && +v.hasta < +v.desde && { hasta: 'No puede ser menor que el monto inicial.' }) }),
@@ -279,7 +278,7 @@ function cfgValidar(id, v, n = null, p = null) {
 /* ==================== Confirmación de otra persona (dual control) ==================== */
 const CFG_TABLAS_FLUJO = ['tipos-comprobante', 'complemento', 'etapas', 'roles-etapa', 'semaforo', 'reglas', 'excepciones', 'asignacion'];
 /** La función pide que otra persona confirme. En «Solo casos sensibles» depende del caso. */
-const cfgExige = (clave, sensible = true) => cfgRegistros('doble-control').some(r => r.v.clave === clave && r.v.exige && (r.v.cuando === 'Siempre' || sensible));
+const cfgExige = (clave, sensible = true) => cfgRegistros('doble-control').some(r => r.activo && r.v.clave === clave && r.v.exige && (r.v.cuando === 'Siempre' || sensible));
 function cfgPideConfirmacion(id, v) {
   if (id === 'permisos') return cfgExige('permisos', ['configurar', 'autorizar', 'pagar', 'cb-autorizar'].includes(v.clave));
   return CFG_TABLAS_FLUJO.includes(id) && cfgExige('flujos', ['tipos-comprobante', 'roles-etapa', 'reglas'].includes(id));
@@ -342,7 +341,9 @@ const cfgEnUso = (id, r) => r.usado || !!cfgCausas(id, r) || Object.entries(CFG_
 const cfgSinNuevo = (id, p) => CFG_TABLAS[id].sinNuevo || (id === 'lista-valores' && p != null && !cfgRegistro('listas', p).v.extensible ? cfgListaFija(p) : CFG_ARBOL[id] && !cfgRegistro(CFG_ARBOL[id].de, p).v.niveles.length ? 'Defina primero los niveles.' : '');
 const cfgListaFija = p => `La lista ${cfgRegistro('listas', p).v.nombre} no es extensible: no admite cambios en sus valores.`;
 const cfgEsFijo = (id, r) => id === 'lista-valores' && !!r && !cfgRegistro('listas', r.p).v.extensible;
-const cfgSinEliminar = (id, r) => (CFG_TABLAS[id].soloVer ? 'Esta tabla es solo de consulta.' : '') || (cfgPideConfirmacion(id, r.v) ? 'Este cambio pide confirmación: deshabilite el registro en lugar de eliminarlo.' : '') || CFG_TABLAS[id].sinEliminar || (cfgEsFijo(id, r) ? cfgListaFija(r.p) : '') || (id === 'acceso-franjas' && cfgParametro('controlHorario').valor && cfgRegistros(id).length === 1 ? CFG_FALTA_FRANJA : '') || (r.v.sistema ? 'Es un valor del sistema: no se elimina.' : '');
+const cfgSinEliminar = (id, r) => (CFG_TABLAS[id].soloVer ? 'Esta tabla es solo de consulta.' : '') || (cfgPideConfirmacion(id, r.v) ? 'Este cambio pide confirmación: deshabilite el registro en lugar de eliminarlo.' : '') || CFG_TABLAS[id].sinEliminar || (cfgEsFijo(id, r) ? cfgListaFija(r.p) : '') || (id === 'acceso-franjas' ? cfgUltimaFranja(r) : '') || (r.v.sistema ? 'Es un valor del sistema: no se elimina.' : '');
+/** Con el control de horario activo no se puede quedar sin franjas activas. */
+const cfgUltimaFranja = r => cfgParametro('controlHorario').valor && !cfgRegistros('acceso-franjas').some(x => x !== r && x.activo) ? CFG_FALTA_FRANJA : '';
 const cfgSinEditar = (id, r) => (CFG_TABLAS[id].soloVer ? 'Esta tabla es solo de consulta.' : '') || CFG_TABLAS[id].sinEditar || (cfgEsFijo(id, r) ? cfgListaFija(r.p) : '');
 /** Página donde quedó un registro, para mostrarlo al crearlo. */
 const cfgPaginaDe = (id, vista, p, n) => Math.max(1, Math.ceil((cfgListar(id, vista, p).findIndex(r => r.n === n) + 1) / vista.por));
@@ -355,15 +356,25 @@ function cfgEliminar(id, n, ctx) {
   if (ctx) cfgAnotarAcceso(id, 'Eliminó', r, ctx);
   return true;
 }
+/** Inactivaciones y reactivaciones de catálogos, para el histórico de movimientos. */
+const CFG_MOVIMIENTOS = [];
+const CFG_FALTA_MOTIVO = 'Escriba el motivo, de 5 a 500 caracteres.';
+const cfgMotivoValido = m => m.trim().length >= 5 && m.trim().length <= 500;
+/** Lo nuevo queda activo. Inactivar exige un motivo, que va al historial del registro, a la bitácora y al histórico. */
 function cfgCambiarActivo(id, n, activo, ctx, motivo = '') {
   const r = cfgRegistro(id, n);
+  if (!activo && !cfgMotivoValido(motivo)) return r;
   if (!ctx.confirmado && cfgPideConfirmacion(id, r.v)) {
-    if (!cfgEnEspera(id, n)) cfgPedirConfirmacion({ tabla: id, n: r.n, activo }, cfgTitulo(id, r), activo ? 'Reactivar el registro' : 'Inactivar el registro', ctx);
+    if (!cfgEnEspera(id, n)) cfgPedirConfirmacion({ tabla: id, n: r.n, activo, motivo }, cfgTitulo(id, r), activo ? 'Reactivar el registro' : `Inactivar el registro. Motivo: ${motivo.trim()}`, ctx);
     return r;
   }
   if (cfgImpideActivo(id, r, activo)) return r;
   r.activo = activo;
-  cfgAnotar(r, ctx, activo ? 'Reactivó el registro' : 'Inactivó el registro', motivo || (activo ? 'Vuelve a aparecer en las listas' : 'Deja de aparecer en las listas'));
+  const hizo = activo ? 'Reactivó el registro' : 'Inactivó el registro', catalogo = CFG_TABLAS[id].nombre, registro = cfgTitulo(id, r), porque = motivo.trim();
+  if (id === 'terminos') cfgSubirVersion(r.p);
+  cfgAnotar(r, ctx, hizo, porque);
+  cfgAnotarBitacora({ parametro: catalogo, registro, antes: activo ? 'Inactivo' : 'Activo', despues: activo ? 'Activo' : 'Inactivo', motivo: porque }, ctx);
+  CFG_MOVIMIENTOS.push({ h: ctx.h, u: ctx.u, a: hizo, d: porque, registro, catalogo });
   return r;
 }
 /** Interruptor dentro de la tabla (tipos de identificación). Devuelve el error, si lo hay. */
@@ -405,8 +416,8 @@ function cfgTransitar(id, n, hacia, ctx, motivo = '') {
   const r = cfgRegistro(id, n), t = cfgTransiciones(id, r, ctx.u).find(x => x.hacia === hacia);
   if (!t || t.impide || t.motivo && motivo.trim().length < 5) return false;
   if (id === 'confirmaciones' && hacia === 'Aprobado') {
-    const { tabla, n: reg, valores, p, activo } = r.pedido, c = { ...ctx, confirmado: true };
-    if (activo !== undefined) cfgCambiarActivo(tabla, reg, activo, c, `Pedido por ${r.v.pidio}`);
+    const { tabla, n: reg, valores, p, activo, motivo: porque } = r.pedido, c = { ...ctx, confirmado: true };
+    if (activo !== undefined) cfgCambiarActivo(tabla, reg, activo, c, `${porque ? `${porque.trim().replace(/\.$/, '')}. ` : ''}Pedido por ${r.v.pidio}`);
     else if (cfgGuardar(tabla, reg, valores, c, p).errores) return false;
   }
   cfgAnotar(r, ctx, t.texto, `${r.v.estado} → ${hacia}${motivo ? `. ${motivo}` : ''}`);
@@ -418,7 +429,7 @@ function cfgTransitar(id, n, hacia, ctx, motivo = '') {
 }
 /** Copia las franjas del lunes de martes a viernes. Devuelve cuántas quedaron. */
 function cfgCopiarLunes(p, ctx) {
-  const lunes = cfgDelPadre('canal-horario', p).filter(r => r.v.dia === 'Lunes');
+  const lunes = cfgDelPadre('canal-horario', p).filter(r => r.activo && r.v.dia === 'Lunes');
   if (!lunes.length) return 0;
   const dias = CFG_DIAS.slice(1, 5);
   CFG_REGISTROS['canal-horario'] = cfgRegistros('canal-horario').filter(r => r.p !== +p || !dias.includes(r.v.dia));
@@ -440,8 +451,8 @@ function cfgGuardarParametro(id, valor, motivo, ctx) {
   const x = cfgParametro(id), errores = {};
   if (x.tipo === 'numero' && !(Number.isInteger(+valor) && +valor > 0)) errores.valor = x.malo || 'Use un número entero mayor que cero.';
   if (x.tipo === 'lista' && !cfgOpsParametro(x).includes(valor)) errores.valor = x.id === 'zona' ? `La zona horaria ${valor} no es válida.` : `El campo ${x.nombre} es obligatorio.`;
-  if (id === 'controlHorario' && valor === true && !cfgRegistros('acceso-franjas').length) errores.valor = CFG_FALTA_FRANJA;
-  if (motivo.trim().length < 5 || motivo.trim().length > 500) errores.motivo = 'Escriba el motivo, de 5 a 500 caracteres.';
+  if (id === 'controlHorario' && valor === true && !cfgRegistros('acceso-franjas').some(r => r.activo)) errores.valor = CFG_FALTA_FRANJA;
+  if (!cfgMotivoValido(motivo)) errores.motivo = CFG_FALTA_MOTIVO;
   if (Object.keys(errores).length) return { errores };
   const antes = cfgTextoParametro(x);
   x.valor = x.tipo === 'numero' ? +valor : valor;
@@ -492,7 +503,7 @@ function cfgProbarDocumento(v, n) {
 }
 /** Clave que detecta direcciones repetidas: cada término pasa a su forma estándar. */
 function cfgClaveDireccion(n, linea) {
-  const formas = Object.fromEntries(cfgDelPadre('terminos', n).map(r => [r.v.termino, r.v.forma]));
+  const formas = Object.fromEntries(cfgDelPadre('terminos', n).filter(r => r.activo).map(r => [r.v.termino, r.v.forma]));
   let t = ` ${linea.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim()} `;
   Object.keys(formas).sort((a, b) => b.length - a.length).forEach(k => { t = t.replaceAll(` ${k} `, ` ${formas[k]} `); });
   return t.trim().replace(/\s+/g, '');
@@ -508,11 +519,11 @@ function cfgProbarCanal(v, n) {
   const { v: c } = cfgRegistro('canales', n), malas = [], f = v.fecha || CFG_HOY, hora = v.hora || '10:00', dia = CFG_DIAS[(new Date(`${f}T12:00:00Z`).getUTCDay() + 6) % 7];
   if (!cfgRegistro('canales', n).activo) malas.push('El canal no está activo: inactivo.');
   if (!c.transaccional) malas.push('El canal es solo de consulta.');
-  const festivo = cfgRegistros('festivos').find(r => r.v.pais === c.pais && r.v.fecha === f), exc = cfgDelPadre('canal-excepciones', n).find(r => r.v.fecha === f)?.v;
+  const festivo = cfgRegistros('festivos').find(r => r.v.pais === c.pais && r.v.fecha === f), exc = cfgDelPadre('canal-excepciones', n).find(r => r.activo && r.v.fecha === f)?.v;
   const dentro = l => l.some(([a, b]) => hora >= a && hora < b);
   if (exc) { if (exc.cerrado || !dentro(exc.franjas.split(', ').map(x => x.split('-')))) malas.push(`Hay una excepción ese día: ${exc.motivo}.`); }
   else if (festivo && !c.festivos) malas.push(`El canal no opera en festivos: ${festivo.v.descripcion}.`);
-  else if (!c.siempre && !dentro(cfgDelPadre('canal-horario', n).filter(r => r.v.dia === dia).map(r => [r.v.inicio, r.v.fin]))) malas.push(`Está fuera del horario del canal: ${dia.toLowerCase()}, ${hora}.`);
+  else if (!c.siempre && !dentro(cfgDelPadre('canal-horario', n).filter(r => r.activo && r.v.dia === dia).map(r => [r.v.inicio, r.v.fin]))) malas.push(`Está fuera del horario del canal: ${dia.toLowerCase()}, ${hora}.`);
   const lim = cfgDelPadre('canal-limites', n).find(r => r.v.clase === v.clase && r.v.estado === 'Activo' && r.v.desde <= f && (!r.v.hasta || r.v.hasta >= f))?.v, m = +v.local;
   if (!lim) malas.push('No hay un límite activo para esta clase de operación.');
   else {
@@ -527,7 +538,7 @@ function cfgProbarCanal(v, n) {
 }
 /** Arma una dirección de Colombia con las partes del asistente. */
 const cfgArmarDireccion = d => d.via && d.numero && d.generadora && d.placa ? `${d.via} ${d.numero}${(d.letra || '').toUpperCase()}${d.bis ? ' BIS' : ''}${d.cuadrante ? ` ${d.cuadrante}` : ''} # ${d.generadora}${(d.letra2 || '').toUpperCase()}-${d.placa}${d.cuadrante2 ? ` ${d.cuadrante2}` : ''}${d.complemento && d.valor ? `, ${d.complemento} ${d.valor}` : ''}` : '';
-const cfgOpcionesAsistente = categoria => cfgRegistros('terminos').filter(r => r.v.opcion && r.v.categoria === categoria).map(r => r.v.termino.charAt(0) + r.v.termino.slice(1).toLowerCase());
+const cfgOpcionesAsistente = categoria => cfgRegistros('terminos').filter(r => r.activo && r.v.opcion && r.v.categoria === categoria).map(r => r.v.termino.charAt(0) + r.v.termino.slice(1).toLowerCase());
 
 /* ============================ Vincular tercero ============================ */
 const cfgSoloNumero = d => String(d || '').replace(/[.\s]/g, '').toUpperCase().split('-')[0];
@@ -554,7 +565,7 @@ const cfgErrorContacto = c => c.tipo === 'Correo electrónico' ? (/^[^\s@]+@[^\s
 /** Atributos de los roles elegidos, como campos del formulario. */
 function cfgAtributosDe(roles) {
   const TIPO = { Texto: 'texto', Número: 'numero', Fecha: 'fecha', 'Sí/No': 'lista' }, vistos = {};
-  roles.forEach(n => cfgDelPadre('rol-atributos', n).sort((a, b) => a.v.orden - b.v.orden).forEach(({ v: x }) => {
+  roles.forEach(n => cfgDelPadre('rol-atributos', n).filter(r => r.activo).sort((a, b) => a.v.orden - b.v.orden).forEach(({ v: x }) => {
     const a = cfgRegistros('atributos').find(r => r.v.codigo === x.codigo)?.v;
     if (a) vistos[x.codigo] = cfgCampo(x.codigo, a.nombre, TIPO[a.tipo], { req: x.obligatorio || vistos[x.codigo]?.req, max: a.tipo === 'Texto' ? +a.longitud || undefined : undefined, ...(a.tipo === 'Sí/No' ? { ops: ['Sí', 'No'] } : {}), ...(a.tipo === 'Número' ? { min: 0 } : {}) });
   }));
@@ -592,7 +603,11 @@ const cfgInicial = s => s.charAt(0).toUpperCase() + s.slice(1);
 const cfgFrase = (id, r) => CFG_TABLAS[id].arbol ? `${id === 'cuentas' ? 'la cuenta' : 'el centro de costo'} ${cfgCodigoDe(r)}` : CFG_TABLAS[id].frase ? CFG_TABLAS[id].frase(r.v) : `«${cfgTitulo(id, r)}»`;
 /** Registros activos de otra tabla que eligieron este. */
 const cfgActivosQueUsan = (id, r, tablas) => (tablas || Object.keys(CFG_TABLAS)).some(t => CFG_TABLAS[t].campos.some(c => c.ref?.[0] === id && cfgRegistros(t).some(y => y !== r && y.activo && y.v[c.k] === r.v[c.ref[1]])));
+/** Módulos de los que depende y que están inactivos. */
+const cfgModulosInactivos = v => { const l = (v.depende || []).filter(d => !cfgRegistros('modulos').find(r => r.v.modulo === d)?.activo); return l.length ? `Active antes: ${l.join(', ')}.` : ''; };
 const CFG_IMPIDE_INACTIVAR = {
+  modulos: r => { const l = cfgRegistros('modulos').filter(x => x !== r && x.activo && (x.v.depende || []).includes(r.v.modulo)).map(x => x.v.modulo); return r.v.clase === 'Base' ? 'Es un módulo base: los demás lo necesitan.' : l.length && `Lo necesitan: ${l.join(', ')}.`; },
+  'acceso-franjas': r => cfgUltimaFranja(r),
   monedas: r => cfgActivosQueUsan('monedas', r, ['paises', 'salario']) && `La moneda ${r.v.codigo} está asignada a registros activos.`,
   paises: r => (cfgActivosQueUsan('paises', r) || r.v.nombre === cfgPaisLocal()) && `El país ${r.v.nombre} tiene registros activos que dependen de él.`,
   departamentos: r => cfgActivosQueUsan('departamentos', r, ['ciudades']) && `El departamento ${r.v.nombre} tiene ciudades activas.`,
@@ -607,6 +622,7 @@ const CFG_SUPERIORES = { paises: ['El país', 'inactivo'], departamentos: ['El d
 function cfgImpideActivo(id, r, activo) {
   if (cfgEsFijo(id, r)) return cfgListaFija(r.p);
   if (!activo) return CFG_IMPIDE_INACTIVAR[id]?.(r) || '';
+  if (id === 'modulos') return cfgModulosInactivos(r.v);
   if (!CFG_TABLAS[id].frase) return '';
   const padre = CFG_ARBOL[id] && cfgPadreDe(id, r);
   if (padre && !padre.activo) return id === 'cuentas' ? `La cuenta padre ${cfgCodigoDe(padre)} está inactiva.` : `El centro padre ${cfgCodigoDe(padre)} está inactivo.`;
@@ -616,10 +632,12 @@ function cfgImpideActivo(id, r, activo) {
   }
   return '';
 }
+/** Reglas y detalles que no se eligen en una lista: se aplican o dejan de aplicarse. */
+const CFG_SE_APLICAN = ['acceso-franjas', 'acceso-excepciones', 'direccion', 'terminos', 'lista-atributos', 'canal-horario', 'canal-excepciones', 'modulos', 'doble-control', 'negocio-variables', 'negocio-revisiones', 'rol-atributos', 'transiciones', 'flujos', 'asignacion', 'notificaciones', 'programadas', 'etapas', 'horario', 'reglas', 'roles-etapa', 'excepciones', 'cautelares'];
 /** Pregunta que confirma el cambio de estado: { titulo, detalle, impide }. */
 function cfgPreguntaActivo(id, r, activo) {
-  const q = cfgFrase(id, r), negocios = +r.v.negocios || 0, deja = negocios ? `Está asignad${id === 'estructuras' ? 'a' : 'o'} a ${negocios} ${negocios === 1 ? 'negocio' : 'negocios'}: conservan su uso, pero no se podrá asignar a otros.` : 'Dejará de ofrecerse en captura.';
-  return { titulo: `¿Desea ${activo ? 'reactivar' : 'inactivar'} ${q}?`, detalle: activo ? 'Volverá a ofrecerse en captura.' : deja, impide: cfgImpideActivo(id, r, activo) };
+  const q = cfgFrase(id, r), aplica = CFG_SE_APLICAN.includes(id), negocios = +r.v.negocios || 0, deja = negocios ? `Está asignad${id === 'estructuras' ? 'a' : 'o'} a ${negocios} ${negocios === 1 ? 'negocio' : 'negocios'}: conservan su uso, pero no se podrá asignar a otros.` : aplica ? 'Dejará de aplicarse.' : 'Dejará de ofrecerse en captura.';
+  return { titulo: `¿Desea ${activo ? 'reactivar' : 'inactivar'} ${q}?`, detalle: activo ? (aplica ? 'Volverá a aplicarse.' : 'Volverá a ofrecerse en captura.') : deja, impide: cfgImpideActivo(id, r, activo) };
 }
 /** Qué usa una estructura, un plan, una cuenta o un centro. */
 function cfgCausas(id, r) {
@@ -883,4 +901,4 @@ function cfgSugerencias(id, q, p, vista) {
   return [...vistos].map(([texto, detalle]) => ({ texto, detalle })).sort((a, b) => Number(!cfgPlano(a.texto).startsWith(cfgPlano(q))) - Number(!cfgPlano(b.texto).startsWith(cfgPlano(q)))).slice(0, 6);
 }
 
-export { CFG_HOY, cfgPlano, cfgFecha, cfgNumero, cfgPantalla, cfgPantallaDe, CFG_REGISTROS, cfgRegistros, cfgRegistro, cfgDelPadre, cfgCampos, cfgCamposLista, cfgColumnas, cfgPrincipal, cfgTitulo, CFG_CALCULOS, cfgValor, cfgTexto, CFG_CASILLAS, CFG_OCULTAS, cfgVistaInicial, cfgComparar, cfgTextoFila, cfgPasaFiltro, cfgListar, cfgOpcionesFiltro, cfgFiltros, cfgReglaDoc, cfgAplica, cfgObligatorio, cfgCamposForm, cfgOpciones, cfgNuevo, cfgCompletar, cfgDigito, cfgDocumento, cfgErrorDocumento, CFG_CRUCES, cfgPatron, cfgErrorCampo, cfgIgual, cfgValidar, CFG_TABLAS_FLUJO, cfgExige, cfgPideConfirmacion, cfgEnEspera, cfgPedirConfirmacion, cfgAnotar, cfgSubirVersion, cfgGuardar, cfgEnUso, cfgSinNuevo, cfgListaFija, cfgEsFijo, cfgSinEliminar, cfgSinEditar, cfgPaginaDe, cfgEliminar, cfgCambiarActivo, cfgCambiarEnLinea, cfgPermisosDe, cfgSemaforo, cfgPlazoEtapa, cfgUmbrales, cfgComplemento, CFG_ACCIONES_ESTADO, cfgTransiciones, cfgTransitar, cfgCopiarLunes, cfgParametros, cfgParametro, cfgTextoParametro, cfgPaisLocal, cfgMonedaLocal, cfgOpsParametro, CFG_FALTA_FRANJA, cfgBloqueo, cfgGuardarParametro, cfgAnotarBitacora, cfgAnotarAcceso, cfgVariables, cfgEjemploMensaje, cfgGuardarMensaje, cfgProbar, cfgProbarDocumento, cfgClaveDireccion, cfgProbarDireccion, cfgProbarCanal, cfgArmarDireccion, cfgOpcionesAsistente, cfgSoloNumero, cfgBuscarTercero, cfgNivel, cfgRolesDe, cfgRolesPosibles, cfgImpacto, CFG_FINANCIERA, CFG_DIRECCION_TERCERO, CFG_CONTACTO_TERCERO, cfgCiudadesDe, cfgErrorContacto, cfgAtributosDe, cfgCapturaVacia, cfgRequisitos, cfgGuardarVinculacion, cfgInicial, cfgFrase, cfgActivosQueUsan, CFG_IMPIDE_INACTIVAR, CFG_SUPERIORES, cfgImpideActivo, cfgPreguntaActivo, cfgCausas, cfgTextoUso, cfgPropagar, cfgPaisDe, cfgSiguienteHabil, CFG_ESTRUCTURAS, CFG_ARBOL, cfgResumenNiveles, cfgGrilla, cfgMinimo, cfgGrillaCambiar, cfgGrillaAgregar, cfgGrillaQuitar, cfgErroresEstructura, cfgNivelesPadre, cfgEnmascarar, cfgCodigoDe, cfgNivelCodigo, cfgPorCodigo, cfgPadreDe, cfgHijas, cfgClaseDe, cfgCompletarArbol, cfgErroresArbol, cfgProponer, cfgAjustar, cfgAvisoBloqueo, cfgListarArbol, cfgRama, cfgConHijas, cfgSinExtra, cfgExcel, cfgLibro, cfgZip, cfgTocan, cfgBuscarTodo, cfgSugerencias };
+export { CFG_HOY, cfgPlano, cfgFecha, cfgNumero, cfgPantalla, cfgPantallaDe, CFG_REGISTROS, cfgRegistros, cfgRegistro, cfgDelPadre, cfgCampos, cfgCamposLista, cfgColumnas, cfgPrincipal, cfgTitulo, CFG_CALCULOS, cfgValor, cfgTexto, CFG_CASILLAS, CFG_OCULTAS, cfgVistaInicial, cfgComparar, cfgTextoFila, cfgPasaFiltro, cfgListar, cfgOpcionesFiltro, cfgFiltros, cfgReglaDoc, cfgAplica, cfgObligatorio, cfgCamposForm, cfgOpciones, cfgNuevo, cfgCompletar, cfgDigito, cfgDocumento, cfgErrorDocumento, CFG_CRUCES, cfgPatron, cfgErrorCampo, cfgIgual, cfgValidar, CFG_TABLAS_FLUJO, cfgExige, cfgPideConfirmacion, cfgEnEspera, cfgPedirConfirmacion, cfgAnotar, cfgSubirVersion, cfgGuardar, cfgEnUso, cfgSinNuevo, cfgListaFija, cfgEsFijo, cfgSinEliminar, cfgUltimaFranja, cfgSinEditar, cfgPaginaDe, cfgEliminar, CFG_MOVIMIENTOS, CFG_FALTA_MOTIVO, cfgMotivoValido, cfgCambiarActivo, cfgCambiarEnLinea, cfgPermisosDe, cfgSemaforo, cfgPlazoEtapa, cfgUmbrales, cfgComplemento, CFG_ACCIONES_ESTADO, cfgTransiciones, cfgTransitar, cfgCopiarLunes, cfgParametros, cfgParametro, cfgTextoParametro, cfgPaisLocal, cfgMonedaLocal, cfgOpsParametro, CFG_FALTA_FRANJA, cfgBloqueo, cfgGuardarParametro, cfgAnotarBitacora, cfgAnotarAcceso, cfgVariables, cfgEjemploMensaje, cfgGuardarMensaje, cfgProbar, cfgProbarDocumento, cfgClaveDireccion, cfgProbarDireccion, cfgProbarCanal, cfgArmarDireccion, cfgOpcionesAsistente, cfgSoloNumero, cfgBuscarTercero, cfgNivel, cfgRolesDe, cfgRolesPosibles, cfgImpacto, CFG_FINANCIERA, CFG_DIRECCION_TERCERO, CFG_CONTACTO_TERCERO, cfgCiudadesDe, cfgErrorContacto, cfgAtributosDe, cfgCapturaVacia, cfgRequisitos, cfgGuardarVinculacion, cfgInicial, cfgFrase, cfgActivosQueUsan, cfgModulosInactivos, CFG_IMPIDE_INACTIVAR, CFG_SUPERIORES, cfgImpideActivo, CFG_SE_APLICAN, cfgPreguntaActivo, cfgCausas, cfgTextoUso, cfgPropagar, cfgPaisDe, cfgSiguienteHabil, CFG_ESTRUCTURAS, CFG_ARBOL, cfgResumenNiveles, cfgGrilla, cfgMinimo, cfgGrillaCambiar, cfgGrillaAgregar, cfgGrillaQuitar, cfgErroresEstructura, cfgNivelesPadre, cfgEnmascarar, cfgCodigoDe, cfgNivelCodigo, cfgPorCodigo, cfgPadreDe, cfgHijas, cfgClaseDe, cfgCompletarArbol, cfgErroresArbol, cfgProponer, cfgAjustar, cfgAvisoBloqueo, cfgListarArbol, cfgRama, cfgConHijas, cfgSinExtra, cfgExcel, cfgLibro, cfgZip, cfgTocan, cfgBuscarTodo, cfgSugerencias };

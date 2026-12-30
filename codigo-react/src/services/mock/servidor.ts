@@ -4,6 +4,7 @@
  */
 import { dinero, duracion, esHabil, fecha, hora, plural, sumarDias } from '@/domain/formato';
 import {
+  CFG_MOVIMIENTOS,
   cfgComplemento,
   cfgExige,
   cfgPermisosDe,
@@ -68,6 +69,7 @@ import type {
   Etapa,
   Grupo,
   Historico,
+  MovimientoHistorico,
   Jornada,
   Linea,
   Operacion,
@@ -858,8 +860,17 @@ export function obtenerAlertas(yo: UsuarioId): Alerta[] {
 
 export function obtenerHistorico(q: string, persona: UsuarioId): Historico {
   const b = q.trim().toLowerCase();
-  const l = ops
-    .flatMap((o) => o.hist.map((h) => ({ ...h, op: o.id, proveedorNombre: proveedorDe(o).nombre })))
+  const l: MovimientoHistorico[] = [
+    ...ops.flatMap((o) =>
+      o.hist.map((h) => ({ ...h, op: o.id, proveedorNombre: proveedorDe(o).nombre })),
+    ),
+    ...CFG_MOVIMIENTOS.map(({ registro, catalogo, ...h }) => ({
+      ...h,
+      op: registro,
+      proveedorNombre: catalogo,
+      catalogo: true,
+    })),
+  ]
     .filter(
       (h) =>
         (!persona || h.u === persona) &&

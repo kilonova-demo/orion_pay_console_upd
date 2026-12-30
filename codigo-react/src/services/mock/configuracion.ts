@@ -123,6 +123,8 @@ export const cambiarActivo = (p: {
   const r = reglas.cfgRegistro(p.tabla, p.n);
   const impide = r && reglas.cfgImpideActivo(p.tabla, r, p.activo);
   if (impide) throw new Error(impide);
+  if (!p.activo && !reglas.cfgMotivoValido(p.motivo ?? ''))
+    throw new Error(reglas.CFG_FALTA_MOTIVO);
   return reglas.cfgCambiarActivo(p.tabla, p.n, p.activo, contexto(p.usuario), p.motivo);
 };
 

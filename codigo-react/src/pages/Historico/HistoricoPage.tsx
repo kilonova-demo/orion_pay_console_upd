@@ -33,7 +33,7 @@ export function HistoricoPage() {
             <Input
               allowClear
               prefix={<SearchOutlined />}
-              placeholder="Operación, proveedor o acción"
+              placeholder="Operación, catálogo o acción"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
@@ -80,18 +80,24 @@ export function HistoricoPage() {
                   )}
                 </small>
               </div>
-              <Button type="link" onClick={() => verOperacion(m.op)}>
-                {m.op}
-              </Button>
+              {m.catalogo ? (
+                <span>{m.op}</span>
+              ) : (
+                <Button type="link" onClick={() => verOperacion(m.op)}>
+                  {m.op}
+                </Button>
+              )}
               <span>{m.proveedorNombre}</span>
-              <Button
-                size="small"
-                icon={<EyeOutlined />}
-                aria-label={`Ver ${m.op}`}
-                onClick={() => verOperacion(m.op)}
-              >
-                Ver
-              </Button>
+              {!m.catalogo && (
+                <Button
+                  size="small"
+                  icon={<EyeOutlined />}
+                  aria-label={`Ver ${m.op}`}
+                  onClick={() => verOperacion(m.op)}
+                >
+                  Ver
+                </Button>
+              )}
             </li>
           ))}
         </ul>

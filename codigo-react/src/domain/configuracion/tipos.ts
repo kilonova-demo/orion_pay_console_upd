@@ -87,7 +87,6 @@ export interface Tabla {
   aviso?: string;
   pend?: string;
   estado?: number;
-  motivo?: number;
   soloVer?: number;
   selector?: string;
   copiar?: string;

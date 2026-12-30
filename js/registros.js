@@ -245,7 +245,7 @@ function asistenteDireccion(f, k) {
     <p class="asistente-dir__vista">Dirección: <strong id="direccion-armada">${esc(cfgArmarDireccion(CFG_FORMS.armar.v)) || '—'}</strong></p>${boton('Usar esta dirección', 'cfg-usar-direccion', `${f}:${k}`, 'suave boton--chico')}</details>`;
 }
 const verArmada = () => { const el = $('#direccion-armada'); if (el) el.textContent = cfgArmarDireccion(CFG_FORMS.armar.v) || '—'; };
-const hayAsistente = pais => cfgParametro('asistenteDir').valor && cfgRegistros('direccion').some(r => r.v.pais === pais && r.v.asistente === 'Colombia (DIAN)');
+const hayAsistente = pais => cfgParametro('asistenteDir').valor && cfgRegistros('direccion').some(r => r.activo && r.v.pais === pais && r.v.asistente === 'Colombia (DIAN)');
 
 /* ================================== Ver ================================== */
 const historialCfg = r => r.hist.length ? `<h3>Historial de cambios</h3><ol class="linea-tiempo">${[...r.hist].reverse().map(h => `<li class="${h.u === 'sistema' ? 'auto' : ''}"><time>${hora(h.h)}</time><div><strong>${esc(h.a)}</strong><small>${esc(nombre(h.u))}</small>${h.d ? `<p>${esc(h.d)}</p>` : ''}</div></li>`).join('')}</ol>` : '';
@@ -289,7 +289,7 @@ function editarCfg(id, n, valores) {
   const f = nuevoForm('registro', { n: r?.n ?? null, v: r ? structuredClone(r.v) : { ...cfgNuevo(id, { p, selector: vistaDe(id).selector }), ...valores }, tabla: id, p,
     campos() { return cfgCamposForm(id, this.v, p, this.n); }, alCambiar(k) { Object.assign(this.v, cfgProponer(id, k, this.v, p, this.n)); }, calculado() { return cfgCompletar(id, this.v, p); }, asistente: () => false });
   f.inicial = JSON.stringify(f.v);
-  f.despues = id === 'terceros' && valores && (x => { S.config.vin.n = x.n; pintarTodo(); });
+  f.despues = id === 'terceros' && valores ? x => { S.config.vin.n = x.n; pintarTodo(); } : null;
   dlg.dataset.op = '';
   mostrar(dlg, cabezaDlg(r ? `Editar ${esc(cfgTitulo(id, r))}` : f.v.corrige ? `Corregir ${esc(cfgFrase(id, { v: f.v }))}` : esc(t.nuevo), esc(t.nombre))
     + `<form id="form-registro" class="dialogo__form ${t.amplio ? 'dialogo__form--amplio' : ''}" novalidate><div class="dialogo__cuerpo">${cajaCampos('registro')}</div>
@@ -331,15 +331,15 @@ function eliminarCfg(ref) {
     ? (puedeApagar ? boton('Inactivar', 'cfg-activo', ref, 'primario') : '') : boton('Eliminar', 'cfg-confirmar-eliminar', ref, 'peligro-solido', 'papelera')}</footer>`);
 }
 /** Pide el motivo y luego ejecuta la acción. */
-function pedirMotivo(titulo, sub, verbo, hacer) {
-  nuevoForm('motivo', { v: { motivo: '' }, hacer, campos: () => [cfgCampo('motivo', 'Motivo', 'area', { req: 1, max: 500, ayuda: 'De 5 a 500 caracteres. Queda en el historial.' })] });
+function pedirMotivo(titulo, sub, verbo, hacer, etiqueta = 'Motivo', ayuda = 'De 5 a 500 caracteres. Queda en el historial.') {
+  nuevoForm('motivo', { v: { motivo: '' }, hacer, campos: () => [cfgCampo('motivo', etiqueta, 'area', { req: 1, max: 500, ayuda })] });
   dlg.dataset.op = '';
   mostrar(dlg, cabezaDlg(titulo, sub) + `<form id="form-motivo" class="dialogo__form" novalidate><div class="dialogo__cuerpo">${cajaCampos('motivo')}</div><footer class="dialogo__pie">${boton('Cancelar', 'cerrar')}<button type="submit" class="boton boton--primario">${verbo}</button></footer></form>`);
   $('#motivo-motivo').focus();
 }
 function confirmarMotivo() {
   const m = CFG_FORMS.motivo.v.motivo.trim();
-  if (m.length < 5) return mostrarErrores('motivo', { motivo: 'Escriba el motivo, de 5 a 500 caracteres.' });
+  if (!cfgMotivoValido(m)) return mostrarErrores('motivo', { motivo: CFG_FALTA_MOTIVO });
   dlg.close(); CFG_FORMS.motivo.hacer(m);
 }
 /** Pregunta y luego ejecuta. Si algo lo impide, lo explica y no deja continuar. */
@@ -356,10 +356,11 @@ function cambiarActivo(ref) {
     if (dlg.open) dlg.close();
     pintarTodo(); $(`[data-act="cfg-activo"][data-id="${ref}"]`)?.focus();
     if (r.activo !== activo) return aviso(...AVISO_PENDIENTE);
-    aviso('exito', 'Proceso Exitoso.', `«${t}» ${activo ? 'vuelve a aparecer' : 'ya no aparece'} en las listas.`);
+    aviso('exito', 'Proceso Exitoso.', activo ? `«${t}» quedó activo.` : `«${t}» quedó inactivo. El motivo está en la bitácora.`);
   };
-  if (!activo && CFG_TABLAS[id].motivo) return pedirMotivo(`Inactivar ${esc(t)}`, 'Deja de aparecer en las listas, pero sigue en el historial', 'Inactivar', hacer);
-  confirmarCfg({ ...cfgPreguntaActivo(id, r, activo), verbo: activo ? 'Reactivar' : 'Inactivar' }, () => hacer());
+  const p = cfgPreguntaActivo(id, r, activo);
+  if (!activo && !p.impide) return pedirMotivo(esc(p.titulo), esc(p.detalle), 'Inactivar', hacer, 'Motivo de inactivación', 'De 5 a 500 caracteres. Queda en la bitácora de cambios.');
+  confirmarCfg({ ...p, verbo: activo ? 'Reactivar' : 'Inactivar' }, () => hacer());
 }
 function transitarCfg(ref) {
   const [id, n, hacia] = ref.split(':'), r = cfgRegistro(id, n), t = cfgTransiciones(id, r, S.usuario).find(x => x.hacia === hacia);

@@ -307,8 +307,8 @@ export function DialogoMotivo({
       >
         <Form.Item
           name="motivo"
-          label="Motivo"
-          extra="De 5 a 500 caracteres. Queda en el historial."
+          label={pedido.etiqueta ?? 'Motivo'}
+          extra={pedido.ayuda ?? 'De 5 a 500 caracteres. Queda en el historial.'}
           rules={[
             {
               required: true,
@@ -404,6 +404,8 @@ export const paisConAsistente = (
   pais: unknown,
 ) =>
   cfg.parametro('asistenteDir').valor &&
-  cfg.registros('direccion').some((x) => x.v.pais === pais && x.v.asistente === 'Colombia (DIAN)')
+  cfg
+    .registros('direccion')
+    .some((x) => x.activo && x.v.pais === pais && x.v.asistente === 'Colombia (DIAN)')
     ? String(pais)
     : undefined;

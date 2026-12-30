@@ -320,9 +320,11 @@ export interface Alerta {
   valor: number;
 }
 
+/** Viene de una operación o de un catálogo: ahí `op` es el registro y `proveedorNombre`, el catálogo. */
 export interface MovimientoHistorico extends Movimiento {
   op: string;
   proveedorNombre: string;
+  catalogo?: boolean;
 }
 export interface Historico {
   total: number;

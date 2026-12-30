@@ -118,6 +118,17 @@ export function cfgSinEliminar(id: string, r: Registro): string;
 export function cfgSinEditar(id: string, r?: Registro): string;
 export function cfgPaginaDe(id: string, vista: Vista, p: Padre, n: number): number;
 export function cfgEliminar(id: string, n: number, ctx?: Contexto): boolean;
+/** Inactivaciones y reactivaciones de catálogos de esta jornada. */
+export const CFG_MOVIMIENTOS: {
+  h: number;
+  u: string;
+  a: string;
+  d: string;
+  registro: string;
+  catalogo: string;
+}[];
+export const CFG_FALTA_MOTIVO: string;
+export function cfgMotivoValido(motivo: string): boolean;
 export function cfgCambiarActivo(
   id: string,
   n: number,

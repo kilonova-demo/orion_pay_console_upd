@@ -1,6 +1,6 @@
 import { App } from 'antd';
 import { useState } from 'react';
-import { CFG_TABLAS, type Registro, type Transicion } from '@/domain/configuracion';
+import type { Registro, Transicion } from '@/domain/configuracion';
 import { useCambiarActivo, useConfiguracion, useTransitarRegistro } from '@/hooks/usePagos';
 import { useUsuario } from '@/providers/SesionProvider';
 import { CAMBIO_PENDIENTE } from './cambioPendiente';
@@ -9,10 +9,12 @@ export interface PedidoMotivo {
   titulo: string;
   detalle: string;
   verbo: string;
+  etiqueta?: string;
+  ayuda?: string;
   confirmar: (motivo: string) => void;
 }
 
-/** Reactivar, inactivar y mover un registro por su flujo. Confirma, o pide el motivo si la regla lo exige. */
+/** Reactivar, inactivar y mover un registro por su flujo. Inactivar siempre pide el motivo. */
 export function useEstadoRegistro(alTerminar?: () => void) {
   const cfg = useConfiguracion();
   const { id: usuario } = useUsuario();
@@ -37,7 +39,9 @@ export function useEstadoRegistro(alTerminar?: () => void) {
             if (queda.activo !== activo) return notification.info(CAMBIO_PENDIENTE);
             notification.success({
               message: 'Proceso Exitoso.',
-              description: `«${titulo}» ${activo ? 'vuelve a aparecer' : 'ya no aparece'} en las listas.`,
+              description: activo
+                ? `«${titulo}» quedó activo.`
+                : `«${titulo}» quedó inactivo. El motivo está en la bitácora.`,
             });
           },
           onError: (e) =>
@@ -47,15 +51,17 @@ export function useEstadoRegistro(alTerminar?: () => void) {
             }),
         },
       );
-    if (!activo && CFG_TABLAS[tabla].motivo)
+    const p = cfg?.preguntaActivo(tabla, r, activo);
+    if (!activo && p && !p.impide)
       setMotivo({
-        titulo: `Inactivar ${titulo}`,
-        detalle: 'Deja de aparecer en las listas, pero sigue en el historial',
+        titulo: p.titulo,
+        detalle: p.detalle,
         verbo: 'Inactivar',
+        etiqueta: 'Motivo de inactivación',
+        ayuda: 'De 5 a 500 caracteres. Queda en la bitácora de cambios.',
         confirmar: hacer,
       });
     else {
-      const p = cfg?.preguntaActivo(tabla, r, activo);
       const verbo = activo ? 'Reactivar' : 'Inactivar';
       if (p?.impide)
         modal.error({
