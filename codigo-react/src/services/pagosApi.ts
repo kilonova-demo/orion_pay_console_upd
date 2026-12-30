@@ -2,6 +2,7 @@
  * Única puerta de la interfaz hacia los datos. Hoy responde el servidor simulado;
  * para conectar el backend, cambie el cuerpo de cada función por su llamada HTTP.
  */
+import type { FiltrosSaldos } from '@/domain/modulos';
 import type { Resolucion } from '@/domain/modulos';
 import type {
   Borrador,
@@ -47,6 +48,8 @@ export const pagosApi = {
   obtenerHistorico: (q: string, persona: UsuarioId) =>
     responderEn(LECTURA, () => servidor.obtenerHistorico(q, persona)),
   obtenerSaldos: (excepto: string) => responderEn(LECTURA, () => servidor.obtenerSaldos(excepto)),
+  obtenerSaldosContables: (f: FiltrosSaldos) =>
+    responderEn(LECTURA, () => servidor.obtenerSaldosContables(f)),
   obtenerConsulta: (id: string) => responderEn(LECTURA, () => servidor.obtenerConsulta(id)),
   sincronizar: (usuario: UsuarioId, conActividad: boolean) =>
     responderEn(LECTURA, () => servidor.sincronizar(usuario, conActividad)),

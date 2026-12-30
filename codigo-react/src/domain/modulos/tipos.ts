@@ -93,3 +93,33 @@ export interface DatosConsulta {
   }[];
   tareas: (TareaModulo & { responsable: string })[];
 }
+
+/** Saldos contables (HU-033): filtros elegidos y lo que se muestra. */
+export type VerSaldos = 'propios' | 'consolidados';
+export type VistaSaldos = 'cuenta' | 'tercero' | 'centro' | 'extranjera' | 'negocio';
+export interface FiltrosSaldos {
+  negocio: string;
+  ver: VerSaldos;
+  vista: VistaSaldos;
+  periodo: string;
+  fecha: string;
+  cuenta: string;
+}
+export interface FilaSaldos {
+  nivel: number;
+  textos: string[];
+  valores: string[];
+}
+export type SaldosContables =
+  | { error: [titulo: string, detalle: string] }
+  | {
+      error?: undefined;
+      textos: string[];
+      valores: string[];
+      filas: FilaSaldos[];
+      moneda: string;
+      /** Negocios que suma el consolidado. */
+      suma: string[];
+      /** Avisos de los que quedan fuera por su moneda. */
+      fuera: string[];
+    };

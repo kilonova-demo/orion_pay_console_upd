@@ -172,13 +172,33 @@ function tablaConsulta() {
 }
 function vistaConsulta() {
   const o = modConsulta(S.con.id);
+  if (o.id === 'saldos-contables') return vistaSaldosContables(o);
   return portada(o.nombre, o.detalle, '', 'portada--corta') + `<section class="panel panel--sube"><header class="panel__cabeza"><div class="migas">${boton('Consultas', 'ir', 'consultas', 'texto', 'atras')}</div></header>
     <div class="filtros" role="search"><label class="filtro filtro--buscar">Buscar<span class="buscar">${ico('buscar')}<input id="con-q" type="search" data-con value="${esc(S.con.q)}" placeholder="Cualquier dato de la tabla"></span></label></div>
     <div id="consulta">${tablaConsulta()}</div></section>`;
 }
+/* ---- Saldos contables: propios y consolidados (HU-033) ---- */
+function vistaSaldosContables(o) {
+  return portada(o.nombre, o.detalle, '', 'portada--corta') + `<section class="panel panel--sube"><header class="panel__cabeza"><div class="migas">${boton('Consultas', 'ir', 'consultas', 'texto', 'atras')}</div></header><div id="saldos-contables">${cuerpoSaldosContables()}</div></section>`;
+}
+function cuerpoSaldosContables() {
+  const f = S.sc, c = scControles(f), r = scSaldos(f);
+  const lista = (k, titulo, ops, vacia) => `<label class="filtro">${titulo}<select id="sc-${k}" data-sc="${k}">${vacia ? `<option value="">${vacia}</option>` : ''}${ops.map(([v, t]) => `<option value="${v}" ${f[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  const ver = c.conVer ? `<div class="saldos__ver"><span id="sc-ver">Ver saldos</span><div class="selector" role="group" aria-labelledby="sc-ver">${[['propios', 'Propios'], ['consolidados', 'Consolidados']].map(([k, t]) => `<button type="button" data-act="sc-ver" data-id="${k}" aria-pressed="${f.ver === k}" ${k === 'propios' && c.sinPropios ? 'disabled' : ''}>${t}</button>`).join('')}</div>${c.sinPropios ? '<small class="texto-suave">Un consolidador no tiene saldos propios.</small>' : ''}</div>` : '';
+  const filtros = `<div class="filtros filtros--saldos" role="search">${lista('negocio', 'Negocio', Object.entries(SC_NEGOCIOS).map(([id, n]) => [id, `${id} · ${n.nombre}`]), 'Seleccione')}${c.porFecha ? `<label class="filtro">Fecha<input id="sc-fecha" type="date" data-sc="fecha" value="${f.fecha}" min="2026-10-01" max="2026-12-31"></label>` : lista('periodo', 'Período', Object.entries(SC_PERIODOS))}${lista('vista', 'Vista', Object.entries(c.vistas))}${c.conCuenta ? lista('cuenta', 'Cuenta', scCuentas(), 'Todas') : ''}</div>`;
+  if (r.error) return filtros + ver + vacio(...r.error);
+  const notas = `<p class="saldos__moneda" role="status">Moneda: <strong>${r.moneda}</strong></p>${r.suma.length ? `<p class="texto-suave">Suma los saldos de ${r.suma.join(', ')}.</p>` : ''}${r.fuera.map(t => `<div class="mensaje mensaje--info saldos__fuera">${ico('info')}<div><strong>${t}</strong><p>Consúltelo por separado, en su propia moneda.</p></div></div>`).join('')}`;
+  const tabla = r.filas.length ? `<div class="tabla-marco" tabindex="0" role="region" aria-label="Saldos contables"><table class="tabla tabla--saldos" role="table"><caption class="solo-lector">Saldos contables. Débito positivo y crédito negativo.</caption>
+    <thead role="rowgroup"><tr role="row">${r.textos.map(t => `<th role="columnheader" scope="col">${t}</th>`).join('')}${r.valores.map(t => `<th role="columnheader" scope="col" class="der">${t}</th>`).join('')}</tr></thead>
+    <tbody role="rowgroup">${r.filas.map(x => `<tr role="row">${x.textos.map((t, i) => `<td role="cell" data-col="${r.textos[i]}"><span class="${i === x.textos.length - 1 ? `saldos__nivel saldos__nivel--${x.nivel}` : ''}">${esc(t)}</span></td>`).join('')}${x.valores.map((t, i) => `<td role="cell" data-col="${r.valores[i]}" class="der"><span class="cifra">${t}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="texto-suave saldos__pie">Débito positivo y crédito negativo. Solo incluye comprobantes contabilizados.</p>` : vacio('No se encuentran coincidencias', 'Cambie los filtros.');
+  return filtros + ver + notas + tabla;
+}
+function cambiarSaldos(f, foco) { S.sc = f; $('#saldos-contables').innerHTML = cuerpoSaldosContables(); $(foco)?.focus(); }
 /** Lo que se escribe en los buscadores de estas vistas. */
 function entradaModulos(t) {
   if ('cuad' in t.dataset) { S.cuad.q = t.value; $('#cuadricula').innerHTML = gruposCuadricula(); return true; }
+  if ('sc' in t.dataset) { const k = t.dataset.sc; cambiarSaldos(k === 'negocio' ? scElegir(S.sc, t.value) : { ...S.sc, [k]: t.value }, `#${t.id}`); return true; }
   if ('con' in t.dataset) { S.con.q = t.value; S.con.n = 1; $('#consulta').innerHTML = tablaConsulta(); return true; }
   return false;
 }
@@ -191,5 +211,6 @@ const ACCIONES_MODULOS = {
   'abrir-opcion': abrirOpcion,
   'cuad-ver': k => { S.cuad.ver = k; pintarTodo(); },
   'con-orden': i => { const c = S.con; c.dir = c.col === +i && c.dir === 'asc' ? 'desc' : 'asc'; c.col = +i; pintarTodo(); },
+  'sc-ver': k => cambiarSaldos(scCambiarVer(S.sc, k), `[data-act="sc-ver"][data-id="${k}"]`),
   'con-pagina': n => { S.con.n = +n; pintarTodo(); }
 };

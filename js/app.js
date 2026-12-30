@@ -18,7 +18,7 @@ const S = {
   orden: 'urgencia', corte: 'negocio', hist: { q: '', u: '' },
   band: { ...BANDEJA_VACIA }, ordenCol: { bandeja: { col: 'plazo', dir: 'asc' }, ops: { col: 'plazo', dir: 'asc' } }, recorrido: [],
   vistaBandeja: leerLista('orion-vista-bandeja') === 'tabla' ? 'tabla' : 'tarjetas', pagBandeja: { n: 1, por: 10, clave: '' },
-  presencia: {}, tareas: [], mt: { modulo: '', filtros: false }, cuad: { q: '', ver: 'todas' }, con: { id: 'operaciones', q: '', col: -1, dir: 'asc', n: 1 },
+  presencia: {}, tareas: [], mt: { modulo: '', filtros: false }, cuad: { q: '', ver: 'todas' }, con: { id: 'operaciones', q: '', col: -1, dir: 'asc', n: 1 }, sc: { ...SC_FILTROS },
   borrador: null, errores: {}, sucio: false,
   vivo: { conectado: navigator.onLine, sinc: Date.now(), noticia: '', hasta: 0, eventos: 0, ultima: '', recien: '', callado: false }
 };

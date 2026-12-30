@@ -8,6 +8,7 @@ import { dinero, llano, plural } from '@/domain/formato';
 import { modColumnas, modConsulta, type Columna } from '@/domain/modulos';
 import { useConsulta } from '@/hooks/usePagos';
 import { usePaneles } from '@/providers/PanelesProvider';
+import { SaldosContables } from './SaldosContables';
 import './ConsultaPage.css';
 
 type Fila = (string | number)[];
@@ -25,7 +26,7 @@ export function ConsultaPage() {
         <Link className="consulta__volver" to="/consultas">
           <ArrowLeftOutlined /> <span>Consultas</span>
         </Link>
-        <TablaConsulta id={id} />
+        {id === 'saldos-contables' ? <SaldosContables /> : <TablaConsulta id={id} />}
       </Card>
     </Pagina>
   );

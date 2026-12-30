@@ -275,6 +275,7 @@ const MOD_CONSULTAS = [
     modOpcion('extracto', 'Movimientos bancarios', 'Entradas y salidas de cada cuenta'),
     modOpcion('conciliaciones', 'Conciliaciones', 'Partidas pendientes por cuenta y mes')] },
   { id: 'contable', nombre: 'Contabilidad e impuestos', icono: 'grafica', opciones: [
+    modOpcion('saldos-contables', 'Saldos contables', 'Saldos propios y consolidados de cada negocio', { ir: ['consulta', 'saldos-contables'] }),
     modOpcion('retenciones', 'Retenciones practicadas', 'Fuente, IVA e ICA por proveedor', { ir: ['consulta', 'retenciones'] }),
     modOpcion('diario', 'Libro diario', 'Asientos contables por fecha'),
     modOpcion('auxiliar', 'Auxiliar por tercero', 'Movimientos de una cuenta contable'),
@@ -318,3 +319,75 @@ function modFilas(id, { ops, cuentas, tareas }) {
   if (id === 'retenciones') return porProveedor(ops.filter(o => o.etapa === 'pagada'), (s, o) => [s[0] + o.base, s[1] + o.rf, s[2] + o.riva, s[3] + o.rica]).map(([p, s]) => [p, ...s, s[1] + s[2] + s[3]]);
   return tareas.filter(t => t.modulo === id).map(t => [t.id, t.titulo, t.tercero, t.cerrada ? modCierre(t) : modEtapas(t)[t.etapa], t.responsable, t.valor]);
 }
+
+/* ---- Saldos contables (HU-033): propios y consolidados, en una sola pantalla. Datos de ejemplo ----
+   Decisiones del 30-dic-2026: solo se consolidan negocios con la misma moneda (OQ-101)
+   y los consolidados se consultan aquí (OQ-103). Monedas distintas queda como mejora futura. */
+const SC_NEGOCIOS = {
+  'CO-1000': { nombre: 'Consolidado Grupo Constructor', moneda: 'COP', consolidador: true },
+  'FA-1021': { nombre: 'Fideicomiso Torre Prado', moneda: 'COP', cierre: 'Mensual', padre: 'CO-1000' },
+  'FG-3310': { nombre: 'P.A. Vía del Norte', moneda: 'COP', cierre: 'Mensual', padre: 'CO-1000' },
+  'FP-4102': { nombre: 'Fondo Vivienda Alameda', moneda: 'COP', cierre: 'Diario', padre: 'FG-3310' },
+  'FE-5005': { nombre: 'P.A. Energía Caribe', moneda: 'USD', cierre: 'Mensual', padre: 'FG-3310' }
+};
+const SC_CUENTAS = { 1: 'Activos', 11: 'Efectivo y bancos', 1110: 'Bancos', 111005: 'Cuenta corriente', 111010: 'Cuenta en moneda extranjera', 13: 'Deudores', 1305: 'Clientes', 130505: 'Clientes nacionales', 2: 'Pasivos', 22: 'Proveedores', 2205: 'Proveedores nacionales', 220505: 'Facturas por pagar', 3: 'Patrimonio', 31: 'Capital', 3105: 'Aportes', 310505: 'Aportes de fideicomitentes', 4: 'Ingresos', 41: 'Ingresos operacionales', 4155: 'Actividades inmobiliarias', 415505: 'Arrendamientos y ventas', 5: 'Gastos', 51: 'Gastos de administración', 5135: 'Servicios', 513505: 'Vigilancia y aseo' };
+const SC_CENTROS = { '01': 'Administración', '0101': 'Oficina', '0102': 'Sala de ventas', '02': 'Obra', '0201': 'Etapa 1', '0202': 'Etapa 2' };
+const SC_PERIODOS = { '2026-10': 'Octubre 2026', '2026-11': 'Noviembre 2026', '2026-12': 'Diciembre 2026' };
+/* Comprobantes contabilizados: [negocio, fecha, [[cuenta, valor (débito + · crédito −), tercero, centro, moneda extranjera, valor en ella]]] */
+const SC_COMPROBANTES = [
+  ['FA-1021', '2026-09-10', [[111005, 850000000, 'Bancolombia'], [310505, -850000000, 'Grupo Constructor S.A.S.']]],
+  ['FA-1021', '2026-10-15', [[513505, 24000000, 'Seguridad Integral del Caribe Ltda.', '0101'], [513505, 16000000, 'Seguridad Integral del Caribe Ltda.', '0102'], [220505, -40000000, 'Seguridad Integral del Caribe Ltda.']]],
+  ['FA-1021', '2026-11-12', [[220505, 40000000, 'Seguridad Integral del Caribe Ltda.'], [111005, -40000000, 'Bancolombia']]],
+  ['FA-1021', '2026-12-04', [[130505, 180000000, 'Inmobiliaria Puerta Norte S.A.'], [415505, -180000000, 'Inmobiliaria Puerta Norte S.A.', '0102']]],
+  ['FA-1021', '2026-12-10', [[111010, 40000000, 'Davivienda', '', 'USD', 10000], [111005, -40000000, 'Bancolombia']]],
+  ['FG-3310', '2026-09-20', [[111005, 410000000, 'Banco de Bogotá'], [310505, -410000000, 'Grupo Constructor S.A.S.']]],
+  ['FG-3310', '2026-11-18', [[513505, 60000000, 'Constructora Andina S.A.S.', '0201'], [513505, 35000000, 'Constructora Andina S.A.S.', '0202'], [220505, -95000000, 'Constructora Andina S.A.S.']]],
+  ['FG-3310', '2026-12-09', [[220505, 50000000, 'Constructora Andina S.A.S.'], [111005, -50000000, 'Banco de Bogotá']]],
+  ['FP-4102', '2026-10-05', [[111005, 265000000, 'Davivienda'], [310505, -265000000, 'Grupo Constructor S.A.S.']]],
+  ['FP-4102', '2026-12-05', [[130505, 50000000, 'Pardo y Asociados S.A.S.'], [415505, -50000000, 'Pardo y Asociados S.A.S.', '0102']]],
+  ['FP-4102', '2026-12-15', [[111005, 20000000, 'Davivienda'], [130505, -20000000, 'Pardo y Asociados S.A.S.']]],
+  ['FE-5005', '2026-10-08', [[111005, 120000, 'Bancolombia Panamá'], [310505, -120000, 'Grupo Constructor S.A.S.']]],
+  ['FE-5005', '2026-12-03', [[513505, 4500.5, 'Suministros Eléctricos del Valle S.A.S.', '0201'], [111005, -4500.5, 'Bancolombia Panamá']]]
+];
+const SC_VISTAS = { propios: { cuenta: 'Por cuenta', tercero: 'Por tercero', centro: 'Por centro de costo', extranjera: 'Moneda extranjera' }, consolidados: { cuenta: 'Por cuenta', negocio: 'Por negocio' } };
+const SC_VALORES = ['Saldo inicial', 'Movimientos débito', 'Movimientos crédito', 'Saldo final'];
+const scDebajo = id => Object.keys(SC_NEGOCIOS).filter(n => SC_NEGOCIOS[n].padre === id).flatMap(n => [n, ...scDebajo(n)]);
+/** Qué negocios suma un consolidado y cuáles quedan fuera por su moneda. */
+function scAlcance(id) {
+  const { moneda, consolidador } = SC_NEGOCIOS[id], l = [...(consolidador ? [] : [id]), ...scDebajo(id)];
+  return { suma: l.filter(n => SC_NEGOCIOS[n].moneda === moneda), fuera: l.filter(n => SC_NEGOCIOS[n].moneda !== moneda) };
+}
+const scValor = (n, moneda) => `${n < 0 ? '-' : ''}${moneda === 'COP' ? '$' : moneda}\u00a0${Math.abs(n).toLocaleString('es-CO', { minimumFractionDigits: moneda === 'COP' ? 0 : 2, maximumFractionDigits: moneda === 'COP' ? 0 : 2 })}`;
+/** Filtros al elegir un negocio: vuelve a Por cuenta, y un consolidador abre en Consolidados. */
+const scElegir = (f, negocio) => ({ ...f, negocio, ver: SC_NEGOCIOS[negocio]?.consolidador ? 'consolidados' : 'propios', vista: 'cuenta', cuenta: '' });
+const scCambiarVer = (f, ver) => ({ ...f, ver, vista: 'cuenta', cuenta: '' });
+const SC_FILTROS = { negocio: '', ver: 'propios', vista: 'cuenta', periodo: '2026-12', fecha: '2026-12-15', cuenta: '' };
+/** Qué controles se muestran para lo elegido. */
+function scControles(f) {
+  const n = SC_NEGOCIOS[f.negocio];
+  return { conVer: !!n && scDebajo(f.negocio).length > 0, sinPropios: !!n?.consolidador, porFecha: !!n && f.ver === 'propios' && n.cierre === 'Diario', conCuenta: ['tercero', 'centro'].includes(f.vista), vistas: SC_VISTAS[f.ver] };
+}
+/** Saldos de lo elegido: { error, columnas, filas: [{ nivel, textos, valores }], moneda, suma, fuera }. */
+function scSaldos(f) {
+  const n = SC_NEGOCIOS[f.negocio];
+  if (!n) return { error: ['Seleccione un negocio', 'Elija uno de la lista para ver sus saldos.'] };
+  const { porFecha } = scControles(f);
+  if (porFecha && !/^\d{4}-\d{2}-\d{2}$/.test(f.fecha)) return { error: ['Indique la fecha', 'Complete el dato para consultar.'] };
+  const desde = `${porFecha ? f.fecha.slice(0, 7) : f.periodo}-01`, hasta = porFecha ? f.fecha : `${f.periodo}-31`;
+  const juntos = f.ver === 'consolidados', { suma, fuera } = juntos ? scAlcance(f.negocio) : { suma: [f.negocio], fuera: [] };
+  const lineas = SC_COMPROBANTES.filter(c => suma.includes(c[0]) && c[1] <= hasta).flatMap(([negocio, fecha, l]) => l.map(([cuenta, valor, tercero, centro = '', moneda = '', ext = 0]) => ({ negocio, antes: fecha < desde, cuenta: String(cuenta), valor, tercero, centro, moneda, ext })));
+  const cuatro = (l, k = 'valor') => { const s = p => l.filter(p).reduce((t, x) => t + x[k], 0), i = s(x => x.antes), d = s(x => !x.antes && x[k] > 0), c = -s(x => !x.antes && x[k] < 0); return [i, d, c, i + d - c]; };
+  const filas = [], poner = (nivel, textos, l, extra) => { const v = cuatro(l), e = extra ? cuatro(l, 'ext') : []; if ([...v, ...e].some(x => x)) filas.push({ nivel, textos, valores: [...v.map(x => scValor(x, n.moneda)), ...e.map(x => scValor(x, extra))] }); };
+  const cuentas = Object.keys(SC_CUENTAS).sort(), titulo = c => `${c} · ${SC_CUENTAS[c]}`, unicos = (l, k) => [...new Set(l.map(x => x[k]))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
+  const deCuenta = c => lineas.filter(x => x.cuenta.startsWith(c)), movimiento = cuentas.filter(c => c.length === 6 && (!f.cuenta || c === f.cuenta));
+  if (f.vista === 'cuenta') cuentas.forEach(c => poner([1, 2, 4, 6].indexOf(c.length), [titulo(c)], deCuenta(c)));
+  if (f.vista === 'tercero') movimiento.forEach(c => unicos(deCuenta(c), 'tercero').forEach(t => poner(0, [titulo(c), t], deCuenta(c).filter(x => x.tercero === t))));
+  if (f.vista === 'centro') movimiento.forEach(c => Object.keys(SC_CENTROS).sort().forEach(k => poner(k.length / 2 - 1, [titulo(c), `${k} · ${SC_CENTROS[k]}`], deCuenta(c).filter(x => x.centro.startsWith(k)))));
+  if (f.vista === 'extranjera') unicos(lineas, 'moneda').forEach(m => poner(0, [m], lineas.filter(x => x.moneda === m), m));
+  if (f.vista === 'negocio') cuentas.filter(c => c.length === 1).forEach(c => { poner(0, [titulo(c), 'Consolidado'], deCuenta(c)); suma.forEach(id => poner(1, [titulo(c), SC_NEGOCIOS[id].nombre], deCuenta(c).filter(x => x.negocio === id))); });
+  const textos = { cuenta: ['Cuenta'], tercero: ['Cuenta', 'Tercero'], centro: ['Cuenta', 'Centro de costo'], extranjera: ['Moneda'], negocio: ['Cuenta', 'Negocio'] }[f.vista];
+  const nombres = l => l.map(id => SC_NEGOCIOS[id].nombre);
+  return { textos, valores: f.vista === 'extranjera' ? [...SC_VALORES, ...SC_VALORES.map(v => `${v} (extranjera)`)] : SC_VALORES, filas, moneda: n.moneda, suma: juntos ? nombres(suma) : [], fuera: fuera.map(id => `No se suma ${SC_NEGOCIOS[id].nombre}: su moneda es ${SC_NEGOCIOS[id].moneda}.`) };
+}
+/** Cuentas que se pueden elegir en Por tercero y Por centro de costo. */
+const scCuentas = () => Object.entries(SC_CUENTAS).filter(([c]) => c.length === 6).map(([c, t]) => [c, `${c} · ${t}`]);

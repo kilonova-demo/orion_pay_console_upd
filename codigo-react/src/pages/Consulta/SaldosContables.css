@@ -1,0 +1,49 @@
+.saldos__filtros {
+  display: grid;
+  grid-template-columns: minmax(13rem, 2fr) repeat(auto-fit, minmax(9rem, 1fr));
+  align-items: end;
+  gap: var(--orion-e3);
+  margin-bottom: var(--orion-e4);
+}
+.saldos__campo {
+  display: grid;
+  gap: var(--orion-e1);
+  min-width: 0;
+}
+.saldos__ver {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--orion-e2) var(--orion-e3);
+  margin-bottom: var(--orion-e4);
+  font-weight: 500;
+}
+.saldos__moneda {
+  margin-bottom: var(--orion-e1);
+}
+.saldos__fuera.ant-alert {
+  margin-top: var(--orion-e3);
+}
+.saldos__tabla {
+  margin-top: var(--orion-e4);
+}
+.saldos__nivel--0 {
+  font-weight: 600;
+}
+.saldos__nivel--1 {
+  padding-left: var(--orion-e4);
+}
+.saldos__nivel--2 {
+  padding-left: calc(var(--orion-e4) * 2);
+}
+.saldos__nivel--3 {
+  padding-left: calc(var(--orion-e4) * 3);
+}
+.saldos__pie {
+  margin-top: var(--orion-e3);
+}
+@media (max-width: 40rem) {
+  .saldos__filtros {
+    grid-template-columns: 1fr;
+  }
+}

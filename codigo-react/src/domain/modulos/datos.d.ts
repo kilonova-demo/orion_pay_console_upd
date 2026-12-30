@@ -12,6 +12,9 @@ import type {
   Resolucion,
   TareaModulo,
   VerOpciones,
+  FiltrosSaldos,
+  SaldosContables,
+  VerSaldos,
 } from './tipos';
 
 export const MOD_MODULOS: { id: Modulo; nombre: string }[];
@@ -84,3 +87,21 @@ export function modTransacciones(
 export function modConsulta(id: string): Opcion | undefined;
 export function modColumnas(id: IdConsulta): Columna[];
 export function modFilas(id: IdConsulta, datos: DatosConsulta): (string | number)[][];
+
+export const SC_NEGOCIOS: Record<
+  string,
+  { nombre: string; moneda: string; cierre?: string; padre?: string; consolidador?: boolean }
+>;
+export const SC_PERIODOS: Record<string, string>;
+export const SC_FILTROS: FiltrosSaldos;
+export function scElegir(f: FiltrosSaldos, negocio: string): FiltrosSaldos;
+export function scCambiarVer(f: FiltrosSaldos, ver: VerSaldos): FiltrosSaldos;
+export function scControles(f: FiltrosSaldos): {
+  conVer: boolean;
+  sinPropios: boolean;
+  porFecha: boolean;
+  conCuenta: boolean;
+  vistas: Record<string, string>;
+};
+export function scSaldos(f: FiltrosSaldos): SaldosContables;
+export function scCuentas(): [cuenta: string, titulo: string][];

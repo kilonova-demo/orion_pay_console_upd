@@ -16,6 +16,8 @@ import {
   modAbiertaPor,
   modEtapas,
   modFilas,
+  scSaldos,
+  type FiltrosSaldos,
   modNombreUrgencia,
   modPlazo,
   modPresencia,
@@ -770,6 +772,8 @@ export const obtenerJornada = (): Jornada => ({
   presencia: structuredClone(presencia),
 });
 export const obtenerOperacion = (id: string) => aVista(buscar(id));
+/** Saldos contables de un negocio, propios o consolidados. */
+export const obtenerSaldosContables = (f: FiltrosSaldos) => scSaldos(f);
 /** Filas de una consulta, en el orden de sus columnas. */
 export function obtenerConsulta(id: string) {
   const libres = obtenerSaldos('');

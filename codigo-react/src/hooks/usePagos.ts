@@ -1,4 +1,5 @@
 /** Consultas y acciones de pagos. Todo acceso a datos pasa por TanStack Query. */
+import type { FiltrosSaldos } from '@/domain/modulos';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { modAbiertaPor, type Resolucion } from '@/domain/modulos';
@@ -27,6 +28,7 @@ export const claves = {
   alertas: (u: UsuarioId) => ['pagos', 'alertas', u] as const,
   historico: (q: string, persona: UsuarioId) => ['pagos', 'historico', q, persona] as const,
   saldos: (excepto: string) => ['pagos', 'saldos', excepto] as const,
+  saldosContables: (f: FiltrosSaldos) => ['pagos', 'saldos-contables', f] as const,
   consulta: (id: string) => ['pagos', 'consulta', id] as const,
   meses: ['gerencia', 'meses'] as const,
   resumen: (mes: string) => ['gerencia', 'resumen', mes] as const,
@@ -76,6 +78,13 @@ export const useSaldos = (excepto: string) =>
 
 export const useConsulta = (id: string) =>
   useQuery({ queryKey: claves.consulta(id), queryFn: () => pagosApi.obtenerConsulta(id) });
+
+export const useSaldosContables = (f: FiltrosSaldos) =>
+  useQuery({
+    queryKey: claves.saldosContables(f),
+    queryFn: () => pagosApi.obtenerSaldosContables(f),
+    placeholderData: keepPreviousData,
+  });
 
 export const useMeses = () =>
   useQuery({ queryKey: claves.meses, queryFn: pagosApi.obtenerMeses, staleTime: Infinity });
