@@ -360,16 +360,28 @@ const CFG_MOVIMIENTOS = [];
 const CFG_FALTA_MOTIVO = 'Escriba el motivo, de 5 a 500 caracteres.';
 const cfgMotivoValido = m => m.trim().length >= 5 && m.trim().length <= 500;
 /** Lo nuevo queda activo. Inactivar exige un motivo, que va al historial del registro, a la bitácora y al histórico. */
+/** Cómo se nombra un registro en la bitácora: con lo que lo distingue, porque allí se lee fuera de su tabla. */
+const CFG_EN_BITACORA = {
+  actividad: v => `${v.codigo}, ${v.pais}`, recursos: v => `${v.codigo}, ${v.pais}`, profesiones: v => `${v.codigo}, ${v.pais}`,
+  salario: v => `${v.pais}, ${v.vigencia}`, festivos: v => `${v.descripcion}, ${v.pais}, ${v.fecha.split('-').reverse().join('/')}`,
+  'estados-flujo': v => `${v.flujo}: ${v.nombre}`, transiciones: v => `${v.flujo}: ${v.desde} → ${v.hacia}`,
+  etapas: v => `${v.flujo}: ${v.etapa}`, 'roles-etapa': v => `${v.flujo}: ${v.etapa}, ${v.rol}`,
+  reglas: v => `${v.negocio}: ${v.roles}`, excepciones: v => `${v.persona}: ${v.excepcion}`,
+};
+function cfgNombreBitacora(id, r) {
+  const propio = CFG_EN_BITACORA[id] ? CFG_EN_BITACORA[id](r.v) : cfgTitulo(id, r), padre = CFG_TABLAS[id].padre?.[0], p = padre && cfgRegistro(padre, r.p);
+  return p ? `${cfgTitulo(padre, p)}: ${propio}` : propio;
+}
 function cfgCambiarActivo(id, n, activo, ctx, motivo = '') {
   const r = cfgRegistro(id, n);
   if (!activo && !cfgMotivoValido(motivo)) return r;
   if (!ctx.confirmado && cfgPideConfirmacion(id, r.v)) {
-    if (!cfgEnEspera(id, n)) cfgPedirConfirmacion({ tabla: id, n: r.n, activo, motivo }, cfgTitulo(id, r), activo ? 'Reactivar el registro' : `Inactivar el registro. Motivo: ${motivo.trim()}`, ctx);
+    if (!cfgEnEspera(id, n)) cfgPedirConfirmacion({ tabla: id, n: r.n, activo, motivo }, cfgNombreBitacora(id, r), activo ? 'Reactivar el registro' : `Inactivar el registro. Motivo: ${motivo.trim()}`, ctx);
     return r;
   }
   if (cfgImpideActivo(id, r, activo)) return r;
   r.activo = activo;
-  const hizo = activo ? 'Reactivó el registro' : 'Inactivó el registro', catalogo = CFG_TABLAS[id].nombre, registro = cfgTitulo(id, r), porque = motivo.trim();
+  const hizo = activo ? 'Reactivó el registro' : 'Inactivó el registro', catalogo = CFG_TABLAS[id].nombre, registro = cfgNombreBitacora(id, r), porque = motivo.trim();
   if (id === 'terminos') cfgSubirVersion(r.p);
   cfgAnotar(r, ctx, hizo, porque);
   cfgAnotarBitacora({ parametro: catalogo, registro, antes: activo ? 'Inactivo' : 'Activo', despues: activo ? 'Activo' : 'Inactivo', motivo: porque }, ctx);
